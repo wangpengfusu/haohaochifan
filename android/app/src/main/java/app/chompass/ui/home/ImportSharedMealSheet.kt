@@ -1,0 +1,112 @@
+package app.chompass.ui.home
+
+import app.chompass.ui.components.rememberChompassSheetState
+import app.chompass.ui.components.ChompassPinnedFooterSheet
+import app.chompass.ui.components.energyText
+import app.chompass.models.EnergyFormat
+import app.chompass.ui.components.energyUnitLabel
+import app.chompass.ui.navigation.LocalEnergyUnit
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import app.chompass.R
+import app.chompass.models.FoodEntry
+import kotlin.math.roundToInt
+
+/**
+ * Confirmation shown when the user opens a `fudai://add-meal` link (issue #107). Lists the shared
+ * meal(s) and adds them to the log on confirm — never silently, so a stray link can't add food
+ * without the user seeing it first.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ImportSharedMealSheet(
+    meals: List<FoodEntry>,
+    onAdd: (List<FoodEntry>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberChompassSheetState()
+    val totalCalories = meals.sumOf { it.calories }
+
+    // Pinned-footer layout (Codeberg #84 class): a shared payload with many
+    // meals used to grow the sheet past the screen, pushing Add-to-log out of
+    // reach. The meal rows scroll; the CTA is measured first and stays pinned.
+    ChompassPinnedFooterSheet(
+        onDismiss = onDismiss,
+        sheetState = state,
+        body = {
+            Column(Modifier.fillMaxWidth()) {
+                SheetReviewToolbar(
+                    title = pluralStringResource(R.plurals.import_add_meals_title, meals.size, meals.size),
+                    onCancel = onDismiss,
+                )
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+
+                meals.forEach { meal ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        meal.emoji?.let {
+                            Text(it, fontSize = 20.sp, modifier = Modifier.padding(end = 10.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(meal.name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${meal.protein.roundToInt()}P · ${meal.carbs.roundToInt()}C · ${meal.fat.roundToInt()}F",
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            energyText(meal.calories),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+
+                Text(
+                    stringResource(R.string.import_note),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                }
+            }
+        },
+        footer = {
+            SheetStickyPrimaryBar(
+                primaryLabel = if (meals.size == 1) {
+                    stringResource(R.string.import_add_to_log)
+                } else {
+                    stringResource(
+                        R.string.import_add_to_log_many_format,
+                        meals.size,
+                        EnergyFormat.quantity(totalCalories, LocalEnergyUnit.current),
+                        energyUnitLabel(),
+                    )
+                },
+                onPrimary = { onAdd(meals) },
+            )
+        },
+    )
+}

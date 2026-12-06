@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "now": 1000,
+  "commands": [
+    {"operationId":"long-1","expectedRevision":0,"action":"save","key":"breakfast","value":"Cook at home","kind":"preference"},
+    {"operationId":"phase-1","expectedRevision":1,"action":"save","key":"breakfast","value":"Order delivery this week","kind":"phase","until":2000},
+    {"operationId":"long-2","expectedRevision":2,"action":"save","id":"long-1","key":"breakfast","value":"Prepare overnight oats","kind":"preference"}
+  ],
+  "checks": [
+    {"at":1500,"activeIds":["phase-1"]},
+    {"at":2000,"activeIds":["long-2"]}
+  ]
+}

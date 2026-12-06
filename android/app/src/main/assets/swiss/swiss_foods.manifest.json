@@ -1,0 +1,13 @@
+{
+  "dataset_version": "swiss-sfdc-2026-12",
+  "food_count": 4760,
+  "langs": [
+    "en",
+    "de",
+    "fr",
+    "it"
+  ],
+  "source": "Swiss Food Composition Database (naehrwertdaten.ch)",
+  "vitamin_a_source": "naehrwertdaten.ch XLSX v7.1 (2026-07), Vitamin A activity RAE",
+  "sha256": "646bb19bb7c6b7fb3e26be212f48ae61ef10ff02654da98b2f01cb9d69613119"
+}

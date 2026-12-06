@@ -1,0 +1,82 @@
+# 好好吃饭 project memory
+
+Last reviewed: 2026-12-06. This is the durable orientation note for future work in this repository. It records architecture and major user-facing flows, not a claim that every listed feature is currently shipped. Product direction and priority are captured in `PRODUCT_PLAN.md`; for delivery status, check `CHANGELOG.md`, `PARITY.md`, and the referenced implementation.
+
+## Product and system shape
+
+好好吃饭 is a local-first food diary and body-metrics tracker with two independently implemented clients: a native Android app and an installable PWA. Android is the product of record and has device capabilities such as Health Connect, widgets, offline food indexes, BLE scale support, and optional on-device food analysis. The PWA is a no-bundler companion built with native Web Components and ES modules; it shares the daily-driver use cases and interoperates through versioned data formats. There is no 好好吃饭-hosted account or cloud-sync backend. Optional AI calls use a fixed Alibaba Bailian channel with a user-supplied key (local fork, 2026-12-05); optional sync targets user-hosted WebDAV.
+
+## Architecture map
+
+- **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `好好吃饭App` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
+- **Domain and persistence:** `models/` contains food, nutrition, goals, body metrics, tracker, and chat types. `data/` repositories and preference stores own local persistence and feature-specific reads/writes. Export/import and merge logic live under `export/` and `sync/`.
+- **Capabilities:** `services/` contains calculations, barcode and food lookup, AI provider clients, notifications, Health Connect, offline indexes, and on-device inference. `services/ai/` adapts providers; feature code uses these services instead of embedding provider protocols in screens.
+- **PWA:** `web/app/` is the deployed app shell; `web/app/src/components/` contains UI components and `src/lib/` contains core calculations, AI, localization, and helpers. It uses browser-local persistence and plain ES modules. `web/README.md` documents its runtime and commands.
+- **Cross-client compatibility:** `contracts/` holds versioned JSON Schemas for diary, body metrics, meal shares, and sync. `testdata/parity/` holds shared golden fixtures. Kotlin and JavaScript implementations remain separate; parity checks guard wire shapes and selected formulas/defaults rather than sharing one runtime.
+
+## Core food logging flow
+
+1. The user starts from a supported entry path: text, photo, voice, barcode, food search, saved food/meal/recipe, share import, or manual entry.
+2. AI paths call a configured cloud or supported local provider; lookup paths query online/offline food data. These produce a draft/result rather than immediately committing a diary record.
+3. The user reviews and can edit meal, time, serving/grams, constituent foods, and nutrition fields. The review stage is the confirmation boundary for estimates.
+4. Confirmed entries are written through the food repository to local diary storage. Home totals and progress views derive from the persisted records; exports and optional sync serialize them through versioned formats.
+
+Key Android references: `ui/home/`, `ui/home/HomeViewModel.kt`, `services/ai/FoodAnalysisService.kt`, `data/FoodRepository.kt`, `export/DiaryExporter.kt`, `export/DiaryImporter.kt`. The PWA equivalents are in `web/app/src/components/`, `web/app/src/lib/ai/`, and `web/app/src/lib/好好吃饭-core/`.
+
+## Other durable flows
+
+- **Goals and progress:** profile/settings values feed calculation and goal services; recorded weight, body composition, food, and optional trackers feed date-range summaries, charts, and forecasts. Formula changes require checking both Kotlin and PWA implementations plus the calculation register and parity fixtures.
+- **Coach:** a provider-backed chat can read a bounded, relevant snapshot of diary/profile data. Proposed record-changing actions are presented for user confirmation before repositories persist them. Chat history is local to the client.
+- **Interoperability:** import/export and meal sharing use versioned contracts with legacy import support. User-hosted sync uses merge/revision logic; Android and PWA do not transparently synchronize through a 好好吃饭 service.
+- **Android integrations:** Health Connect, widgets/notifications, BLE scales, offline indexes, and on-device food inference are platform-specific. Do not assume feature parity means identical UI or capabilities; use `docs/PARITY.md`.
+
+## Earlier new-user entry flow (2026-12-05, superseded)
+
+The 2026-12-05 option to choose between **Explore first** and **Get started** was superseded by the 2026-12-06 user direction below. Its profile/goal safety rules still apply to the separate optional plan setup flow. The earlier technical review remains historical context in `docs/NEW_USER_FLOW_TECH_REVIEW.md`.
+
+## First-session and primary-navigation redesign (local debug build, 2026-12-06)
+
+The welcome screen progressively presents the three lines “舟舟只希望你 / 好好吃饭 / 好好睡觉”, the existing waving pear markup in `../chompass-local/tuantuan-redesign-v1.html`, and the “打个招呼” action. A progressive reveal brings in the title, character, and action. No generated mascot asset is requested. The action opens 舟舟 conversation as the first primary tab. The three primary tabs are 舟舟, 今日摄入, and 我的健身计划. 舟舟 is the conversation-centered replacement for the old Coach tab. 今日摄入 keeps existing diary content and adds a collapsed personal-information section. Settings are secondary and reachable from the expanded personal section. The fitness plan is optional. New users can browse without adding a meal, taking a photo, filling in a profile, or creating a fitness plan.
+
+The local Android and PWA builds implement this flow. Welcome routes, the three-tab navigation, expandable profile summary, and local-only fitness-plan editor have been added to source. The Android debug build and navigation tests pass. Weekly training schedules support editing, pause, and resume. The fitness plan is stored in platform-local preferences and currently has no cross-device sync contract. See `docs/PRODUCT_PLAN.md` and `../chompass-local/tuantuan-redesign-v1.html` for the user flow and visual reference. Check source, `docs/CHANGELOG.md`, and `docs/PARITY.md` for delivery status.
+
+## Coach onboarding and memory linkage (proposal, 2026-12-06)
+
+The user requested linking Coach onboarding with the memory design. See [COACH_ONBOARDING_PLAN.md](COACH_ONBOARDING_PLAN.md) for the connection/profile flow and [COACH_MEMORY_PLAN.md](COACH_MEMORY_PLAN.md) for the shared lifecycle. Confirmed onboarding inputs initialize memory; subsequent conversations propose updates; “我的资料与记忆” exposes inspection, correction and forgetting. Credentials remain outside memory, profile and business repositories remain authoritative, and temporary overrides differ from permanent replacements. The proposed first release includes basic provenance, validity, conflict resolution and deletion alongside onboarding. These are design proposals, not shipped persistence or synchronization contracts.
+
+## External health LAN bridge (2026-12-06)
+
+User requested synchronizing iPhone Shortcuts health samples into the Android APK through the development computer, without renting a server or installing this project's iOS app. `tools/health-bridge/server.py` implements a single-person Python standard-library/SQLite service with separate upload/read bearer keys and versioned incremental reads. `services/externalhealth/` and `ui/settings/ExternalHealthSection.kt` add a manual Android connection/import flow under Health Data. Weight/body fat reuse repository file-import paths (including existing profile updates, without Health Connect write-back); steps/active energy remain source-separated imported-sample summaries on the connection page, not calorie-budget or Coach activity inputs. This is optional local HTTP with explicit consent and private IPv4 validation, not a hosted account/backend or automatic cloud sync.
+
+Contract and shared fixtures: `contracts/external-health/`, `testdata/parity/external_health/`. User operating guide: [HEALTH_BRIDGE_SOP.md](HEALTH_BRIDGE_SOP.md). Credentials remain in the existing encrypted KeyStore; provenance/cursor cache is excluded from Android backup. Retries deduplicate and same-identity value corrections upsert; upstream deletions do not propagate. Sleep/heart rate and automatic Android background pulls are outside this first version. Device authorization, home-network reachability and actual iPhone-to-APK acceptance must be validated by the user; automated tests do not establish that real devices have been connected.
+
+Delivery verification: Python server tests (7) and Kotlin contract tests (3) passed; debug APK assembled and copied to `../chompass-local/apk/好好吃饭-局域网健康同步-2026-12-06-debug.apk` with a SHA-256 sidecar. Source was built alongside the current local UI work; this is a development APK, not an upstream release.
+
+## Maintenance and verification boundaries
+
+The complete proposed Coach memory/UI contract is [COACH_MEMORY_FRONTEND_SPEC.md](COACH_MEMORY_FRONTEND_SPEC.md), added on 2026-12-06. It specifies page/component behavior, session-only versus persistent actions, command/version contracts, context provenance, deletion and failure states. Use it as the design handoff entry point; it does not establish shipped behavior.
+
+- Before describing a feature as shipped, check `docs/CHANGELOG.md` and its feature-specific status/source. `docs/GROUNDED_ENTRY.md` is explicitly WIP; the production UI is feature-flagged off. On-device food analysis is optional and distinct from cloud AI; Coach requires a cloud provider.
+- Changes to JSON wire formats require a new/updated contract version, strict importer compatibility, and parity fixtures. Changes to shared calculations/defaults require synchronized Kotlin/PWA updates and golden tests.
+- PWA is not built by a bundler; static assets are deployed as files. For its service worker, follow `web/README.md` cache-version guidance.
+- This note was created from repository documentation and source inspection on 2026-12-05. It does not establish who authored or owns the product, and it does not replace source verification.
+
+## Bailian-only model channel (2026-12-05)
+
+User requested a single Bailian channel, without provider switching or fallback. Android and PWA food analysis, goal calculation and Coach now use the Beijing OpenAI-compatible endpoint `https://dashscope.aliyuncs.com/compatible-mode/v1`, with `qwen3.7-plus` as default and thinking disabled. The model picker offers Qwen3.7-Plus, Qwen4-Max and Qwen3-VL-Plus (all selected for image + text workflows). Speech remains a separate subsystem.
+
+Android `models/Bailian.kt` and `data/PreferencesStoreAi.kt` enforce one fixed profile and endpoint even before startup migration completes. Only an existing Beijing Bailian credential can migrate to the new credential slot; unrelated vendor keys are never reinterpreted. Historical provider enum values are retained to decode old data, not as selectable channels. PWA `lib/ai/providers.js` exposes only Bailian, while `key-storage.js` uses a separate `provider:bailian` slot; old vendor keys are not used. Users without a migrated Bailian key must enter a Beijing key in Settings. No shared key is embedded.
+
+The settings and onboarding surfaces expose model and key, not provider/profile/fallback selection. Validation status and delivery details are recorded in `docs/BAILIAN_MIGRATION.md`.
+
+## Coach memory first implementation (2026-12-06)
+
+The first local memory implementation adds confirmed manual preferences and dated phase entries on Android and PWA. Shared lifecycle fixtures cover temporary overrides, permanent replacements, forgetting and stale-write rejection. Android stores schema v1 in a dedicated DataStore value; PWA DB v10 adds a coachMemory store. Credentials remain separate. Memory changes/expiry change the context key so old chat messages remain visible but are excluded from later model payloads; request guards reject stale results. Missing profile no longer blocks Android chat. See [COACH_MEMORY_IMPLEMENTATION.md](COACH_MEMORY_IMPLEMENTATION.md) for validation and important boundaries: bounded all-active-memory injection, exact-topic matching, existing profile/settings reuse, no automatic extraction or memory sync, and incomplete visual/device verification. This first implementation does not fulfill every interaction in the full design specification.
+
+## Integrated debug review (2026-12-06)
+
+The integrated Android debug build includes the three-tab flow, manual Coach memory, Bailian connection and optional external health bridge. The new-user profile entry and health-source isolation were corrected in review. Browser flow checks passed. Android reported 2,134 of 2,208 tests passing. Review findings, test scope, remaining failures, artifact checksum and rollback files are recorded in [the integration review](INTEGRATION_REVIEW_2026-12-06.md).
+
+## 舟舟对话引导与冷启动修复（2026-12-06）
+
+打招呼完成后，下次冷启动直接进入舟舟，启动状态只依赖欢迎进度。Android 启动图使用绿色梨子舟舟。未连接时，用户在对话输入框发送自己的北京百炼 Key。客户端向固定百炼端点验证并加密保存，凭据不会加入消息历史。连接后，舟舟展示可跳过的身体资料卡，支持独立填写体重、身高和体脂率。已填值作为本人提供的参考资料，在没有完整档案时供对话和今日摄入展示。随后可进入健身计划或直接聊天。跳过和完成状态保存在设备上。

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "server_id": "fixture-server",
+  "cursor": 4,
+  "has_more": false,
+  "records": [
+    {
+      "id": "4435b314300b3d3998426a132b73b67ed624f917bf43fcb52cd8e045c09c01fb",
+      "device_id": "my-iphone",
+      "source": "Mi Home",
+      "type": "weight",
+      "value": 70.5,
+      "unit": "kg",
+      "measured_at": "2026-12-01T00:00:00.000Z",
+      "end_at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "eac1068c0fe29e493f28cb6cb9c52c3d62a25a629e6867aece73635f3a54c477",
+      "device_id": "my-iphone",
+      "source": "Mi Home",
+      "type": "body_fat",
+      "value": 20.5,
+      "unit": "%",
+      "measured_at": "2026-12-01T00:00:00.000Z",
+      "end_at": "2026-12-01T00:00:00.000Z"
+    },
+    {
+      "id": "e891a96a4c9b7677356c0e5d6740e3251ad85cea5780899a96a12f0a618009a8",
+      "device_id": "my-iphone",
+      "source": "Apple Watch",
+      "type": "steps",
+      "value": 100.0,
+      "unit": "count",
+      "measured_at": "2026-12-01T00:00:00.000Z",
+      "end_at": "2026-12-01T00:05:00.000Z"
+    },
+    {
+      "id": "e1df6ae41fdf988c42494bc1584abdeda1be06148b27e1bec9f334293038d752",
+      "device_id": "my-iphone",
+      "source": "Apple Watch",
+      "type": "active_energy",
+      "value": 15.5,
+      "unit": "kcal",
+      "measured_at": "2026-12-01T00:00:00.000Z",
+      "end_at": "2026-12-01T00:05:00.000Z"
+    }
+  ]
+}

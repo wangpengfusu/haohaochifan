@@ -1,0 +1,272 @@
+package app.chompass.models
+
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.util.UUID
+import kotlin.math.roundToInt
+
+/**
+ * One ingredient in a [Recipe]. Nutrition is stored "at 1x" (base*) plus a
+ * user-editable [quantityScale] multiplier, so scaling one ingredient never
+ * loses the original values it was added with.
+ */
+@Serializable
+data class RecipeIngredient(
+    @Serializable(with = UuidSerializer::class)
+    val id: UUID = UUID.randomUUID(),
+    val name: String,
+    val emoji: String? = null,
+    /** Culinary amount from the source import (e.g. "50"), display-only. */
+    val amountText: String? = null,
+    /** Culinary unit from the source import (e.g. "g"), display-only. */
+    val unitText: String? = null,
+    val baseCalories: Int,
+    val baseProtein: Double,
+    val baseCarbs: Double,
+    val baseFat: Double,
+    val quantityScale: Double = 1.0,
+    val baseSugar: Double? = null,
+    val baseAddedSugar: Double? = null,
+    val baseFiber: Double? = null,
+    val baseSaturatedFat: Double? = null,
+    val baseMonounsaturatedFat: Double? = null,
+    val basePolyunsaturatedFat: Double? = null,
+    val baseCholesterol: Double? = null,
+    val baseSodium: Double? = null,
+    val basePotassium: Double? = null,
+    val baseTransFat: Double? = null,
+    val baseCalcium: Double? = null,
+    val baseIron: Double? = null,
+    val baseMagnesium: Double? = null,
+    val baseZinc: Double? = null,
+    val baseVitaminA: Double? = null,
+    val baseVitaminC: Double? = null,
+    val baseVitaminD: Double? = null,
+    val baseVitaminB12: Double? = null,
+    val baseVitaminE: Double? = null,
+    val baseVitaminK: Double? = null,
+    val baseFolate: Double? = null,
+    val baseOmega3: Double? = null,
+    val baseCaffeine: Double? = null,
+) {
+    val calories: Int get() = (baseCalories * quantityScale).roundToInt()
+    val protein: Double get() = baseProtein * quantityScale
+    val carbs: Double get() = baseCarbs * quantityScale
+    val fat: Double get() = baseFat * quantityScale
+    val sugar: Double? get() = baseSugar?.times(quantityScale)
+    val addedSugar: Double? get() = baseAddedSugar?.times(quantityScale)
+    val fiber: Double? get() = baseFiber?.times(quantityScale)
+    val saturatedFat: Double? get() = baseSaturatedFat?.times(quantityScale)
+    val monounsaturatedFat: Double? get() = baseMonounsaturatedFat?.times(quantityScale)
+    val polyunsaturatedFat: Double? get() = basePolyunsaturatedFat?.times(quantityScale)
+    val cholesterol: Double? get() = baseCholesterol?.times(quantityScale)
+    val sodium: Double? get() = baseSodium?.times(quantityScale)
+    val potassium: Double? get() = basePotassium?.times(quantityScale)
+    val transFat: Double? get() = baseTransFat?.times(quantityScale)
+    val calcium: Double? get() = baseCalcium?.times(quantityScale)
+    val iron: Double? get() = baseIron?.times(quantityScale)
+    val magnesium: Double? get() = baseMagnesium?.times(quantityScale)
+    val zinc: Double? get() = baseZinc?.times(quantityScale)
+    val vitaminA: Double? get() = baseVitaminA?.times(quantityScale)
+    val vitaminC: Double? get() = baseVitaminC?.times(quantityScale)
+    val vitaminD: Double? get() = baseVitaminD?.times(quantityScale)
+    val vitaminB12: Double? get() = baseVitaminB12?.times(quantityScale)
+    val vitaminE: Double? get() = baseVitaminE?.times(quantityScale)
+    val vitaminK: Double? get() = baseVitaminK?.times(quantityScale)
+    val folate: Double? get() = baseFolate?.times(quantityScale)
+    val omega3: Double? get() = baseOmega3?.times(quantityScale)
+    val caffeine: Double? get() = baseCaffeine?.times(quantityScale)
+
+    /** Converts an already-resolved [FoodEntry] snapshot into a fresh ingredient at 1x scale. */
+    companion object {
+        fun fromFoodEntry(entry: FoodEntry): RecipeIngredient = RecipeIngredient(
+            name = entry.name,
+            emoji = entry.emoji,
+            baseCalories = entry.calories,
+            baseProtein = entry.protein,
+            baseCarbs = entry.carbs,
+            baseFat = entry.fat,
+            baseSugar = entry.sugar,
+            baseAddedSugar = entry.addedSugar,
+            baseFiber = entry.fiber,
+            baseSaturatedFat = entry.saturatedFat,
+            baseMonounsaturatedFat = entry.monounsaturatedFat,
+            basePolyunsaturatedFat = entry.polyunsaturatedFat,
+            baseCholesterol = entry.cholesterol,
+            baseSodium = entry.sodium,
+            basePotassium = entry.potassium,
+            baseTransFat = entry.transFat,
+            baseCalcium = entry.calcium,
+            baseIron = entry.iron,
+            baseMagnesium = entry.magnesium,
+            baseZinc = entry.zinc,
+            baseVitaminA = entry.vitaminA,
+            baseVitaminC = entry.vitaminC,
+            baseVitaminD = entry.vitaminD,
+            baseVitaminB12 = entry.vitaminB12,
+            baseVitaminE = entry.vitaminE,
+            baseVitaminK = entry.vitaminK,
+            baseFolate = entry.folate,
+            baseOmega3 = entry.omega3,
+            baseCaffeine = entry.caffeine,
+        )
+    }
+
+    /**
+     * FoodEntry view of this ingredient's base (1x) values, for the fill-missing
+     * scan and prompt ([app.chompass.models.gapReport] / `FoodAnalysisService.fillEntry`
+     * both speak FoodEntry). No serving info: the fill merge must run at factor 1.0
+     * so written values land 1x and [filledFrom] can map them straight back.
+     */
+    fun toFillCandidate(): FoodEntry = FoodEntry(
+        name = name,
+        calories = baseCalories,
+        protein = baseProtein,
+        carbs = baseCarbs,
+        fat = baseFat,
+        emoji = emoji,
+        source = FoodSource.MANUAL,
+        sugar = baseSugar,
+        addedSugar = baseAddedSugar,
+        fiber = baseFiber,
+        saturatedFat = baseSaturatedFat,
+        monounsaturatedFat = baseMonounsaturatedFat,
+        polyunsaturatedFat = basePolyunsaturatedFat,
+        cholesterol = baseCholesterol,
+        sodium = baseSodium,
+        potassium = basePotassium,
+        transFat = baseTransFat,
+        calcium = baseCalcium,
+        iron = baseIron,
+        magnesium = baseMagnesium,
+        zinc = baseZinc,
+        vitaminA = baseVitaminA,
+        vitaminC = baseVitaminC,
+        vitaminD = baseVitaminD,
+        vitaminB12 = baseVitaminB12,
+        vitaminE = baseVitaminE,
+        vitaminK = baseVitaminK,
+        folate = baseFolate,
+        omega3 = baseOmega3,
+        caffeine = baseCaffeine,
+    )
+
+    /**
+     * Maps a fill-merged candidate back onto this ingredient's base (1x)
+     * fields. Safe by construction: the fill merge writes only missing
+     * (zero / null) values, so id, name, emoji, and [quantityScale] are
+     * preserved and known values pass through unchanged.
+     */
+    fun filledFrom(entry: FoodEntry): RecipeIngredient = copy(
+        baseCalories = entry.calories,
+        baseProtein = entry.protein,
+        baseCarbs = entry.carbs,
+        baseFat = entry.fat,
+        baseSugar = entry.sugar,
+        baseAddedSugar = entry.addedSugar,
+        baseFiber = entry.fiber,
+        baseSaturatedFat = entry.saturatedFat,
+        baseMonounsaturatedFat = entry.monounsaturatedFat,
+        basePolyunsaturatedFat = entry.polyunsaturatedFat,
+        baseCholesterol = entry.cholesterol,
+        baseSodium = entry.sodium,
+        basePotassium = entry.potassium,
+        baseTransFat = entry.transFat,
+        baseCalcium = entry.calcium,
+        baseIron = entry.iron,
+        baseMagnesium = entry.magnesium,
+        baseZinc = entry.zinc,
+        baseVitaminA = entry.vitaminA,
+        baseVitaminC = entry.vitaminC,
+        baseVitaminD = entry.vitaminD,
+        baseVitaminB12 = entry.vitaminB12,
+        baseVitaminE = entry.vitaminE,
+        baseVitaminK = entry.vitaminK,
+        baseFolate = entry.folate,
+        baseOmega3 = entry.omega3,
+        baseCaffeine = entry.caffeine,
+    )
+}
+
+/** A named, ordered collection of independently scalable [RecipeIngredient]s — a composable saved meal. */
+@Serializable
+data class Recipe(
+    @Serializable(with = UuidSerializer::class)
+    val id: UUID = UUID.randomUUID(),
+    val name: String,
+    val emoji: String? = null,
+    val mealType: String = MealType.OTHER.id,
+    val ingredients: List<RecipeIngredient> = emptyList(),
+    @Serializable(with = InstantSerializer::class)
+    val createdAt: Instant = Instant.now(),
+    /** Import stamp, e.g. `mealie:<slug>`. Null for hand-built recipes. */
+    val source: String? = null,
+    val nutritionCalories: Int? = null,
+    val nutritionProtein: Double? = null,
+    val nutritionCarbs: Double? = null,
+    val nutritionFat: Double? = null,
+    val nutritionFiber: Double? = null,
+    val nutritionSugar: Double? = null,
+    val nutritionSodium: Double? = null,
+    /** Servings the source recipe declared (Mealie `recipeServings`); display-only. */
+    val servingsPerRecipe: Double? = null,
+) {
+    val totalCalories: Int get() = nutritionCalories ?: ingredients.sumOf { it.calories }
+    val totalProtein: Double get() = nutritionProtein ?: ingredients.sumOf { it.protein }
+    val totalCarbs: Double get() = nutritionCarbs ?: ingredients.sumOf { it.carbs }
+    val totalFat: Double get() = nutritionFat ?: ingredients.sumOf { it.fat }
+
+    /** Sums a nullable per-ingredient nutrient — null only if every ingredient omitted it. */
+    private fun sumOptional(selector: (RecipeIngredient) -> Double?): Double? {
+        if (ingredients.none { selector(it) != null }) return null
+        return ingredients.sumOf { selector(it) ?: 0.0 }
+    }
+
+    val totalSugar: Double? get() = nutritionSugar ?: sumOptional { it.sugar }
+    val totalFiber: Double? get() = nutritionFiber ?: sumOptional { it.fiber }
+    val totalSodium: Double? get() = nutritionSodium ?: sumOptional { it.sodium }
+
+    /**
+     * Every recipe logs as one named diary row — hand-built included.
+     * [MEALIE_SOURCE_PREFIX] stays as import identity only, not a
+     * logging-mode flag.
+     */
+    val logsAsNamedMeal: Boolean get() = true
+
+    fun toNamedMealEntry(logDate: Instant, mealType: String = this.mealType): FoodEntry {
+        val constituents = ingredients.map { ing ->
+            FoodConstituent(
+                name = ing.name,
+                calories = ing.calories,
+                protein = ing.protein,
+                carbs = ing.carbs,
+                fat = ing.fat,
+                servingSizeGrams = 0.0,
+                emoji = ing.emoji,
+                sugar = ing.sugar,
+                fiber = ing.fiber,
+                sodium = ing.sodium,
+            )
+        }
+        return FoodEntry(
+            name = name,
+            calories = totalCalories,
+            protein = totalProtein,
+            carbs = totalCarbs,
+            fat = totalFat,
+            timestamp = logDate,
+            emoji = emoji,
+            source = FoodSource.MANUAL,
+            mealType = mealType,
+            sugar = totalSugar,
+            fiber = totalFiber,
+            sodium = totalSodium,
+            recipeLogId = null,
+            constituents = constituents,
+        )
+    }
+
+    companion object {
+        const val MEALIE_SOURCE_PREFIX = "mealie:"
+    }
+}

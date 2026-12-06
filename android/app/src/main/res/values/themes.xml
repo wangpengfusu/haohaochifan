@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.Chompass" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/chompass_primary</item>
+        <item name="android:colorPrimaryDark">@color/chompass_primary_dark</item>
+        <item name="android:colorAccent">@color/chompass_accent</item>
+        <item name="android:statusBarColor">@color/chompass_primary_dark</item>
+        <item name="android:navigationBarColor">@color/chompass_surface</item>
+        <item name="android:windowBackground">@color/chompass_background</item>
+    </style>
+
+    <style name="Theme.Chompass.Splash.Base" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/app_splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/zhouzhou_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.Chompass</item>
+    </style>
+
+    <style name="Theme.Chompass.Splash" parent="Theme.Chompass.Splash.Base" />
+</resources>
