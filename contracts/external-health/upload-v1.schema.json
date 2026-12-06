@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "External health upload v1",
+  "type": "object",
+  "required": ["schema_version", "device_id", "records"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "device_id": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "\\S"},
+    "records": {
+      "type": "array", "minItems": 1, "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["type", "value", "unit", "measured_at", "source"],
+        "properties": {
+          "type": {"enum": ["weight", "body_fat", "steps", "active_energy"]},
+          "value": {"type": "number"},
+          "unit": {"enum": ["kg", "%", "count", "kcal"]},
+          "measured_at": {"type": "string", "format": "date-time"},
+          "end_at": {"type": "string", "format": "date-time"},
+          "source": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": "\\S"}
+        },
+        "allOf": [
+          {"if": {"properties": {"type": {"const": "weight"}}}, "then": {"properties": {"unit": {"const": "kg"}, "value": {"minimum": 20, "maximum": 500}}}},
+          {"if": {"properties": {"type": {"const": "body_fat"}}}, "then": {"properties": {"unit": {"const": "%"}, "value": {"minimum": 3, "maximum": 65}}}},
+          {"if": {"properties": {"type": {"const": "steps"}}}, "then": {"properties": {"unit": {"const": "count"}, "value": {"type": "integer", "minimum": 0, "maximum": 200000}}}},
+          {"if": {"properties": {"type": {"const": "active_energy"}}}, "then": {"properties": {"unit": {"const": "kcal"}, "value": {"minimum": 0, "maximum": 30000}}}}
+        ]
+      }
+    }
+  }
+}

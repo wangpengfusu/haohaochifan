@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"Local coach memory state v1 (not a sync/export contract)",
+  "type":"object",
+  "required":["version","revision","enabled","records","operations"],
+  "properties":{
+    "version":{"const":1},"revision":{"type":"integer","minimum":0},"enabled":{"type":"boolean"},
+    "operations":{"type":"array","maxItems":128,"items":{"type":"string"}},
+    "records":{"type":"array","items":{"type":"object","required":["id","key","value","kind","status","createdAt","updatedAt"],"properties":{
+      "id":{"type":"string"},"key":{"type":"string","maxLength":60},"value":{"type":"string","maxLength":400},
+      "kind":{"enum":["preference","phase"]},"until":{"type":["integer","null"]},"paused":{"type":"boolean"},
+      "status":{"enum":["active","superseded","forgotten"]},"createdAt":{"type":"integer"},"updatedAt":{"type":"integer"},"source":{"type":"string"}
+    }}}
+  }
+}

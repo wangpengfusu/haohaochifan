@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "device_id": "my-iphone",
+  "records": [
+    {"type": "weight", "value": 70.5, "unit": "kg", "measured_at": "2026-12-01T08:00:00+08:00", "source": "Mi Home"},
+    {"type": "body_fat", "value": 20.5, "unit": "%", "measured_at": "2026-12-01T08:00:00+08:00", "source": "Mi Home"},
+    {"type": "steps", "value": 100, "unit": "count", "measured_at": "2026-12-01T08:00:00+08:00", "end_at": "2026-12-01T08:05:00+08:00", "source": "Apple Watch"},
+    {"type": "active_energy", "value": 15.5, "unit": "kcal", "measured_at": "2026-12-01T08:00:00+08:00", "end_at": "2026-12-01T08:05:00+08:00", "source": "Apple Watch"}
+  ]
+}
