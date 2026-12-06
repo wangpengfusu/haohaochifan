@@ -17,7 +17,3 @@
 安卓手机可从上面的链接下载通用 APK。这是调试签名的体验版。打开后先和小梨子打个招呼；要使用 AI 对话，需要在应用内连接自己的阿里云百炼北京地域 API Key。用量计入自己的百炼账号。饮食记录和健身计划可以先在本地使用。
 
 经你启用的记忆和相关对话内容会随 AI 请求发给模型服务。你可以在应用中查看最近一次请求用了哪些记忆。[记忆功能说明](docs/COACH_MEMORY_IMPLEMENTATION.md)
-
-## 源码与致谢
-
-舟舟基于 [Chompass](https://github.com/fitguyfitguy/Chompass) 开发，保留了原项目的饮食日记与身体指标记录，并加入中文陪伴对话、舟舟记忆和健身计划。Android 源码在 [android/](android/)，浏览器版本在 [web/](web/)。项目沿用 [GPL-3.0 或更新版本](LICENSE)，第三方代码与素材的署名见 [NOTICE](docs/NOTICE.md) 和 [素材清单](docs/ASSET_CREDITS.md)。
