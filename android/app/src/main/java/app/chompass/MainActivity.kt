@@ -424,6 +424,7 @@ open class MainActivity : ComponentActivity() {
         // Extras are consumed there so Activity.recreate() doesn't re-fire them.
         val debugActions = consumeDebugIntentExtras(intent)
         // A fudai://add-meal link or launcher shortcut may have cold-launched us.
+        val ordinaryLaunch = intent?.action == Intent.ACTION_MAIN && intent?.data == null
         handleLaunchIntent(intent)
         var startOnboarding by mutableStateOf<Boolean?>(null)
         var initialAppearance by mutableStateOf("system")
@@ -461,7 +462,9 @@ open class MainActivity : ComponentActivity() {
             // Blank pref = follow the system: do not touch setApplicationLocales here or a
             // per-app language chosen in system settings is wiped on every cold start.
             if (snap.appLanguage.isNotBlank()) LocaleHelper.apply(this@MainActivity, snap.appLanguage)
-            startOnboarding = !snap.onboarded
+            startOnboarding = !snap.onboarded ||
+                (ordinaryLaunch && savedInstanceState == null && !debugActions.writesOnboarded &&
+                    container.shortcutEntryInbox.value == null && container.launchDestinationInbox.value == null)
             if (PerfLog.enabled) {
                 val ms = (System.nanoTime() - splashAt) / 1_000_000
                 PerfLog.event("op=coldStart phase=splashReady ms=$ms")

@@ -799,7 +799,7 @@ export class DiaryView extends HTMLElement {
         <button type="button" class="day-nav-btn day-nav-btn--week" data-day-delta="1" aria-label="${t("diary.next_day")}" ${nextDisabled}>${chevronRight}</button>
       </div>
 
-      ${approvedNutrition ? `<article class="card" data-coach-nutrition><h2>${escapeHtml(appPrefs.fitnessPlan?.title || "舟舟的饮食安排")}</h2><p style="white-space:pre-wrap">${escapeHtml(approvedNutrition.guidance)}</p></article>` : ""}
+      ${approvedNutrition ? `<article class="card" data-coach-nutrition><h2>${escapeHtml(appPrefs.fitnessPlan?.title || "Luli的饮食安排")}</h2><p style="white-space:pre-wrap">${escapeHtml(approvedNutrition.guidance)}</p></article>` : ""}
 
       ${!targets ? `<section class="home-plan-prompt card card--glass">
         <div>

@@ -6,7 +6,7 @@ export const az = Object.freeze({
   "settings.goals.full_credit_hint": "Bu günün ölçülən hərəkətini tam hədəfin üzərinə əlavə edir. Standart olaraq bağlı. Ölçülən hərəkət yalnız Android-də var; burada büdcə tam hədəf üstəgəl əl ilə qeyd olunan hərəkət qalır.",
   "nav.home": "Əsas",
   "nav.progress": "İrəliləyiş",
-  "nav.coach": "Kouç",
+  "nav.coach": "Luli",
   "nav.settings": "Parametrlər",
   "nav.primary": "Əsas naviqasiya",
   "app.title": "好好吃饭",

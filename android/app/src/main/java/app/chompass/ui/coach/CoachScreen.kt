@@ -20,16 +20,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import app.chompass.ui.components.pressScale
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,23 +32,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -65,7 +51,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +77,7 @@ import app.chompass.ui.navigation.BottomNavDockedControlPadding
  * ios/calorietracker/Views/ChatView.swift.
  *
  * Layout (top to bottom):
- *   - TopAppBar with "Coach" title + reset icon (disabled when empty)
+ *   - Luli companion with a food introduction speech bubble
  *   - empty state OR message list (weight 1f)
  *   - horizontal scrolling promptChips (always visible)
  *   - compact composer with attachment preview
@@ -137,7 +122,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
     val keyPrompt = remember { ChatMessage(role = ChatMessage.Role.ASSISTANT, content = "把你的百炼 Key 发给我吧。") }
     var showCameraCapture by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    var showResetConfirm by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -233,44 +217,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            // iOS Coach: centered "Coach" title, with a small circular dark
-            // chip on the right wrapping a counterclockwise arrow reset icon.
-            androidx.compose.material3.TopAppBar(
-                title = { FoodCompanionHeader() },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color.Transparent
-                ),
-                actions = {
-                    val canReset = ui.messages.isNotEmpty() && !ui.sending
-                    val resetInteraction = remember { MutableInteractionSource() }
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .minimumInteractiveComponentSize()
-                            .pressScale(resetInteraction, enabled = canReset)
-                            .clickable(interactionSource = resetInteraction, indication = LocalIndication.current, enabled = canReset) { showResetConfirm = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        // 34dp visual circle inside the 48dp touch target.
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.Replay,
-                                contentDescription = stringResource(R.string.coach_reset_chat_a11y),
-                                tint = if (canReset)
-                                    MaterialTheme.colorScheme.onBackground
-                                else MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            )
+            FoodCompanionHeader()
         }
     ) { padding ->
         // The app is edge-to-edge, so the IME would otherwise overlay the input bar.
@@ -293,8 +240,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                         .only(WindowInsetsSides.Bottom)
                 )
         ) {
-            Row {
-            }
             // Top region — empty state OR message list
             Box(
                 Modifier
@@ -444,26 +389,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         }
     }
 
-    if (showResetConfirm) {
-        ChompassDialog(onDismissRequest = { showResetConfirm = false }) {
-            Text(
-                stringResource(R.string.coach_reset_dialog_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(stringResource(R.string.coach_reset_dialog_message) + " 已保存的资料与记忆会保留。", style = MaterialTheme.typography.bodyMedium)
-            // Destructive primary keeps the error tint; ChompassDialogActions
-            // has no destructive slot.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                TextButton(onClick = { showResetConfirm = false }) { Text(stringResource(R.string.action_cancel)) }
-                TextButton(onClick = {
-                    vm.resetConversation()
-                    showResetConfirm = false
-                }) { Text(stringResource(R.string.coach_reset_confirm), color = MaterialTheme.colorScheme.error) }
-            }
-        }
-    }
+
 
 }
