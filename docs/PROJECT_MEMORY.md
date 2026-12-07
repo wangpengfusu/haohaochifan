@@ -137,3 +137,7 @@ non-food input restores the base character and cannot block chat or food logging
 Companion state is process/session-local and stores no photos. It resets on reload.
 Implementation: web/app/src/lib/ai/food-companion.js and
 android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
+
+## 全窗口集成基线（2026-12-07）
+
+最终集成分支为 `integration/final-20261207`，独立工作区 `chompass-local/integration/final-2026-12-07`。汇总舟舟形象、图片输入 v2、百炼通道、网络和 UI/语言测试修复；冲突保留形象模块与图片输入新逻辑，禁止用旧副本全量覆盖该集成。来源提交见 [FINAL_INTEGRATION_2026-12-07.md](FINAL_INTEGRATION_2026-12-07.md)。最终测试与包校验以冻结提交报告为准。

@@ -25,10 +25,12 @@ try {
  await wait('!!document.querySelector("#coach-text")');
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
- const body=JSON.parse(opts.body);window.calls.push(body);
+ const body=JSON.parse(opts.body);
+ if(body.messages[0]?.content?.startsWith('识别最新图片'))return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头是一种发酵面食。','具体起源有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ window.calls.push(body);
  if(window.failNext){window.failNext=false;return new Response('temporary unavailable',{status:400})}
  while(window.hold)await new Promise(r=>setTimeout(r,20));
- const message=window.foodProposal ? {role:'assistant',content:'看起来是一杯饮料，确认后再记录。',tool_calls:[{id:'food',type:'function',function:{name:'propose_log_food',arguments:JSON.stringify({name:'图片饮料',calories:150,proteinG:3,carbsG:30,fatG:2,date:new Date().toLocaleDateString('en-CA'),mealType:'snack',quantityG:250})}}]} : {role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'};
+ const message=window.planProposal ? {role:'assistant',content:'先看看这一周的安排。',tool_calls:[{id:'plan',type:'function',function:{name:'propose_fitness_plan',arguments:JSON.stringify({title:'一起好好吃饭',instructions:'规律吃饭，每周三次散步，训练前热身五分钟，忙的时候先散步十分钟。',trainingDays:[1,3,5],sessionMinutes:30,nutrition:{calories:2000,proteinG:120,carbsG:245,fatG:60,guidance:'早餐燕麦和鸡蛋，午晚餐主食、蔬菜和蛋白质各一份。'}})}}]} : window.foodProposal ? {role:'assistant',content:'看起来是一杯饮料，确认后再记录。',tool_calls:[{id:'food',type:'function',function:{name:'propose_log_food',arguments:JSON.stringify({name:'图片饮料',calories:150,proteinG:3,carbsG:30,fatG:2,date:new Date().toLocaleDateString('en-CA'),mealType:'snack',quantityG:250})}}]} : {role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'};
  return new Response(JSON.stringify({choices:[{message,finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
  }`);
  await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
@@ -51,6 +53,7 @@ try {
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='image_url'&&c.image_url.url.startsWith('data:image/jpeg;base64,'))`),true);
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='text'&&c.text.includes('这张图片'))`),true);
  assert.equal(await js('!!document.querySelector(".coach-sent-photo")'),true);
+ await wait('!!document.querySelector(".food-companion__hood:not([hidden])")');
  await choose();await wait('!!document.querySelector("[data-attachment] img")');await js('window.failNext=true');await click('.coach-send');
  await wait('document.querySelector("#coach-status").textContent.includes("图片已保留")');
  const users=await js('document.querySelectorAll(".coach-bubble--user").length');
@@ -86,12 +89,21 @@ try {
  await choose();await wait('!!document.querySelector("[data-attachment] img")');
  await js(`document.querySelector('#coach-text').value='等下再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'));location.hash='#/fitness'`);
  await wait('!!document.querySelector("fitness-plan-view")');
- await js("location.hash='#/coach?request=plan'");
+ await js("window.planProposal=true;location.hash='#/coach?request=plan'");
  await wait('!!document.querySelector("coach-view") && !document.querySelector("coach-view").sending && window.calls.at(-1).messages.at(-1).content.includes?.("完整的饮食")');
  assert.equal(await js('document.querySelector("#coach-text").value'),'等下再问这张图');
  assert.equal(await js('!!document.querySelector("[data-attachment] img")'),true);
  await click('[data-remove-photo]');
  await js(`document.querySelector('#coach-text').value='';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
+ await wait('!!document.querySelector("[data-confirm-plan]")');
+ await click('[data-confirm-plan]');await wait('!document.querySelector("coach-view").planDraft');
+ assert.match(await js('document.querySelector("#coach-status").textContent'),/今日摄入/);
+ await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("[data-coach-nutrition]")');
+ assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
+ await click('#bottom-nav a[href="#/fitness"]');await wait('!!document.querySelector("fitness-plan-view")');
+ await wait('document.querySelector("fitness-plan-view").textContent.includes("一起好好吃饭")');
+ await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-photo")');
+ await js('window.planProposal=false');
  // A food suggestion must still require review, and save exactly one diary entry.
  await js('window.foodProposal=true');await choose();await wait('!!document.querySelector("[data-attachment] img")');
  await click('.coach-send');await wait('!!document.querySelector("[data-confirm]")');
