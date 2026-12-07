@@ -96,16 +96,13 @@ class HomeLookPreviewTest {
     }
 
     @Test
-    fun foodRowsShowEncouragementInsteadOfLegacyMacroChips() {
+    fun foodRowsShowGramsForTheSavedMacroPreference() {
         setPreview(
             display = HomeDisplayPreferences(foodLogMacroChips = listOf(FoodLogMacroChip.FAT)),
             sampleFoodCount = 1,
         )
-        // The meal-card redesign keeps nutrition in the details and shows an
-        // encouragement tag even when an older macro-chip preference is saved.
-        assertDisplayed("认真吃饭了")
-        assertAbsent("F 6g")
-        assertAbsent("P 22g")
+        assertDisplayed("Fat 6g")
+        assertAbsent("Protein 22g")
     }
 
     @Test
