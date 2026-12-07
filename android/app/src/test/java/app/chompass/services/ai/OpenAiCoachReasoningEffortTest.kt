@@ -2,6 +2,7 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
+import app.chompass.models.Bailian
 import app.chompass.models.AIProvider
 import app.chompass.models.UserProfile
 import kotlinx.coroutines.runBlocking
@@ -20,30 +21,26 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/**
- * Codeberg pull #121: the Coach tool loop must send the flat
- * `reasoning_effort: "none"` to the official OpenAI endpoint for the curated
- * GPT-5.4+/GPT-6 ids (Chat Completions takes `function` tools there only with
- * reasoning off), and must not send it to the GPT-4.x ids, to runtime-only
- * lineup ids, or to a self-hosted OpenAI-compatible host.
- */
+/** The public Coach always sends Bailian's thinking-disabled protocol, even
+ * when legacy settings attempt to choose a provider/model. Retained OpenAI
+ * protocol decisions are covered separately as pure request configuration. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OpenAiCoachReasoningEffortTest {
     private lateinit var prefs: PreferencesStore
     private lateinit var server: MockWebServer
+    private lateinit var transport: BailianMockTransport
 
     @Before
     fun setUp() {
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         server = MockWebServer()
         server.start()
+        transport = BailianMockTransport(server)
         runBlocking {
             prefs.setAiFeaturesEnabled(true)
             prefs.setFallbackEnabled(false)
-            prefs.setSelectedAIProvider(AIProvider.OPENAI)
-            prefs.setSelectedAIModel("gpt-6-luna")
-            prefs.setCustomBaseUrl(AIProvider.OPENAI, server.url("/").toString())
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         }
     }
 
@@ -53,9 +50,8 @@ class OpenAiCoachReasoningEffortTest {
         // PreferencesStore wraps a process-wide DataStore singleton: restore
         // every pref this class mutates so later suites see pristine state.
         runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setSelectedAIModel(AIProvider.GEMINI.defaultModel)
-            prefs.setFallbackEnabled(true)
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
+            prefs.setFallbackEnabled(false)
             prefs.setCustomBaseUrl(AIProvider.OPENAI, null)
             prefs.setCustomBaseUrl(AIProvider.OPENROUTER, null)
             prefs.setCustomBaseUrl(AIProvider.CUSTOM_OPENAI, null)
@@ -81,6 +77,8 @@ class OpenAiCoachReasoningEffortTest {
             prefs = prefs,
             foodAnalysisService = FoodAnalysisService(prefs = prefs, keyLookup = { "test-key" }),
             keyLookup = { "test-key" },
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
         ).sendMessage(
             history = emptyList(),
             newUserMessage = "how many calories today?",
@@ -94,38 +92,45 @@ class OpenAiCoachReasoningEffortTest {
         JSONObject(server.takeRequest().body.readUtf8())
     }
 
-    @Test
-    fun curatedGpt6Luna_sendsFlatNone() {
-        val body = coachBody(AIProvider.OPENAI, "gpt-6-luna")
-        assertEquals("none", body.getString("reasoning_effort"))
+    private fun assertBailianBody(body: JSONObject) {
+        assertEquals(Bailian.DEFAULT_MODEL, body.getString("model"))
+        assertFalse(body.getBoolean("enable_thinking"))
         assertTrue(body.has("tools"))
-        assertTrue(body.has("max_completion_tokens"))
+        assertTrue(body.has("max_tokens"))
+        assertFalse(body.has("reasoning_effort"))
         assertFalse(body.has("reasoning"))
     }
 
     @Test
-    fun curatedGpt56Sol_sendsFlatNone() {
-        assertEquals("none", coachBody(AIProvider.OPENAI, "gpt-5.6-sol").getString("reasoning_effort"))
+    fun legacyGpt6Selection_sendsFixedBailianProtocol() {
+        assertBailianBody(coachBody(AIProvider.OPENAI, "gpt-6-luna"))
     }
 
     @Test
-    fun gpt4ToolModel_omitsTheField() {
-        assertFalse(coachBody(AIProvider.OPENAI, "gpt-4o-mini").has("reasoning_effort"))
+    fun legacyGpt56Selection_sendsFixedBailianProtocol() {
+        assertBailianBody(coachBody(AIProvider.OPENAI, "gpt-5.6-sol"))
     }
 
     @Test
-    fun runtimeLineupId_omitsTheField() {
-        assertFalse(coachBody(AIProvider.OPENAI, "gpt-6-nebula").has("reasoning_effort"))
+    fun legacyGpt4Selection_sendsFixedBailianProtocol() {
+        assertBailianBody(coachBody(AIProvider.OPENAI, "gpt-4o-mini"))
     }
 
     @Test
-    fun otherCompatibleProviderWithSameModel_keepsItsOwnReasoningShape() {
-        // CUSTOM_OPENAI cannot run under Robolectric (AndroidCAStore, see
-        // OpenAIStreamFinishlessRetryTest); OPENROUTER is the same
-        // OpenAI-compatible tool loop without the user-CA trust wrap, and keeps
-        // a custom model id. The flat `reasoning_effort` must stay OpenAI-only.
-        val body = coachBody(AIProvider.OPENROUTER, "gpt-6-luna")
-        assertFalse(body.has("reasoning_effort"))
-        assertTrue(body.has("reasoning"))
+    fun unlistedLegacyModel_sendsFixedBailianProtocol() {
+        assertBailianBody(coachBody(AIProvider.OPENAI, "gpt-6-nebula"))
+    }
+
+    @Test
+    fun legacyOpenRouterSelection_doesNotAddReasoningObject() {
+        assertBailianBody(coachBody(AIProvider.OPENROUTER, "gpt-6-luna"))
+    }
+
+    @Test
+    fun retainedOfficialOpenAiToolProtocol_keepsCuratedReasoningRules() {
+        assertEquals("none", OpenAICompatibleClient.openAiToolReasoningEffort("gpt-6-luna"))
+        assertEquals("none", OpenAICompatibleClient.openAiToolReasoningEffort("gpt-5.6-sol"))
+        assertEquals(null, OpenAICompatibleClient.openAiToolReasoningEffort("gpt-4o-mini"))
+        assertEquals(null, OpenAICompatibleClient.openAiToolReasoningEffort("gpt-6-nebula"))
     }
 }

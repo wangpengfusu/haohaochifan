@@ -2,10 +2,9 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
-import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.models.ServingUnitInferenceMode
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONArray
@@ -34,6 +33,7 @@ import org.robolectric.annotation.Config
 class OpenAIStreamFinishlessRetryTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
+    private lateinit var transport: BailianMockTransport
 
     private val foodJson =
         """{"name":"Eggs","calories":232,"protein":19.0,"carbs":1.5,"fat":16.0,"serving_size_grams":150.0,"emoji":"🥚","unit_options":[]}"""
@@ -60,7 +60,8 @@ class OpenAIStreamFinishlessRetryTest {
     private fun newService(): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             keyLookup = { "test-key" },
             inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
         )
@@ -69,15 +70,12 @@ class OpenAIStreamFinishlessRetryTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
+        transport = BailianMockTransport(server)
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         runBlocking {
-            // OPENROUTER keeps the OpenAI-compatible client path without the
-            // user-CA trust wrap (CUSTOM_OPENAI would hit AndroidCAStore,
-            // unavailable under Robolectric); the base-url pref is a plain
-            // per-provider key, so the mock server slots right in.
-            prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
-            prefs.setSelectedAIModel("gemma-4-26b-a4b")
-            prefs.setCustomBaseUrl(AIProvider.OPENROUTER, server.url("/v1").toString())
+            // Public settings are fixed to Bailian. The transport below records
+            // real fixed-channel requests locally without changing that policy.
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
             prefs.setFallbackEnabled(false)
             prefs.setMealConstituentsEnabled(true)
         }

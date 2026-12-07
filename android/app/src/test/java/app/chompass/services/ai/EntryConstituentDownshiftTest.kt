@@ -1,12 +1,11 @@
 package app.chompass.services.ai
 
 import android.app.Application
-import app.chompass.data.MAX_REASONING_RESPONSE_TOKENS
+import app.chompass.data.DEFAULT_MAX_RESPONSE_TOKENS
 import app.chompass.data.PreferencesStore
-import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.models.ServingUnitInferenceMode
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -37,6 +36,7 @@ import org.robolectric.annotation.Config
 class EntryConstituentDownshiftTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
+    private lateinit var transport: BailianMockTransport
 
     private val foodJson =
         """{"name":"Eggs","calories":232,"protein":19.0,"carbs":1.5,"fat":16.0,"serving_size_grams":150.0,"emoji":"🥚","unit_options":[]}"""
@@ -61,7 +61,8 @@ class EntryConstituentDownshiftTest {
     private fun newService(): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             keyLookup = { "test-key" },
             inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
         )
@@ -78,15 +79,12 @@ class EntryConstituentDownshiftTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
+        transport = BailianMockTransport(server)
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         runBlocking {
-            // OPENROUTER: same OpenAI-compatible client path as a local custom
-            // endpoint, without the user-CA trust wrap (AndroidCAStore is not
-            // available under Robolectric). "gemma-4-26b-a4b" is a strong-class
-            // model, so the entry legs run the MICROS constituents schema.
-            prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
-            prefs.setSelectedAIModel("gemma-4-26b-a4b")
-            prefs.setCustomBaseUrl(AIProvider.OPENROUTER, server.url("/v1").toString())
+            // Public settings are fixed to Bailian. The transport below records
+            // real fixed-channel requests locally without changing that policy.
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
             prefs.setFallbackEnabled(false)
             prefs.setMealConstituentsEnabled(true)
         }
@@ -113,10 +111,10 @@ class EntryConstituentDownshiftTest {
         assertEquals(4, server.requestCount)
         val requests = (0 until 4).map { server.takeRequest() }
         val firstBody = bodyOf(requests[0])
-        assertEquals(MAX_REASONING_RESPONSE_TOKENS, firstBody.getInt("max_tokens"))
+        assertEquals(DEFAULT_MAX_RESPONSE_TOKENS, firstBody.getInt("max_tokens"))
         assertTrue(promptOf(firstBody).contains("Each constituent micronutrient MUST sum"))
         val downshiftBody = bodyOf(requests[3])
-        assertEquals(MAX_REASONING_RESPONSE_TOKENS, downshiftBody.getInt("max_tokens"))
+        assertEquals(DEFAULT_MAX_RESPONSE_TOKENS, downshiftBody.getInt("max_tokens"))
         assertTrue("downshift keeps constituent rows", promptOf(downshiftBody).contains("\"constituents\""))
         assertFalse("downshift drops the per-row micros ask", promptOf(downshiftBody).contains("Each constituent micronutrient MUST sum"))
     }
@@ -175,7 +173,7 @@ class EntryConstituentDownshiftTest {
         assertTrue(firstBody.getBoolean("stream"))
         assertFalse("one-shot retry is non-streaming", retryBody.has("stream"))
         assertTrue("one-shot retry keeps the MICROS schema", promptOf(retryBody).contains("Each constituent micronutrient MUST sum"))
-        assertEquals(MAX_REASONING_RESPONSE_TOKENS, retryBody.getInt("max_tokens"))
+        assertEquals(DEFAULT_MAX_RESPONSE_TOKENS, retryBody.getInt("max_tokens"))
     }
 
     @Test
@@ -194,7 +192,7 @@ class EntryConstituentDownshiftTest {
         val requests = (0 until 4).map { bodyOf(server.takeRequest()) }
         assertTrue(requests[0].getBoolean("stream"))
         assertFalse(requests[1].has("stream"))
-        assertEquals(MAX_REASONING_RESPONSE_TOKENS, requests[3].getInt("max_tokens"))
+        assertEquals(DEFAULT_MAX_RESPONSE_TOKENS, requests[3].getInt("max_tokens"))
         assertFalse("final leg is the MACROS downshift", promptOf(requests[3]).contains("Each constituent micronutrient MUST sum"))
     }
 }

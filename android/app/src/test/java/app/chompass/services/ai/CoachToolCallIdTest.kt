@@ -2,7 +2,7 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
-import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.models.UserProfile
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -28,27 +28,26 @@ import org.robolectric.annotation.Config
  * The loop must synthesize a stable id, patch it into the assistant message
  * it already appended, and answer with a matching `tool_call_id`.
  *
- * OPENAI + custom base URL keeps the shared `runOpenAIToolLoop` path without
- * the user-CA trust wrap (CUSTOM_OPENAI would hit AndroidCAStore, unavailable
- * under Robolectric — same workaround as OpenAIStreamFinishlessRetryTest).
+ * The fixed Bailian channel exercises the shared `runOpenAIToolLoop` path;
+ * BailianMockTransport isolates it from external network and AndroidCAStore.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class CoachToolCallIdTest {
     private lateinit var prefs: PreferencesStore
     private lateinit var server: MockWebServer
+    private lateinit var transport: BailianMockTransport
 
     @Before
     fun setUp() {
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         server = MockWebServer()
         server.start()
+        transport = BailianMockTransport(server)
         runBlocking {
             prefs.setAiFeaturesEnabled(true)
             prefs.setFallbackEnabled(false)
-            prefs.setSelectedAIProvider(AIProvider.OPENAI)
-            prefs.setSelectedAIModel("my-local-model")
-            prefs.setCustomBaseUrl(AIProvider.OPENAI, server.url("/").toString())
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         }
     }
 
@@ -58,11 +57,8 @@ class CoachToolCallIdTest {
         // PreferencesStore wraps a process-wide DataStore singleton: restore
         // every pref this class mutates so later suites see pristine state.
         runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setSelectedAIModel(AIProvider.GEMINI.defaultModel)
-            prefs.setFallbackEnabled(true)
-            prefs.setCustomBaseUrl(AIProvider.OPENAI, null)
-            prefs.setCustomBaseUrl(AIProvider.CUSTOM_OPENAI, null)
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
+            prefs.setFallbackEnabled(false)
         }
     }
 
@@ -91,6 +87,8 @@ class CoachToolCallIdTest {
             prefs = prefs,
             foodAnalysisService = FoodAnalysisService(prefs = prefs, keyLookup = { "test-key" }),
             keyLookup = { "test-key" },
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
         ).sendMessage(
             history = emptyList(),
             newUserMessage = "how many calories today?",
