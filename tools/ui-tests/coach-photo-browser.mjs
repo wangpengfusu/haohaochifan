@@ -163,6 +163,25 @@ try {
  await wait('!document.querySelector(".fitness-dialog")');
  assert.doesNotMatch(await js(`document.querySelector('[data-fitness-date="${priorWorkout}"]').textContent`),/已练不欠/);
  assert.match(await js('document.querySelector("[data-duration]").textContent'),/45/);
+ assert.equal(await js(`(async()=>{
+   const {prefs}=await import("./src/lib/db.js");
+   const expected=(await prefs.load()).fitnessPlan;
+   try {
+     await prefs.updateFitnessPlan(expected,{trainingDays:expected.trainingDays,sessionMinutes:45,title:"  ",instructions:"有效训练"});
+     return false;
+   } catch {}
+   try {
+     await prefs.updateFitnessPlan(expected,{trainingDays:expected.trainingDays,sessionMinutes:45,title:"有效名称",instructions:"  "});
+     return false;
+   } catch {}
+   return JSON.stringify((await prefs.load()).fitnessPlan) === JSON.stringify(expected);
+ })()`), true);
+ await click('[data-edit]');
+ await js(`const title=document.querySelector('[data-rhythm] input[name="title"]');title.value='  ';title.dispatchEvent(new Event('input',{bubbles:true}))`);
+ assert.equal(await js('document.querySelector("[data-rhythm] button[type=submit]").disabled'),true);
+ await js(`const title=document.querySelector('[data-rhythm] input[name="title"]');title.value='一起好好吃饭';title.dispatchEvent(new Event('input',{bubbles:true}))`);
+ await click('[data-rhythm] button[type="submit"]');
+ await wait('!document.querySelector("[data-rhythm]")');
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-photo")');
  await js('window.planProposal=false');
  // A food suggestion must still require review, and save exactly one diary entry.
