@@ -28,7 +28,8 @@ try {
  const body=JSON.parse(opts.body);window.calls.push(body);
  if(window.failNext){window.failNext=false;return new Response('temporary unavailable',{status:400})}
  while(window.hold)await new Promise(r=>setTimeout(r,20));
- return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ const message=window.foodProposal ? {role:'assistant',content:'看起来是一杯饮料，确认后再记录。',tool_calls:[{id:'food',type:'function',function:{name:'propose_log_food',arguments:JSON.stringify({name:'图片饮料',calories:150,proteinG:3,carbsG:30,fatG:2,date:new Date().toLocaleDateString('en-CA'),mealType:'snack',quantityG:250})}}]} : {role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'};
+ return new Response(JSON.stringify({choices:[{message,finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
  }`);
  await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
  await wait('!!document.querySelector("#coach-photo")');
@@ -64,5 +65,39 @@ try {
  await js(`document.querySelector('#coach-text').value='这杯饮料怎么样';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  await click('.coach-send');await wait('!document.querySelector("coach-view").sending');
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.text==='这杯饮料怎么样')`),true);
- console.log('PASS single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. Screenshot /tmp/hhf-photo-composer.png');
+ // Leaving while a response is pending must preserve the draft and reject the late response.
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ await js(`document.querySelector('#coach-text').value='离开后重试';document.querySelector('#coach-text').dispatchEvent(new Event('input'));window.hold=true`);
+ await click('.coach-send');await wait('window.calls.at(-1).messages.at(-1).content.some(c=>c.text==="离开后重试")');
+ await js('window.previousCoach=document.querySelector("coach-view");true');
+ await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("diary-view")');
+ await js('window.hold=false');await sleep(150);
+ await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("[data-attachment] img")');
+ assert.equal(await js('document.querySelector("#coach-text").value'),'离开后重试');
+ assert.match(await js('document.querySelector("#coach-status").textContent'),/已暂停等待回复/);
+ const beforeRetry=await js('document.querySelectorAll(".coach-bubble--user").length');
+ assert.equal(await js('document.querySelector("coach-view").history.at(-1).role'),'user');
+ await click('.coach-send');await wait('!document.querySelector("coach-view").sending');
+ assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeRetry);
+ await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("diary-view")');
+ await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-text")');
+ assert.equal(await js('!!document.querySelector(".coach-sent-photo")'),true);
+ // Starting plan chat must not attach or erase an unrelated photo draft.
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ await js(`document.querySelector('#coach-text').value='等下再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'));location.hash='#/fitness'`);
+ await wait('!!document.querySelector("fitness-plan-view")');
+ await js("location.hash='#/coach?request=plan'");
+ await wait('!!document.querySelector("coach-view") && !document.querySelector("coach-view").sending && window.calls.at(-1).messages.at(-1).content.includes?.("完整的饮食")');
+ assert.equal(await js('document.querySelector("#coach-text").value'),'等下再问这张图');
+ assert.equal(await js('!!document.querySelector("[data-attachment] img")'),true);
+ await click('[data-remove-photo]');
+ await js(`document.querySelector('#coach-text').value='';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
+ // A food suggestion must still require review, and save exactly one diary entry.
+ await js('window.foodProposal=true');await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ await click('.coach-send');await wait('!!document.querySelector("[data-confirm]")');
+ assert.equal(await js('(async()=>{const {foodEntries}=await import("./src/lib/db.js");return (await foodEntries.all()).length})()'),0);
+ await click('[data-confirm="0"]');await wait('!!document.querySelector("entry-form button[type=submit]")');
+ await click('entry-form button[type=submit]');await wait('!!document.querySelector("diary-view")');
+ assert.equal(await js('(async()=>{const {foodEntries}=await import("./src/lib/db.js");return (await foodEntries.all()).filter(e=>e.name==="图片饮料").length})()'),1);
+ console.log('PASS single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

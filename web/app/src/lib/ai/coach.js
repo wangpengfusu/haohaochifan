@@ -159,11 +159,13 @@ function fmtFastDuration(millis) {
  * @param {import('./providers.js').AiMessage[]} args.history
  * @param {string} args.userText
  * @param {{mimeType: string, base64: string}} [args.image]
+ * @param {AbortSignal} [args.signal]
  * @param {string} [args.memoryData]
  * @param {() => Promise<void>} [args.assertContext]
  * @param {import('../db.js').AppPrefs} [args.prefsOverride] test hook
  */
-export async function runCoachTurn({ providerId, config, history, userText, image, prefsOverride, memoryData = "", assertContext = async () => {} }) {
+export async function runCoachTurn({ providerId, config, history, userText, image, prefsOverride, signal, memoryData = "", assertContext = async () => {} }) {
+  signal?.throwIfAborted();
   const provider = PROVIDERS[providerId];
   if (!provider) throw new Error(`Unknown AI provider "${providerId}"`);
 
@@ -201,8 +203,10 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
   ]);
 
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
+    signal?.throwIfAborted();
     await assertContext();
-    const response = await provider.send(config, { systemPrompt, messages, tools: AI_TOOLS });
+    const response = await provider.send(config, { systemPrompt, messages, tools: AI_TOOLS, signal });
+    signal?.throwIfAborted();
     await assertContext();
     const readCalls = response.toolCalls.filter((tc) => READ_ONLY_TOOLS.has(tc.name));
     const writeCalls = response.toolCalls.filter((tc) => WRITE_TOOLS.has(tc.name));
