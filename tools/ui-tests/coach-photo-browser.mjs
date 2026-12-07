@@ -30,6 +30,9 @@ try {
  assert.equal(await js('!!document.querySelector("food-companion .food-companion__origin p")'),true);
  assert.equal(await js('document.querySelectorAll("food-companion").length'),1);
  assert.equal(await js('!!document.querySelector("[data-clear-chat]")'),false);
+ assert.equal(await js('!!document.querySelector("[data-voice]")'),false);
+ assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '12px');
+ assert.ok(await js('document.querySelector("food-companion").getBoundingClientRect().height < 82'));
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
