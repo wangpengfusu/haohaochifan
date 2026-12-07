@@ -158,6 +158,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             _ui.value = _ui.value.copy(error = "请单独发我百炼 Key。", errorRes = null)
             return
         }
+        imageBytes?.let { container.foodAnalysis.updateFoodCompanion(it) }
         val text = trimmed.ifEmpty { container.appContext.getString(R.string.coach_image_only_message) }
         _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null, savedNotice = null)
         viewModelScope.launch {
