@@ -5618,6 +5618,8 @@ fitness-plan-view { display: block; }
 .fitness-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .fitness-dialog h2 { font-size: 20px; margin: 0; }
 .fitness-dialog form[data-rhythm] { display: grid; gap: 12px; }
+.fitness-editor-text { display: grid; gap: 5px; }
+.fitness-editor-text textarea { resize: vertical; }
 .fitness-dialog fieldset { padding: 0; border: 0; margin: 0; }
 .fitness-editor-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; margin-top: 6px; }
 .fitness-editor-days input { position: absolute; width: 1px; height: 1px; opacity: 0; }

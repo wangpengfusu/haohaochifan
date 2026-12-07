@@ -158,3 +158,8 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 用户批准 [V2 设计稿](design/fitness-plan-v2.html) 的底栏并要求后续设计沿用。Android 和 PWA 使用居中的悬浮圆角底栏，线性图标与文字横排，浅绿底标记选中。三个入口依次为 Luli、今日摄入、健身计划。修改样式、顺序、命名或交互前必须得到用户明确授权。详见 [AGENTS.md](../AGENTS.md)。
 
 健身页首屏显示当前计划、每周训练天数和单次时长。选择自然周中的实际日期查看训练或恢复安排，支持翻阅过去周。已完成日期独立存入 Android DataStore 或 PWA IndexedDB，历史日期下显示「已练不欠」，可撤销。训练日和时长在页内保存，修改完整内容、暂停和恢复仍可进入 Luli 确认流程。新增计划按训练次序分出热身、力量、放松与一句提示，旧计划保留已确认的训练内容。Luli 在当天训练卡内用小头像和一句提示呈现。个人信息位于底部，饮食目标继续由今日摄入读取。完成记录为客户端本地数据。
+
+
+## 新用户入门健身计划（2026-12-08）
+
+首次完成欢迎流程时，Android 与 PWA 在欢迎状态的同一笔本地事务中保存默认健身计划。默认周一、三、五，每次 20 分钟，包含轻量徒手训练，无预设营养目标。已有计划在欢迎流程中继续使用。健身页的编辑表单可直接修改当前计划的名称、训练内容、日期和时长，并保留饮食安排和完成记录。实现见 [Android 偏好存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 与 [PWA 偏好存储](../web/app/src/lib/db.js)。
