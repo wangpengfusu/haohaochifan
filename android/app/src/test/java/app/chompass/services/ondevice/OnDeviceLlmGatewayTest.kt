@@ -181,7 +181,7 @@ class OnDeviceLlmGatewayTest {
     }
 
     @Test
-    fun persistedE4B_onSubE4BDevice_resolvesToE2B() = runBlocking {
+    fun requestedE4B_onSubE4BDevice_resolvesToE2B() = runBlocking {
         // 6 GB-class device (≈5.5 GiB usable): above E2B floor, below E4B floor.
         setMemoryInfo(totalMem = (5.5 * GB).toLong(), availMem = (5.5 * GB).toLong())
         prefs.setSelectedAIModel(ModelCatalog.E4B.modelId)
@@ -191,7 +191,7 @@ class OnDeviceLlmGatewayTest {
         val paths = mutableListOf<String>()
         val g = gateway(emptyList(), engines, backends, paths)
 
-        g.generate("sys", "user")
+        g.generate("sys", "user", modelId = ModelCatalog.E4B.modelId)
 
         assertEquals("exactly one engine — for E2B", 1, engines.size)
         assertTrue("must load the E2B file, not E4B", paths.single().endsWith(ModelCatalog.E2B.filename))
@@ -240,11 +240,12 @@ class OnDeviceLlmGatewayTest {
         assertTrue(engines[0].loaded)
     }
 
-    /** The other half of #54: without a fallback model, the same memory state
-     *  must reject the E4B primary with the catchable low-memory error. */
+    /** An explicit E4B vision request must be rejected in the memory state
+     *  that permits E2B, before native model loading starts. */
     @Test
     fun visionPreflight_rejectsE4B_whenFreeMemoryTooLowForE4B() = runBlocking {
-        prefs.setSelectedAIModel(ModelCatalog.E4B.modelId)
+        // Public preferences are fixed to Bailian; this lower-level test passes
+        // E4B explicitly, as a dispatcher would, to exercise its memory guard.
         // #46-scaled headroom: 8 GiB total → ≈0.8 GiB, so E4B vision needs
         // ≈4.5 GiB while E2B vision needs ≈3.4 GiB; ≈3.85 GiB free rejects
         // only the E4B primary.
@@ -253,7 +254,7 @@ class OnDeviceLlmGatewayTest {
         val g = gateway(emptyList(), mutableListOf(), mutableListOf(), mutableListOf())
 
         try {
-            g.generateWithImage("user", byteArrayOf(1, 2, 3))
+            g.generateWithImage("user", byteArrayOf(1, 2, 3), modelId = ModelCatalog.E4B.modelId)
             fail("expected AiError.OnDeviceLowMemory")
         } catch (e: AiError.OnDeviceLowMemory) {
             // expected — the preflight blocks E4B vision on this memory state
