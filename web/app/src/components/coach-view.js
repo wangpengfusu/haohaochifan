@@ -11,7 +11,6 @@ import { runCoachTurn, applyProposal } from "../lib/ai/coach.js";
 import { listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
 import { fileToJpegBase64 } from "../lib/ai/image.js";
 import { chat, prefs, profile } from "../lib/db.js";
-import { createSpeechCapture } from "../lib/speech.js";
 import { resolveProviderModel } from "../lib/ai/providers.js";
 import { escapeHtml } from "../lib/ui/html.js";
 import { t, formatNumber, getActiveLocale } from "../lib/i18n/index.js";
@@ -25,7 +24,6 @@ const CONVERSATION_REQUESTS = {
   "resume-plan": "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。",
 };
 const CAMERA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM4 5h3.2l1.4-1.8c.2-.3.5-.4.8-.4h5.2c.3 0 .6.1.8.4L16.8 5H20c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2zm8 13c2.8 0 5-2.2 5-5s-2.2-5-5-5-5 2.2-5 5 2.2 5 5 5z"/></svg>`;
-const MIC_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>`;
 
 // Session-only draft. Never save credentials or unsubmitted photos to local storage.
 let retainedDraft = null;
@@ -150,7 +148,6 @@ export class CoachView extends HTMLElement {
           <input type="file" accept="image/*" id="coach-photo" hidden>
           <input type="file" accept="image/*" capture="environment" id="coach-camera" hidden>
           <textarea id="coach-text" rows="1" aria-label="跟Luli说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "跟Luli说说话…"}" ${this.sending || this.photoLoading ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
-          ${createSpeechCapture().supported && !this.photo && !this.draftText ? `<button type="button" class="coach-icon-button" data-voice aria-label="语音输入" ${this.sending ? "disabled" : ""}>${MIC_ICON}</button>` : ""}
           <button type="submit" class="coach-send" aria-label="发送" ${this.sending || this.photoLoading || (!this.photo && !this.draftText.trim()) ? "disabled" : ""}>${this.sending || this.photoLoading ? `<span class="coach-spinner"></span>` : "↑"}</button>
         </div>
         <p id="coach-status" role="status" aria-live="polite">${escapeHtml(this.composerError || (this.sending ? "Luli正在想…" : ""))}</p>
@@ -196,21 +193,6 @@ export class CoachView extends HTMLElement {
     this.querySelector("[data-plan]")?.addEventListener("click", () => this.requestPlan());
     this.querySelector("[data-chat]")?.addEventListener("click", () => this.advanceGuide({...this.guide, stage:"done"}));
     this.querySelector("#coach-form").addEventListener("submit", (ev) => this.onSend(ev));
-    this.querySelector("[data-voice]")?.addEventListener("click", () => {
-      const textInput = /** @type {HTMLInputElement} */ (this.querySelector("#coach-text"));
-      const status = this.querySelector("#coach-status");
-      if (status) status.textContent = t("voice.status_listening");
-      createSpeechCapture().start(
-        (text) => {
-          textInput.value = textInput.value ? `${textInput.value} ${text}` : text;
-          updateSend();
-          if (status) status.textContent = "";
-        },
-        (err) => {
-          if (status) status.textContent = t("coach.voice_error", { error: err });
-        }
-      );
-    });
     this.querySelector("[data-plan-editor]")?.addEventListener("submit", ev => ev.preventDefault());
     this.querySelector("[data-edit-plan]")?.addEventListener("click", () => { this.editingPlan = true; this.render(); });
     this.querySelector("[data-confirm-plan]")?.addEventListener("click", () => this.acceptPlan());

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.services.ai.FoodCompanionStore
 
@@ -39,12 +40,12 @@ internal fun FoodCompanionHeader() {
     val degrees by transition.animateFloat(-2f, 2f,
         infiniteRepeatable(tween(2000), RepeatMode.Reverse), label = "sway")
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(22.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(88.dp, 76.dp).graphicsLayer { rotationZ = degrees }) {
+        Box(Modifier.size(66.dp, 57.dp).graphicsLayer { rotationZ = degrees }) {
             Image(painterResource(R.drawable.luli_mascot), "Luli", Modifier.fillMaxSize())
             data?.let { food ->
                 Canvas(Modifier.fillMaxSize()) {
@@ -73,7 +74,7 @@ internal fun FoodCompanionHeader() {
             }
         }
         val bubbleColor = MaterialTheme.colorScheme.surfaceContainerHighest
-        Canvas(Modifier.size(9.dp, 14.dp)) {
+        Canvas(Modifier.size(7.dp, 10.dp)) {
             drawPath(Path().apply {
                 moveTo(0f, size.height / 2)
                 lineTo(size.width, 0f)
@@ -84,11 +85,11 @@ internal fun FoodCompanionHeader() {
         Box(
             Modifier.weight(1f)
                 .background(bubbleColor, RoundedCornerShape(16.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .padding(horizontal = 9.dp, vertical = 7.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
             Crossfade(targetState = speech, label = "luli-speech") { text ->
-                Text(text, style = MaterialTheme.typography.bodyMedium,
+                Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 17.sp),
                     color = MaterialTheme.colorScheme.onSurface)
             }
         }

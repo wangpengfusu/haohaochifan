@@ -62,8 +62,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.chompass.AppContainer
 import app.chompass.R
-import app.chompass.models.SpeechLanguage
-import app.chompass.models.SpeechProvider
 import app.chompass.ui.components.ChompassDialog
 import app.chompass.ui.components.ChompassDialogActions
 import app.chompass.ui.components.contentMaxWidth
@@ -185,27 +183,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         }
     }
 
-    // Inline (WhatsApp-style) voice recorder — records with whatever STT provider
-    // the user has configured and drops the transcript straight into the send path.
-    val voiceScope = rememberCoroutineScope()
-    val voiceProvider by container.prefs.selectedSpeechProvider
-        .collectAsState(initial = SpeechProvider.NATIVE)
-    val voiceLanguage by container.prefs.selectedSpeechLanguage(voiceProvider)
-        .collectAsState(initial = SpeechLanguage.defaultFor(voiceProvider))
-    val voice = remember {
-        CoachVoiceController(
-            ctx,
-            container,
-            voiceScope,
-            onTranscript = { text -> sendCurrentDraft(text) },
-            onVoiceError = { res -> vm.onVoiceError(res) },
-        )
-    }
-    LaunchedEffect(voiceProvider, voiceLanguage) {
-        voice.provider = voiceProvider
-        voice.nativeLocale = voiceLanguage.nativeLocaleTag()
-    }
-
     LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails) {
         if (ui.messages.isNotEmpty()) {
             val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null
@@ -316,7 +293,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 onCaptureImage = { openCamera() },
-                voice = voice,
                 onRemoveImage = { composer.removeImage() },
                 onSend = { sendCurrentDraft() }
             )
