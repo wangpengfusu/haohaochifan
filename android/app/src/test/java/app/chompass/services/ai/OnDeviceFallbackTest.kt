@@ -4,15 +4,13 @@ import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
 import app.chompass.data.PreferencesStore
-import app.chompass.models.AIProvider
+import androidx.datastore.preferences.core.edit
 import app.chompass.services.ondevice.ModelCatalog
 import app.chompass.services.ondevice.ModelDownloadManager
 import app.chompass.services.ondevice.OnDeviceLlmEngine
 import app.chompass.services.ondevice.OnDeviceLlmGateway
 import java.io.File
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,13 +23,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBuild
 
-/**
- * Codeberg #54: an on-device primary that cannot load (E4B + photo on a
- * memory-starved device) must fall back to the configured on-device fallback
- * model (E2B) instead of re-attempting the same model. Drives the real
- * `FoodAnalysisService.dispatch` path with a fake engine; the gateway's
- * memory preflights run for real against Robolectric's MemoryInfo.
- */
+/** The retained on-device gateway still honors explicit model ids and memory guards.
+ * App-level automatic fallback is disabled by the fixed Bailian contract. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class OnDeviceFallbackTest {
@@ -72,13 +65,7 @@ class OnDeviceFallbackTest {
         // the E4B-vs-E2B fallback test exercises real capability logic.
         ShadowBuild.setSupportedAbis(arrayOf("arm64-v8a", "x86_64"))
         prefs = PreferencesStore(app)
-        runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.ON_DEVICE)
-            prefs.setSelectedAIModel(ModelCatalog.E4B.modelId)
-            prefs.setFallbackEnabled(true)
-            prefs.setSelectedFallbackProvider(AIProvider.ON_DEVICE)
-            prefs.setSelectedFallbackModel(ModelCatalog.E2B.modelId)
-        }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
         // isDownloaded() only checks existence — stub files suffice (no native load).
         listOf(ModelCatalog.E2B, ModelCatalog.E4B).forEach { stubModel(it) }
         // Free memory fits E2B vision but not E4B vision under the
@@ -95,10 +82,7 @@ class OnDeviceFallbackTest {
     @After
     fun tearDown() {
         File(app.filesDir, "models").deleteRecursively()
-        runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setFallbackEnabled(false)
-        }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
     }
 
     private fun stubModel(entry: app.chompass.services.ondevice.OnDeviceModelEntry) {
@@ -107,27 +91,9 @@ class OnDeviceFallbackTest {
         if (!file.exists()) file.writeBytes(byteArrayOf(1))
     }
 
-    private fun serviceWith(
-        gateway: OnDeviceLlmGateway,
-        onDeviceModelDownloaded: (String) -> Boolean = { true },
-    ): FoodAnalysisService = FoodAnalysisService(
-        prefs = prefs,
-        okHttp = OkHttpClient.Builder()
-            .connectTimeout(2, TimeUnit.SECONDS)
-            .readTimeout(2, TimeUnit.SECONDS)
-            .build(),
-        onDeviceGateway = gateway,
-        onDeviceModelDownloaded = onDeviceModelDownloaded,
-        keyLookup = { "test-key" }, // ON_DEVICE needs no key; satisfies the init guard
-    )
-
-    /**
-     * The #54 repro: E4B primary + photo + free memory too low for E4B vision.
-     * The fallback leg must actually load E2B (the gateway must honor the
-     * model id the dispatcher resolved) and the analysis must succeed.
-     */
+    /** Explicit E2B dispatch remains possible after the E4B memory guard rejects a photo. */
     @Test
-    fun onDevicePhotoAnalysis_fallsBackFromE4B_toE2B_whenPrimaryVisionWouldOom() = runBlocking {
+    fun gateway_explicitE2BWorksAfterE4BPhotoIsRejectedForLowMemory() = runBlocking {
         val engine = FakeEngine { foodJson }
         val paths = mutableListOf<String>()
         val gateway = OnDeviceLlmGateway(
@@ -138,33 +104,35 @@ class OnDeviceFallbackTest {
                 engine
             },
         )
-        val service = serviceWith(gateway)
+        val error = runCatching {
+            gateway.generateWithImage("Analyze this food image", byteArrayOf(1, 2, 3), modelId = ModelCatalog.E4B.modelId)
+        }.exceptionOrNull()
+        assertTrue("E4B must fail before native load", error is AiError.OnDeviceLowMemory)
+        assertTrue(paths.isEmpty())
+        assertEquals(0, engine.visionCalls)
 
-        val result = service.analyzeFood(imageBytes = byteArrayOf(1, 2, 3))
-
-        assertEquals("Pizza", result.name)
-        assertEquals("exactly one engine — the fallback E2B", 1, paths.size)
+        val result = gateway.generateWithImage("Analyze this food image", byteArrayOf(1, 2, 3), modelId = ModelCatalog.E2B.modelId)
+        assertEquals(foodJson, result)
+        assertEquals("exactly one engine — explicitly requested E2B", 1, paths.size)
         assertTrue(
             "must load the E2B file, not the E4B primary",
             paths.single().endsWith(ModelCatalog.E2B.filename),
         )
-        assertEquals("vision call must have run on the fallback engine", 1, engine.visionCalls)
+        assertEquals("vision call must run on the requested engine", 1, engine.visionCalls)
         assertTrue("the photo prompt must reach the engine", engine.lastPrompt.contains("Analyze this food image"))
     }
 
-    /** Guard: without a downloaded fallback model, the low-memory error surfaces. */
-    @Test
-    fun onDevicePhotoAnalysis_withoutDownloadedFallback_surfacesLowMemoryError() = runBlocking {
+    /** A missing smaller model is reported by the gateway; it never retries another model. */
+    @Test fun gateway_missingRequestedModel_doesNotLoadAnyEngine() = runBlocking {
+        ModelDownloadManager(app).modelFile(ModelCatalog.E2B).delete()
         val engine = FakeEngine { foodJson }
-        val gateway = OnDeviceLlmGateway(app, prefs, engineFactory = { _, _, _, _ -> engine })
-        val service = serviceWith(gateway, onDeviceModelDownloaded = { false })
-
-        try {
-            service.analyzeFood(imageBytes = byteArrayOf(1, 2, 3))
-            org.junit.Assert.fail("expected AiError.OnDeviceLowMemory")
-        } catch (e: AiError.OnDeviceLowMemory) {
-            // expected — no fallback available, the primary error surfaces
-        }
-        assertEquals("no vision call may run without a loadable model", 0, engine.visionCalls)
+        var loads = 0
+        val gateway = OnDeviceLlmGateway(app, prefs, engineFactory = { _, _, _, _ -> loads++; engine })
+        val error = runCatching {
+            gateway.generateWithImage("Analyze this food image", byteArrayOf(1, 2, 3), modelId = ModelCatalog.E2B.modelId)
+        }.exceptionOrNull()
+        assertTrue("missing model must be explicit: $error", error is AiError.OnDeviceModelNotDownloaded)
+        assertEquals(0, loads)
+        assertEquals(0, engine.visionCalls)
     }
 }

@@ -4,6 +4,8 @@ import android.app.Application
 import app.chompass.data.GoalRecalcTierOverride
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
+import androidx.datastore.preferences.core.edit
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.UserProfile
@@ -11,9 +13,7 @@ import app.chompass.models.WeightEntry
 import app.chompass.services.WeightAnalysisService
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONArray
@@ -29,23 +29,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/**
- * Codeberg #123 Goal recalc prompt override: AUTO keeps the model-name rules
- * (an unclassified local/custom model runs the SMART prompt), SAFE forces the
- * compact prompt, SMART beats even a small-cloud-model name match.
- *
- * OPENROUTER + custom base URL keeps the OpenAI-compatible client path
- * without the user-CA trust wrap (CUSTOM_OPENAI/OLLAMA would hit
- * AndroidCAStore, unavailable under Robolectric — same workaround as
- * OpenAIStreamFinishlessRetryTest) and is one of the providers that keeps
- * arbitrary model names, which the unclassified-model case needs (OPENAI
- * would resolve them to its lineup default, gpt-5.4-mini, a small model).
- */
+/** Goal prompt overrides still apply within the fixed Bailian channel. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class GoalTierOverrideTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
+    private lateinit var transport: BailianMockTransport
 
     private val goalJson = """{"calories":1980,"protein":136,"carbs":257,"fat":45,"reason":"test"}"""
 
@@ -88,10 +78,8 @@ class GoalTierOverrideTest {
     private fun newService(): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient.Builder()
-                .connectTimeout(2, TimeUnit.SECONDS)
-                .readTimeout(2, TimeUnit.SECONDS)
-                .build(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             keyLookup = { "test-key" },
         )
 
@@ -102,50 +90,22 @@ class GoalTierOverrideTest {
         return JSONObject().put("choices", JSONArray().put(choice)).toString()
     }
 
-    private fun geminiText(text: String): String =
-        JSONObject()
-            .put(
-                "candidates",
-                JSONArray().put(
-                    JSONObject().put(
-                        "content",
-                        JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text))),
-                    ),
-                ),
-            )
-            .toString()
-
-    @Before
-    fun setUp() {
-        server = MockWebServer()
-        server.start()
+    @Before fun setUp() {
+        server = MockWebServer().apply { start() }
+        transport = BailianMockTransport(server)
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
-        runBlocking {
-            prefs.setFallbackEnabled(false)
-            prefs.setCustomBaseUrl(AIProvider.OPENROUTER, server.url("/").toString())
-            prefs.setCustomBaseUrl(AIProvider.GEMINI, server.url("/").toString())
-        }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
     }
 
-    @After
-    fun tearDown() {
+    @After fun tearDown() {
         server.shutdown()
-        // The DataStore is a process-wide singleton: restore prefs this class
-        // mutates so later tests/suites see pristine state.
-        runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setSelectedAIModel(AIProvider.GEMINI.defaultModel)
-            prefs.setFallbackEnabled(true)
-            prefs.setGoalRecalcTier(GoalRecalcTierOverride.AUTO)
-            prefs.setCustomBaseUrl(AIProvider.OPENROUTER, null)
-            prefs.setCustomBaseUrl(AIProvider.GEMINI, null)
-        }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
     }
 
     @Test
-    fun auto_keepsSmartForUnclassifiedLocalModel() = runBlocking {
-        prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
-        prefs.setSelectedAIModel("my-local-model")
+    fun auto_usesSmartForBailianDefault() = runBlocking {
+        prefs.setSelectedAIProvider(AIProvider.CUSTOM_OPENAI)
+        prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         val service = newService()
         server.enqueue(MockResponse().setResponseCode(200).setBody(completion(goalJson)))
 
@@ -154,9 +114,12 @@ class GoalTierOverrideTest {
             weights = weights, foods = foods,
         )
 
-        val body = server.takeRequest().body.readUtf8()
+        val request = server.takeRequest()
+        assertEquals("/compatible-mode/v1/chat/completions", request.path)
+        val body = request.body.readUtf8()
+        assertEquals(Bailian.DEFAULT_MODEL, JSONObject(body).getString("model"))
         assertTrue(
-            "AUTO must keep the model-name rules: an unclassified local model runs the SMART prompt",
+            "Bailian default must receive the SMART prompt",
             body.contains("RAW INTAKE, last 14 days"),
         )
         assertEquals(GoalRecalcTier.SMART, result.tier)
@@ -164,8 +127,8 @@ class GoalTierOverrideTest {
 
     @Test
     fun safeOverrideForcesCompactPrompt() = runBlocking {
-        prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
-        prefs.setSelectedAIModel("my-local-model")
+        prefs.setSelectedAIProvider(AIProvider.CUSTOM_OPENAI)
+        prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         prefs.setGoalRecalcTier(GoalRecalcTierOverride.SAFE)
         val service = newService()
         server.enqueue(MockResponse().setResponseCode(200).setBody(completion(goalJson)))
@@ -175,28 +138,34 @@ class GoalTierOverrideTest {
             weights = weights, foods = foods,
         )
 
-        val body = server.takeRequest().body.readUtf8()
+        val request = server.takeRequest()
+        assertEquals("/compatible-mode/v1/chat/completions", request.path)
+        val body = request.body.readUtf8()
+        assertEquals(Bailian.DEFAULT_MODEL, JSONObject(body).getString("model"))
         assertFalse("forced SAFE must withhold the intake table", body.contains("RAW INTAKE"))
         assertTrue("forced SAFE must carry the thin-data gate", body.contains("too thin"))
         assertEquals(GoalRecalcTier.SAFE, result.tier)
     }
 
     @Test
-    fun smartOverrideBeatsSmallModelName() = runBlocking {
+    fun smartOverride_survivesStaleSmallModelSelection() = runBlocking {
         prefs.setSelectedAIProvider(AIProvider.GEMINI)
         prefs.setSelectedAIModel("gemini-3.5-flash-lite")
         prefs.setGoalRecalcTier(GoalRecalcTierOverride.SMART)
         val service = newService()
-        server.enqueue(MockResponse().setResponseCode(200).setBody(geminiText(goalJson)))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completion(goalJson)))
 
         val result = service.calculateGoals(
             profile(), thinForecast(), heightMetric = true, weightMetric = true,
             weights = weights, foods = foods,
         )
 
-        val body = server.takeRequest().body.readUtf8()
+        val request = server.takeRequest()
+        assertEquals("/compatible-mode/v1/chat/completions", request.path)
+        val body = request.body.readUtf8()
+        assertEquals(Bailian.DEFAULT_MODEL, JSONObject(body).getString("model"))
         assertTrue(
-            "SMART override must beat the small-model name match",
+            "SMART override must apply after the stale model is normalized",
             body.contains("RAW INTAKE, last 14 days"),
         )
         assertEquals(GoalRecalcTier.SMART, result.tier)

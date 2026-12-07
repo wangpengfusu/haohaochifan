@@ -3,6 +3,10 @@ package app.chompass.services.ai
 import android.app.Application
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
+import androidx.datastore.preferences.core.edit
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import app.chompass.models.ServingUnitInferenceMode
 import app.chompass.models.UserProfile
 import kotlinx.coroutines.flow.first
@@ -35,8 +39,9 @@ class AiFeaturesGateTest {
     fun setUp() {
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         runBlocking {
+            prefs.dataStore.edit { it.clear() }
             prefs.setAiFeaturesEnabled(true)
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
+            prefs.setSelectedAIProvider(AIProvider.CUSTOM_OPENAI)
             prefs.setFallbackEnabled(false)
         }
     }
@@ -49,14 +54,14 @@ class AiFeaturesGateTest {
         // request to their MockWebServer expectations.
         runBlocking {
             prefs.setAiFeaturesEnabled(true)
-            prefs.setFallbackEnabled(true)
+            prefs.setFallbackEnabled(false)
             prefs.setServingUnitInferenceMode(ServingUnitInferenceMode.GRAMS_ONLY)
         }
     }
 
     private fun serviceWithKeys(): FoodAnalysisService = FoodAnalysisService(
         prefs = prefs,
-        keyLookup = { "test-key" }, // any non-null key satisfies GEMINI's requiresApiKey check
+        keyLookup = { error("disabled AI must not read a credential") },
     )
 
     private val foodJsonNoUnits = """
@@ -96,17 +101,29 @@ class AiFeaturesGateTest {
     }
 
     @Test
-    fun callAi_doesNotThrowDisabled_whenMasterSwitchOn() = runBlocking {
-        // AI on: the gate must not fire — the error comes from the network path
-        // (no base URL configured → InvalidUrl), proving the gate is the only
-        // thing that throws Disabled.
-        val service = serviceWithKeys()
+    fun callAi_whenEnabled_reachesFixedBailianAndPreservesApiFailure() = runBlocking {
+        val server = MockWebServer().apply { start() }
         try {
-            service.analyzeText("pork mince with onions")
-            fail("expected an AiError")
-        } catch (e: AiError) {
-            assertTrue("expected non-Disabled error, got $e", e !is AiError.Disabled)
-        }
+            val transport = BailianMockTransport(server)
+            var keyReads = 0
+            val service = FoodAnalysisService(
+                prefs = prefs, okHttp = transport.client, providerDirectory = { transport.directory },
+                keyLookup = { profile ->
+                    assertEquals(Bailian.PROFILE_ID, profile.id)
+                    keyReads++
+                    "test-key"
+                },
+                inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
+            )
+            server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"message":"invalid test key"}}"""))
+            val error = runCatching { service.analyzeText("pork mince with onions") }.exceptionOrNull()
+            assertTrue("the enabled gate must reach the API: $error", error is AiError.Api)
+            assertEquals(1, keyReads)
+            assertEquals(1, server.requestCount)
+            val request = server.takeRequest()
+            assertEquals("/compatible-mode/v1/chat/completions", request.path)
+            assertEquals("Bearer test-key", request.getHeader("Authorization"))
+        } finally { server.shutdown() }
     }
 
     @Test
@@ -175,7 +192,7 @@ class AiFeaturesGateTest {
         val chat = ChatService(
             prefs = prefs,
             foodAnalysisService = serviceWithKeys(),
-            keyLookup = { "test-key" },
+            keyLookup = { error("disabled Coach must not read a credential") },
         )
 
         try {
