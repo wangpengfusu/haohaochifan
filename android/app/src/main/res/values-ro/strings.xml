@@ -193,14 +193,12 @@
     <string name="onboarding_health_connect">Conectează</string>
 
     <string name="onboarding_provider_title">Adu propriul tău AI</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Recomandat: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratuit și de calitate. Ideal pentru fotografii de mâncare.</string>
     <string name="onboarding_provider_howto_title">Cum obții o cheie gratuită Google AI Studio</string>
     <string name="onboarding_provider_step_1">Deschide aistudio.google.com/apikey (atinge pentru a deschide)</string>
     <string name="onboarding_provider_step_2">Autentifică-te cu Google și creează o cheie API</string>
     <string name="onboarding_provider_step_3">Lipește-o mai jos și apasă Testează cheia</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">Omite deocamdată</string>
     <string name="onboarding_skip_ai_title">Continui fără cheie cloud?</string>
     <string name="onboarding_skip_ai_body">AI pe dispozitiv rulează privat pe telefon, dar e mult mai puțin precis decât Google AI Studio sau alte modele cloud. Așteaptă calorii greșite, elemente ratate sau citiri slabe de foto. Poți adăuga oricând o cheie AI Studio gratuită în Setări.</string>
@@ -444,21 +442,17 @@
     <string name="settings_section_goals">Obiective și nutriție</string>
     <string name="settings_section_nutrition_targets">Calorii și macro</string>
     <string name="settings_section_nutrition_targets_summary">Calorii, macro, obiective energetice</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Voce în text</string>
     <string name="settings_section_speech_summary">Furnizor, limbă, cheie</string>
     <string name="settings_section_health">Date de sănătate</string>
     <string name="settings_section_health_summary">Health Connect, sincronizare în fundal</string>
     <string name="settings_group_app_display">Aplicație și afișare</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Antrenor</string>
     <string name="settings_group_coach_summary">Fila antrenorului, instrucțiuni personalizate</string>
     <string name="settings_group_data">Date și backup</string>
     <string name="settings_group_personal_summary">Gen, înălțime, greutate, măsurători</string>
     <string name="settings_group_goals_summary">Dietă, activitate, greutate obiectiv</string>
     <string name="settings_group_app_summary">Aspect, acasă, notificări</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_support">Asistență și feedback</string>
     <string name="settings_group_support_summary">Raportează probleme, solicită funcții, cumpără un iaurt</string>
     <string name="settings_group_legal">Confidențialitate și aspecte legale</string>

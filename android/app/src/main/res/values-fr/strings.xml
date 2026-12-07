@@ -195,14 +195,12 @@
     <string name="onboarding_health_connect">Connecter</string>
 
     <string name="onboarding_provider_title">Utilisez votre propre IA</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Recommandé : Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratuit et de haute qualité. Idéal pour les photos de repas.</string>
     <string name="onboarding_provider_howto_title">Comment obtenir une clé Google AI Studio gratuite</string>
     <string name="onboarding_provider_step_1">Ouvrez aistudio.google.com/apikey (appuyez pour ouvrir)</string>
     <string name="onboarding_provider_step_2">Connectez-vous avec Google et créez une clé API</string>
     <string name="onboarding_provider_step_3">Collez-la ci-dessous et appuyez sur Tester la clé</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">Passer pour l\'instant</string>
     <string name="onboarding_skip_ai_title">Continuer sans clé cloud ?</string>
     <string name="onboarding_skip_ai_body">L\'IA sur l\'appareil tourne en privé sur votre téléphone, mais elle est bien moins précise que Google AI Studio ou d\'autres modèles cloud. Attendez-vous à des calories incorrectes, des éléments manqués ou de mauvaises lectures de photos. Vous pouvez ajouter une clé AI Studio gratuite à tout moment dans Réglages.</string>
@@ -435,21 +433,17 @@
     <string name="settings_section_goals">Objectifs et nutrition</string>
     <string name="settings_section_nutrition_targets">Calories et macros</string>
     <string name="settings_section_nutrition_targets_summary">Calories, macros, objectifs d\'énergie</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Reconnaissance vocale</string>
     <string name="settings_section_speech_summary">Fournisseur, langue, clé</string>
     <string name="settings_section_health">Données de santé</string>
     <string name="settings_section_health_summary">Health Connect, synchronisation en arrière-plan</string>
     <string name="settings_group_app_display">App et affichage</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Coach</string>
     <string name="settings_group_coach_summary">Onglet Coach, instructions personnalisées</string>
     <string name="settings_group_data">Données et sauvegarde</string>
     <string name="settings_group_personal_summary">Genre, taille, poids, mesures</string>
     <string name="settings_group_goals_summary">Régime, activité, poids cible</string>
     <string name="settings_group_app_summary">Apparence, accueil, notifications</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_support">Assistance et retours</string>
     <string name="settings_group_support_summary">Signaler des problèmes, demander des fonctionnalités, faire un don</string>
     <string name="settings_group_legal">Confidentialité et mentions légales</string>

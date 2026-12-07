@@ -214,14 +214,12 @@ bilirsən?</string>
     <string name="onboarding_health_connect">Qoşul</string>
 
     <string name="onboarding_provider_title">Öz AI-nizi Gətirin</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Tövsiyə olunur: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Pulsuz və yüksək keyfiyyət. Yemək fotoları üçün ən yaxşı.</string>
     <string name="onboarding_provider_howto_title">Pulsuz Google AI Studio açarını necə əldə etmək olar</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey aç (açmaq üçün toxun)</string>
     <string name="onboarding_provider_step_2">Google ilə daxil ol və API açarı yarat</string>
     <string name="onboarding_provider_step_3">Aşağıya yapışdır və Açarı yoxla düyməsinə toxun</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">Hələlik keç</string>
     <string name="onboarding_skip_ai_title">Bulud açarı olmadan davam edilsin?</string>
     <string name="onboarding_skip_ai_body">Cihazdakı AI telefonunda məxfi işləyir, amma Google AI Studio və digər bulud modellərindən çox daha az dəqiqdir. Yanlış kalori, buraxılmış elementlər və ya zəif foto oxunuşları gözlə. Pulsuz AI Studio açarını Parametrlərdə istənilən vaxt əlavə edə bilərsən.</string>
@@ -458,21 +456,17 @@ bilirsən?</string>
     <string name="settings_section_goals">Hədəflər və Qidalanma</string>
     <string name="settings_section_nutrition_targets">Kalorilər və makro</string>
     <string name="settings_section_nutrition_targets_summary">Kalorilər, makro, enerji məqsədləri</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Nitqdən Mətnə</string>
     <string name="settings_section_speech_summary">Provayder, dil, açar</string>
     <string name="settings_section_health">Sağlamlıq məlumatları</string>
     <string name="settings_section_health_summary">Health Connect, fonda sinxronizasiya</string>
     <string name="settings_group_app_display">Tətbiq və görünüş</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Məşqçi</string>
     <string name="settings_group_coach_summary">Məşqçi nişanı, fərdi təlimatlar</string>
     <string name="settings_group_data">Məlumat və ehtiyat nüsxə</string>
     <string name="settings_group_personal_summary">Cins, boy, çəki, ölçülər</string>
     <string name="settings_group_goals_summary">Diet, fəaliyyət, hədəf çəki</string>
     <string name="settings_group_app_summary">Görünüş, ana səhifə, bildirişlər</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">İxrac, idxal, sinxronizasiya, təhlükə zonası</string>
     <string name="settings_group_support">Dəstək və rəy</string>
     <string name="settings_group_support_summary">Problemi bildir, funksiya tələb et, qatıq al</string>

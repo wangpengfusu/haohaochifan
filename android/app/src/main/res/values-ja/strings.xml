@@ -214,14 +214,12 @@
     <string name="onboarding_health_connect">接続</string>
 
     <string name="onboarding_provider_title">自分のAIを使う</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">おすすめ：Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">無料で高品質。食事写真に最適。</string>
     <string name="onboarding_provider_howto_title">無料の Google AI Studio キーの取得方法</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey を開く（タップで開く）</string>
     <string name="onboarding_provider_step_2">GoogleでログインしてAPIキーを作成</string>
     <string name="onboarding_provider_step_3">下に貼り付けて「キーをテスト」をタップ</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">今はスキップ</string>
     <string name="onboarding_skip_ai_title">クラウドキーなしで続行しますか？</string>
     <string name="onboarding_skip_ai_body">オンデバイスAIは端末上でプライベートに動作しますが、Google AI Studioや他のクラウドモデルより精度がかなり低いです。カロリーの誤り、見落とし、弱い写真認識が起きやすいです。無料のAI Studioキーは設定からいつでも追加できます。</string>
@@ -463,21 +461,17 @@
     <string name="settings_section_goals">目標と栄養</string>
     <string name="settings_section_nutrition_targets">カロリーとマクロ</string>
     <string name="settings_section_nutrition_targets_summary">カロリー、マクロ、エネルギー消費目標</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">音声入力</string>
     <string name="settings_section_speech_summary">プロバイダ、言語、キー</string>
     <string name="settings_section_health">ヘルスデータ</string>
     <string name="settings_section_health_summary">Health Connect、バックグラウンド同期</string>
     <string name="settings_group_app_display">アプリと表示</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">コーチ</string>
     <string name="settings_group_coach_summary">コーチタブ、カスタムAIインストラクション</string>
     <string name="settings_group_data">データとバックアップ</string>
     <string name="settings_group_personal_summary">性別、身長、体重、計測</string>
     <string name="settings_group_goals_summary">食事、活動、目標体重</string>
     <string name="settings_group_app_summary">外観、ホーム、通知</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">エクスポート、インポート、同期、危険ゾーン</string>
     <string name="settings_group_support">サポートとフィードバック</string>
     <string name="settings_group_support_summary">問題を報告、機能をリクエスト、寄付</string>
