@@ -27,7 +27,7 @@ import { mapProduct } from "../off-client.js";
 test("androidAlignedDefaultConstants", () => {
   assert.equal(DEFAULT_NUTRIENT_CARD_COUNT, 4);
   assert.deepEqual(DEFAULT_HOME_TOP, ["proteinG", "carbsG", "fatG", "fiberG"]);
-  assert.deepEqual(DEFAULT_FOOD_CHIPS, ["proteinG", "carbsG", "fatG"]);
+  assert.deepEqual(DEFAULT_FOOD_CHIPS, ["carbsG", "proteinG"]);
   assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.fiberG, 30);
   assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.sodiumMg, 2300);
   assert.equal(DEFAULT_OPTIONAL_NUTRIENT_GOALS.sugarG, 50);

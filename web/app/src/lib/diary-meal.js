@@ -30,3 +30,22 @@ export function encouragement(name, protein) {
   if (/蔬菜|青菜|菠菜|西兰花|生菜|番茄|胡萝卜/.test(name)) result.push("吃到蔬菜啦");
   return result.length ? result.slice(0,2) : ["认真吃饭了"];
 }
+
+/** Today's confirmed weekly schedule is the only training context for meal feedback.
+ * @param {{trainingDays: number[], paused?: boolean, nutrition?: {effectiveFrom?: string|null}|null}|null|undefined} plan
+ * @param {string} date
+ * @param {string} today
+ * @param {import("./chompass-core/models.js").FoodEntry[]} entries
+ */
+export function mealPlanSupport(plan, date, today, entries) {
+  if (!plan || plan.paused || date !== today || !plan.trainingDays?.length || !entries.length) return null;
+  if (plan.nutrition?.effectiveFrom && date < plan.nutrition.effectiveFrom) return null;
+  const day = new Date(date + "T00:00:00Z").getUTCDay() || 7;
+  const protein = entries.reduce((sum, entry) => sum + (entry.proteinG || 0), 0);
+  const carbs = entries.reduce((sum, entry) => sum + (entry.carbsG || 0), 0);
+  if (!plan.trainingDays.includes(day)) return protein >= 10 ? "rest_protein" : "rest";
+  if (protein >= 10 && carbs >= 10) return "training_both";
+  if (protein >= 10) return "training_protein";
+  if (carbs >= 10) return "training_carbs";
+  return "training";
+}
