@@ -606,7 +606,6 @@
 
     <string name="onboarding_provider_title">Bring deine eigene KI mit</string>
 
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
 
     <string name="onboarding_provider_recommended_title">Empfohlen: Google AI Studio</string>
 
@@ -620,7 +619,6 @@
 
     <string name="onboarding_provider_step_3">Füge ihn unten ein und tippe auf „Schlüssel testen“</string>
 
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
 
     <string name="onboarding_ai_free_tier_note">Der Gratis-Tarif deckt die Flash-Modelle ab; Pro-Modelle benötigen Abrechnung in deinem AI-Studio-Projekt.</string>
 
@@ -1561,9 +1559,7 @@ für dich ein</string>
 
     <string name="settings_section_nutrition_targets_summary">Kalorien, Makros, Energieziele</string>
 
-    <string name="settings_section_ai">百炼 AI</string>
 
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
 
     <string name="settings_section_speech">Sprach-zu-Text</string>
 
@@ -1575,7 +1571,6 @@ für dich ein</string>
 
     <string name="settings_group_app_display">App &amp; Anzeige</string>
 
-    <string name="settings_group_ai">百炼 AI</string>
 
     <string name="settings_group_coach">Coach</string>
 
@@ -1593,7 +1588,6 @@ für dich ein</string>
 
     <string name="settings_group_app_summary">Darstellung, Startseite, Wasser, Benachrichtigungen</string>
 
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
 
     <string name="settings_group_data_summary">Export, Import, Synchronisierung, Gefahrenzone</string>
 
@@ -4479,4 +4473,71 @@ für dich ein</string>
     <string name="notif_scale_sync_reading">Synchronisiere mit %1$s …</string>
     <string name="notif_scale_sync_awaiting_user">Wähle den Profil-Platz auf deinem Telefon</string>
     <string name="notif_scale_sync_awaiting_consent">Gib den 4-stelligen Code der Waage auf deinem Telefon ein</string>
+
+    <!-- Current Zhouzhou flow and fixed Bailian connection. -->
+    <string name="onboarding_explore_first">Erst erkunden</string>
+    <string name="onboarding_required_hint">Wähle zuerst die Angaben auf dieser Seite aus oder gib sie ein.</string>
+    <string name="onboarding_goal_weight_note">Die Ziele basieren zunächst auf einem moderaten Tempo von etwa 0,5 kg pro Woche. Du kannst es später ändern.</string>
+    <string name="onboarding_height_weight_note">Größe und Gewicht dienen zur Berechnung deines Plans und werden nicht als Gewichtsmessung gespeichert.</string>
+    <string name="home_plan_prompt_title">Erst erkunden, später planen</string>
+    <string name="home_plan_prompt_body">Du kannst schon Mahlzeiten erfassen und ansehen. Ergänze deine Angaben, wenn du persönliche Tagesziele möchtest.</string>
+    <string name="home_plan_prompt_action">Meinen Plan erstellen</string>
+    <string name="nav_today_intake">Heute gegessen</string>
+    <string name="nav_fitness_plan">Mein Fitnessplan</string>
+    <string name="home_profile_title">Persönliche Angaben</string>
+    <string name="home_profile_empty">Optional · ergänze deine Angaben, wenn du bereit bist</string>
+    <string name="home_profile_summary">Alter %1$d · %2$s · %3$s</string>
+    <string name="home_profile_expand">Anzeigen</string>
+    <string name="home_profile_collapse">Ausblenden</string>
+    <string name="home_profile_empty_hint">Ergänze deine Angaben für persönliche Tagesziele.</string>
+    <string name="home_profile_age">Alter · %1$d</string>
+    <string name="home_profile_height">Größe · %1$s</string>
+    <string name="home_profile_weight">Gewicht · %1$s</string>
+    <string name="home_profile_activity">Aktivität · %1$s</string>
+    <string name="home_profile_manage">Persönliche Angaben</string>
+    <string name="home_profile_more_settings">Weitere Einstellungen</string>
+    <string name="onboarding_provider_subtitle">Lebensmittelerkennung und Coaching nutzen Alibaba Cloud Bailian.</string>
+    <string name="onboarding_provider_footer">Verwende einen Bailian-API-Schlüssel aus der Region Peking. Dein Schlüssel wird verschlüsselt auf diesem Gerät gespeichert.</string>
+    <string name="welcome_title">Zhouzhou wünscht dir</string>
+    <string name="welcome_wish_food">Gut zu essen</string>
+    <string name="welcome_wish_sleep">Gut zu schlafen</string>
+    <string name="fitness_paused">Pausiert</string>
+    <string name="fitness_pause">Pausieren</string>
+    <string name="fitness_resume">Fortsetzen</string>
+    <string name="fitness_frequency">%1$d × pro Woche</string>
+    <string name="fitness_chat">Meinen Alltag mit Zhouzhou besprechen</string>
+    <string name="welcome_greet">Hallo sagen</string>
+    <string name="fitness_plan_eyebrow">Bewege dich in deinem Tempo</string>
+    <string name="fitness_plan_subtitle">Ein Wochenrhythmus, den du jederzeit anpassen kannst.</string>
+    <string name="fitness_plan_empty_title">Deine Woche ist noch offen</string>
+    <string name="fitness_plan_empty_body">Schau dich in Ruhe um. Erstelle einen Plan, wenn es für dich passt.</string>
+    <string name="fitness_plan_create">Meinen Plan erstellen</string>
+    <string name="fitness_plan_this_week">Diese Woche</string>
+    <string name="fitness_plan_week_summary">%1$d Trainingstage · jeweils %2$d Min.</string>
+    <string name="fitness_plan_training">Trainieren</string>
+    <string name="fitness_plan_rest">Erholung</string>
+    <string name="fitness_plan_editor_title">Wähle deinen Wochenrhythmus</string>
+    <string name="fitness_plan_edit">Bearbeiten</string>
+    <string name="fitness_plan_days_label">Trainingstage</string>
+    <string name="fitness_plan_duration_label">Zeit pro Einheit</string>
+    <string name="fitness_plan_minutes">%1$d Min.</string>
+    <string name="fitness_plan_optional_note">Diese Angabe ist optional und kann später geändert werden.</string>
+    <string name="fitness_day_monday">Mo</string>
+    <string name="fitness_day_tuesday">Di</string>
+    <string name="fitness_day_wednesday">Mi</string>
+    <string name="fitness_day_thursday">Do</string>
+    <string name="fitness_day_friday">Fr</string>
+    <string name="fitness_day_saturday">Sa</string>
+    <string name="fitness_day_sunday">So</string>
+    <string name="settings_section_ai">Bailian-KI</string>
+    <string name="settings_section_ai_summary">Bailian-Modelle und API-Schlüssel</string>
+    <string name="settings_group_ai">Bailian-KI</string>
+    <string name="settings_group_ai_summary">Bailian-Modelle und API-Schlüssel</string>
+    <string name="ai_provider_bailian">Alibaba Cloud Bailian</string>
+    <string name="ai_key_test_dns">Der Bailian-Server kann nicht aufgelöst werden (DNS). Prüfe den Netzwerkzugriff dieser App, privates DNS oder VPN oder versuche eine andere WLAN- oder Mobilfunkverbindung.</string>
+    <string name="ai_key_test_timeout">Zeitüberschreitung bei der Verbindung zu Bailian. Prüfe den Netzwerkzugriff dieser App und Proxy/VPN oder versuche eine andere WLAN- oder Mobilfunkverbindung.</string>
+    <string name="ai_key_test_tls">Es konnte keine sichere Verbindung zu Bailian hergestellt werden (TLS). Prüfe Datum und Uhrzeit des Geräts sowie Proxy-/VPN-Einstellungen.</string>
+    <string name="ai_key_test_connect">Keine Verbindung zu Bailian möglich. Erlaube dieser App WLAN/Mobilfunk und prüfe Proxy-/VPN-Einstellungen.</string>
+    <string name="ai_key_test_network_detail">Verbindung fehlgeschlagen (%1$s). Prüfe den Netzwerkzugriff dieser App und versuche eine andere WLAN- oder Mobilfunkverbindung.</string>
+    <string name="ai_key_test_http">Bailian meldet HTTP %1$d: %2$s</string>
 </resources>

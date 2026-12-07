@@ -204,14 +204,12 @@
     <string name="onboarding_health_connect">Verbinden</string>
 
     <string name="onboarding_provider_title">Breng je eigen AI mee</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Aanbevolen: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratis en hoge kwaliteit. Het best voor maaltijdfoto\'s.</string>
     <string name="onboarding_provider_howto_title">Zo krijg je een gratis Google AI Studio-sleutel</string>
     <string name="onboarding_provider_step_1">Open aistudio.google.com/apikey (tik om te openen)</string>
     <string name="onboarding_provider_step_2">Log in met Google en maak een API-sleutel</string>
     <string name="onboarding_provider_step_3">Plak hieronder en tik op Sleutel testen</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">Voorlopig overslaan</string>
     <string name="onboarding_skip_ai_title">Doorgaan zonder cloudsleutel?</string>
     <string name="onboarding_skip_ai_body">On-device AI draait privé op je telefoon, maar is veel minder nauwkeurig dan Google AI Studio of andere cloudmodellen. Verwacht verkeerde calorieën, gemiste items of zwakke fotolezingen. Je kunt altijd een gratis AI Studio-sleutel toevoegen in Instellingen.</string>
@@ -439,21 +437,17 @@
     <string name="settings_section_goals">Doelen &amp; voeding</string>
     <string name="settings_section_nutrition_targets">Calorieën &amp; macro\'s</string>
     <string name="settings_section_nutrition_targets_summary">Calorieën, macro\'s, energiedoelen</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Spraak-naar-tekst</string>
     <string name="settings_section_speech_summary">Provider, taal, sleutel</string>
     <string name="settings_section_health">Gezondheidsgegevens</string>
     <string name="settings_section_health_summary">Health Connect, achtergrondsynchronisatie</string>
     <string name="settings_group_app_display">App &amp; weergave</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Coach</string>
     <string name="settings_group_coach_summary">Coach-tabblad, aangepaste instructies</string>
     <string name="settings_group_data">Gegevens &amp; back-up</string>
     <string name="settings_group_personal_summary">Geslacht, lengte, gewicht, maten</string>
     <string name="settings_group_goals_summary">Dieet, activiteit, streefgewicht</string>
     <string name="settings_group_app_summary">Uiterlijk, home, meldingen</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_support">Ondersteuning en feedback</string>
     <string name="settings_group_support_summary">Problemen melden, functies aanvragen, doneren</string>
     <string name="settings_group_legal">Privacy en juridisch</string>
