@@ -109,21 +109,11 @@ Android DataStore / Web IndexedDB 在一次事务内写正式计划、更新已�
 
 所有制定、修改、暂停和恢复训练计划的入口统一携带意图转入舟舟，移除独立计划编辑器；未连接百炼时先保留意图，连接后继续。舟舟生成包含完整计划的确认草案，用户确认后原子更新正式计划，今日摄入和我的健身计划订阅同一份正式数据。暂停只暂停训练并保留饮食目标；`paused` 仅接受布尔值。Android 使用进程内 CoachRequests，Web 使用会话内待处理请求，不新增云同步或自动应用未确认草案。实现见 [CoachRequests.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachRequests.kt)、[FitnessPlanScreen.kt](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。验证与回滚见 [本次审查](MEAL_CHAT_REVIEW_2026-12-07.md)。
 
-## Zhouzhou food companion (2026-12-07, feature branch)
 
-The approved big-ear/star character supersedes the pear mascot. Android welcome,
-launch splash and chat, and PWA welcome/chat use source-controlled vector art.
-Chat shows a compact 68 × 59 companion at upper left; the remaining screen is
-conversation. The old chat title and oversized empty-state mascot are removed.
-Photo submission in chat or food analysis triggers an independent vision request
-through the existing configured provider. AI returns only validated food name,
-shape (bun/bowl/round/leaf/slice), hex color and exactly two origin sentences.
-Each sentence is limited to 24 Unicode code points including punctuation (48 total).
-This is procedural headgear generated from AI parameters, not raster image generation.
-No model-produced HTML/SVG is executed. Uncertain origins must be labeled as such;
-these snippets are AI knowledge, not independently researched citations.
-Latest photo wins; previous pending results are cancelled/superseded. Failure or
-non-food input restores the base character and cannot block chat or food logging.
-Companion state is process/session-local and stores no photos. It resets on reload.
-Implementation: web/app/src/lib/ai/food-companion.js and
-android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
+## 舟舟图片输入交互（2026-12-07）
+
+用户反馈图片附件下输入框臃肿、选图后无法获得反馈。Android 与 PWA 统一采用圆角卡片、独立图片行和「＋」相册/拍照菜单；不再用整块高胶囊裁切附件与发送按钮。选一张图即可显示准备状态与预览，文字可不填，发送时自动补入看图请求。读取失败显示就地提示，发送中禁用重复操作，网络失败保留图片和文字供重试，同一失败消息在当前页面重试不重复追加。
+
+Android 图片读取和 JPEG 压缩移到 IO 线程，输入最大 20 MB，传模型最长边 1600，聊天缩略图最长边 700；图库读取限额在流读取中执行，避免一次读入超大文件。Web 同样限制输入大小、归一化 JPEG，附件存在组件状态中，重新渲染不丢失；取消选择保持原附件，移除后可以重新选同一张。Android 选图或输入时收起快捷提问。未授权相机和实际厂商图库行为仍需真机验收。
+
+源码：[CoachInputBar.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachInputBar.kt)、[CoachScreen.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。可重复浏览器回归：[coach-photo-browser.mjs](../tools/ui-tests/coach-photo-browser.mjs)。本次保存于本地 `fix/zhouzhou-photo-composer` 分支，交付审查见 [PHOTO_COMPOSER_REVIEW_2026-12-07.md](PHOTO_COMPOSER_REVIEW_2026-12-07.md)。
