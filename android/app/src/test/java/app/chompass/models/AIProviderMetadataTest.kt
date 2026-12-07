@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * Picker metadata added for the grouped provider UI: every entry carries a
- * group + subtitle, exactly the 12 key-requiring cloud providers expose a
+ * group + subtitle, the historical cloud providers plus the fixed Bailian entry expose a
  * signup URL, and group ordering puts Gemini first and On-Device last.
  */
 class AIProviderMetadataTest {
@@ -16,7 +16,7 @@ class AIProviderMetadataTest {
         AIProvider.GEMINI, AIProvider.OPENAI, AIProvider.ANTHROPIC, AIProvider.XAI,
         AIProvider.OPENROUTER, AIProvider.TOGETHER_AI, AIProvider.GROQ,
         AIProvider.HUGGING_FACE, AIProvider.FIREWORKS, AIProvider.DEEP_INFRA,
-        AIProvider.MISTRAL, AIProvider.OLLAMA_CLOUD,
+        AIProvider.MISTRAL, AIProvider.OLLAMA_CLOUD, AIProvider.CUSTOM_OPENAI,
     )
 
     @Test
@@ -28,8 +28,10 @@ class AIProviderMetadataTest {
     }
 
     @Test
-    fun signupUrl_exactlyForTheTwelveCloudEntries() {
-        assertEquals(12, keyRequiring.size)
+    fun signupUrl_coversLegacyCloudMetadataAndFixedBailian() {
+        assertEquals(13, keyRequiring.size)
+        assertEquals("https://bailian.console.aliyun.com/", AIProvider.CUSTOM_OPENAI.signupUrl)
+        assertEquals(Bailian.BASE_URL, AIProvider.CUSTOM_OPENAI.baseUrl)
         for (p in AIProvider.entries) {
             if (p in keyRequiring) {
                 assertNotNull("signup URL missing for $p", p.signupUrl)

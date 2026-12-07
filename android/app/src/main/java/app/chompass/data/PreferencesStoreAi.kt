@@ -409,8 +409,13 @@ internal suspend fun PreferencesStore.ensureAiProfilesMigratedImpl(keyStore: Key
             prefs.remove(Keys.fallbackCustomBaseUrl(p))
         }
     }
+    var normalized = false
     dataStore.edit { prefs ->
-        val profiles = decodeAiProfiles(prefs[Keys.AI_PROFILES_JSON])
+        val raw = prefs[Keys.AI_PROFILES_JSON]
+        // An unreadable store is not an empty account list. Preserve both the
+        // raw profile data and credentials so a later repair can recover them.
+        if (decodeAiProfileIdsOrNull(json, raw) == null) return@edit
+        val profiles = decodeAiProfiles(raw)
         val existing = profiles.firstOrNull { it.id == Bailian.PROFILE_ID }
         val source = existing ?: profiles.firstOrNull(Bailian::isBeijingProfile)
         if (existing == null && source != null && keyStore.profileApiKey(Bailian.PROFILE_ID).isNullOrBlank()) {
@@ -420,7 +425,9 @@ internal suspend fun PreferencesStore.ensureAiProfilesMigratedImpl(keyStore: Key
         prefs[Keys.ACTIVE_AI_PROFILE_ID] = Bailian.PROFILE_ID.toString()
         prefs.remove(Keys.FALLBACK_AI_PROFILE_ID)
         prefs[Keys.FALLBACK_ENABLED] = false
+        normalized = true
     }
+    if (!normalized) return
     val raw = dataStore.data.first()[Keys.AI_PROFILES_JSON]
     decodeAiProfileIdsOrNull(json, raw)?.let { keyStore.retainProfileKeys(it) }
     keyStore.clearLegacyAiKeys()
