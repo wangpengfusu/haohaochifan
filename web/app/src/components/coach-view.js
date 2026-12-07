@@ -3,7 +3,7 @@ import "./food-companion.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
-import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt } from "../lib/coach-plan.js";
+import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
 import { loadMemory } from "../lib/memory/store.js";
 import { activeMemories, contextKey, memoryPrompt } from "../lib/memory/core.js";
 import { captureRerender } from "../lib/ui/rerender.js";
@@ -501,6 +501,8 @@ function renderProposalCard(tc, index, unit = "kcal") {
 
 function renderPlanDraft(plan, editing, busy) {
   const labels = ["一","二","三","四","五","六","日"];
+  const guidance = plan.nutrition?.guidance ?? "";
+  const guidancePreview = mealGuidancePreview(guidance);
   return `<article class="card entry-form" data-plan-draft><p>饮食与训练计划草案</p><p class="plan-state-hint">${plan.paused ? "确认后暂停训练，饮食目标继续保留。" : "确认后按下方日程训练。"}</p>
     ${editing ? `<form class="entry-form" data-plan-editor>
       <label>计划名称<input name="title" maxlength="100" value="${escapeHtml(plan.title)}"></label>
@@ -509,9 +511,12 @@ function renderPlanDraft(plan, editing, busy) {
       <label>训练内容<textarea name="instructions" rows="12" maxlength="5000">${escapeHtml(plan.instructions)}</textarea></label>
       <p>每日饮食目标（选填；留空沿用当前目标）</p>
       ${[["calories","热量 kcal"],["proteinG","蛋白质 g"],["carbsG","碳水 g"],["fatG","脂肪 g"]].map(([k,label]) => `<label>${label}<input type="number" name="${k}" min="0" step="1" value="${plan.nutrition?.[k] ?? ""}"></label>`).join("")}
-      <label>饮食安排<textarea name="guidance" rows="5" maxlength="5000">${escapeHtml(plan.nutrition?.guidance ?? "")}</textarea></label>
+      <label>饮食安排<textarea class="meal-guidance-input" name="guidance" rows="2" maxlength="5000">${escapeHtml(guidance)}</textarea><small class="meal-guidance-hint">建议写 2–3 句</small></label>
     </form>` : `<h2>${escapeHtml(plan.title)}</h2><p>${plan.trainingDays.map(d=>"周"+labels[d-1]).join("、")} · 每次 ${plan.sessionMinutes} 分钟</p><p style="white-space:pre-wrap">${escapeHtml(plan.instructions)}</p>`}
-    ${!editing ? plan.nutrition ? `<p>今日摄入将同步：每天 ${plan.nutrition.calories} kcal · 蛋白质 ${plan.nutrition.proteinG} g · 碳水 ${plan.nutrition.carbsG} g · 脂肪 ${plan.nutrition.fatG} g</p><p style="white-space:pre-wrap">${escapeHtml(plan.nutrition.guidance)}</p>` : "<p>本次只更新训练；今日摄入沿用原饮食目标。</p>" : ""}
+    ${!editing ? plan.nutrition ? `<p>今日摄入将同步：每天 ${plan.nutrition.calories} kcal · 蛋白质 ${plan.nutrition.proteinG} g · 碳水 ${plan.nutrition.carbsG} g · 脂肪 ${plan.nutrition.fatG} g</p><details class="meal-guidance-details">
+      <summary>饮食安排</summary><p class="meal-guidance-copy">${escapeHtml(guidancePreview.text)}</p>
+      ${guidancePreview.hasMore ? `<details class="meal-guidance-full"><summary>展开全文</summary><p class="meal-guidance-copy">${escapeHtml(guidance)}</p></details>` : ""}
+    </details>` : "<p>本次只更新训练；今日摄入沿用原饮食目标。</p>" : ""}
     <p>确认后生效，也可以在对话中发送“确认计划”。</p>
     <div class="btn-row">${!editing?`<button class="btn btn--ghost" data-edit-plan ${busy?"disabled":""}>修改</button>`:""}<button class="btn btn--primary" data-confirm-plan ${busy?"disabled":""}>确认计划</button></div>
   </article>`;

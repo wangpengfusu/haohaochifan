@@ -22,6 +22,15 @@ export function planConfirmationReceipt(plan) {
     "训练安排已更新到我的健身计划。今日摄入沿用原饮食目标，这次没有设置新的饮食目标。";
 }
 
+export function mealGuidancePreview(value) {
+  const guidance = String(value ?? "").trim();
+  if (!guidance) return { text: "", hasMore: false };
+  const sentences = guidance.split(/(?<=[。！？!?])|\r?\n+/).map(value => value.trim()).filter(Boolean);
+  let text = sentences.slice(0, 2).join(" ");
+  const hasMore = sentences.length > 2 || text.length > 120;
+  if (text.length > 120) text = text.slice(0, 120).trimEnd();
+  return { text: hasMore ? `${text}…` : text, hasMore };
+}
 
 export function validatePlan(value) {
   if (value?.paused != null && typeof value.paused !== "boolean") throw new Error("暂停状态格式错误。");

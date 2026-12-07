@@ -64,6 +64,7 @@ import app.chompass.data.saveFitnessRhythm
 import app.chompass.data.setFitnessCompleted
 import app.chompass.models.FitnessPlan
 import app.chompass.ui.coach.CoachRequests
+import app.chompass.ui.coach.mealGuidancePreview
 import app.chompass.ui.navigation.BottomNavScrollPadding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -118,6 +119,7 @@ fun FitnessPlanScreen(
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var nutritionExpanded by rememberSaveable { mutableStateOf(false) }
+    var fullNutritionGuidance by rememberSaveable { mutableStateOf(false) }
     fun discuss(prompt: String) = CoachRequests.open(prompt, onChat)
     fun showEditor() {
         error = false
@@ -188,7 +190,30 @@ fun FitnessPlanScreen(
                                 ))
                             }
                             if (nutritionExpanded) {
-                                Text(guidance, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
+                                val excerpt = mealGuidancePreview(guidance)
+                                Text(
+                                    if (fullNutritionGuidance) guidance else excerpt.text,
+                                    Modifier.padding(start = 12.dp, end = 12.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                                if (excerpt.hasMore) {
+                                    TextButton(
+                                        onClick = { fullNutritionGuidance = !fullNutritionGuidance },
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                            start = 12.dp, end = 12.dp, top = 0.dp, bottom = 8.dp,
+                                        ),
+                                    ) {
+                                        Text(
+                                            stringResource(
+                                                if (fullNutritionGuidance) R.string.home_profile_collapse
+                                                else R.string.home_profile_expand,
+                                            ),
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                } else {
+                                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
+                                }
                             }
                         }
                     }
