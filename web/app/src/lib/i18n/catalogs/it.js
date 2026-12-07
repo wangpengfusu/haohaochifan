@@ -6,7 +6,7 @@ export const it = Object.freeze({
   "settings.goals.full_credit_hint": "Aggiunge il consumo misurato di oggi al tuo obiettivo completo. Spento per impostazione predefinita. Il consumo misurato è solo su Android; qui il budget resta l'obiettivo completo più il consumo manuale.",
   "nav.home": "Home",
   "nav.progress": "Progressi",
-  "nav.coach": "Coach",
+  "nav.coach": "Luli",
   "nav.settings": "Impostazioni",
   "nav.primary": "Principale",
   "app.title": "好好吃饭",

@@ -59,7 +59,7 @@ fun FitnessPlanScreen(container: AppContainer, onChat: () -> Unit,
         .padding(horizontal = 16.dp, vertical = 12.dp).padding(bottom = BottomNavScrollPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("我的健身计划", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("和舟舟一起调整，按自己的节奏来。", style = MaterialTheme.typography.bodySmall,
+        Text("和Luli一起调整，按自己的节奏来。", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         PersonalInfoSummary(basicFacts = guide.facts(), profile = profile, heightMetric = heightUnit == "cm",
             weightMetric = weightUnit == "kg", onOpenProfile = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
@@ -73,7 +73,7 @@ fun FitnessPlanScreen(container: AppContainer, onChat: () -> Unit,
             discuss(if (plan.paused) "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。"
                 else "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。")
         })
-        androidx.compose.material3.TextButton(onClick = onChat) { Text("和舟舟聊聊") }
+        androidx.compose.material3.TextButton(onClick = onChat) { Text("和Luli聊聊") }
     }
 }
 

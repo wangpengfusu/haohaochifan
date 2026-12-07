@@ -44,8 +44,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
@@ -54,7 +52,6 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,7 +159,7 @@ internal fun InputBar(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(if (imageLoading) "正在读取图片…" else "已选 1 张图片", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text(if (sending) "舟舟正在看图…" else "直接发送，或补充一句", fontSize = 12.sp,
+                    Text(if (sending) "Luli正在看图…" else "直接发送，或补充一句", fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = onRemoveImage, enabled = !busy, modifier = Modifier.size(48.dp)) {
@@ -178,7 +175,7 @@ internal fun InputBar(
             } else {
                 CoachMediaActions(!busy, onPickImage, onCaptureImage)
                 Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
-                    if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟舟舟说说话…",
+                    if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟Luli说说话…",
                         fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     BasicTextField(value, onValueChange, enabled = !busy,
                         textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
@@ -263,29 +260,7 @@ internal fun CoachScreenPreviewContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.coach_title), fontWeight = FontWeight.SemiBold) },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-                actions = {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 12.dp)
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Filled.Replay,
-                            contentDescription = stringResource(R.string.coach_reset_chat_a11y),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                },
-            )
+            FoodCompanionHeader()
         },
     ) { padding ->
         Column(

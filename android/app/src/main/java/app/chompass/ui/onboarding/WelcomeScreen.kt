@@ -94,11 +94,11 @@ fun WelcomeScreen(onGreet: () -> Unit) {
             visible = showMascot,
             enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 6 },
         ) {
-            ZhouzhouMascot(
+            LuliMascot(
                 modifier = Modifier
                     .padding(top = 14.dp)
                     .size(228.dp)
-                    .semantics { contentDescription = "舟舟，大耳朵星星形象" },
+                    .semantics { contentDescription = "Luli" },
             )
         }
         Spacer(Modifier.height(14.dp))
@@ -119,13 +119,13 @@ fun WelcomeScreen(onGreet: () -> Unit) {
 }
 
 @Composable
-internal fun ZhouzhouMascot(modifier: Modifier = Modifier) {
+internal fun LuliMascot(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "zhouzhou-sway")
     val degrees by transition.animateFloat(-2f, 2f,
         infiniteRepeatable(tween(2000), androidx.compose.animation.core.RepeatMode.Reverse), label = "sway")
     androidx.compose.foundation.Image(
-        painter = androidx.compose.ui.res.painterResource(R.drawable.zhouzhou_mascot),
-        contentDescription = "舟舟，大耳朵星星伙伴",
+        painter = androidx.compose.ui.res.painterResource(R.drawable.luli_mascot),
+        contentDescription = "Luli",
         modifier = modifier.graphicsLayer { rotationZ = degrees },
     )
 }

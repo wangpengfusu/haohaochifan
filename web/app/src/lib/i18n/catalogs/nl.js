@@ -6,7 +6,7 @@ export const nl = Object.freeze({
   "settings.goals.full_credit_hint": "Telt de gemeten verbranding van vandaag op bij je volledige doel. Standaard uit. Gemeten verbranding is alleen op Android; hier blijft je budget het volledige doel plus handmatige verbranding.",
   "nav.home": "Home",
   "nav.progress": "Voortgang",
-  "nav.coach": "Coach",
+  "nav.coach": "Luli",
   "nav.settings": "Instellingen",
   "nav.primary": "Primair",
   "app.title": "好好吃饭",

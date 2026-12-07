@@ -3,7 +3,7 @@
 export const fr = Object.freeze({
   "nav.home": "Accueil",
   "nav.progress": "Progrès",
-  "nav.coach": "Coach",
+  "nav.coach": "Luli",
   "nav.settings": "Réglages",
   "nav.primary": "Principal",
   "app.title": "好好吃饭",
