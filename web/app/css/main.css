@@ -5753,36 +5753,36 @@ coach-view:has([data-attachment]) .coach-log { margin-bottom: 11rem; }
 food-companion {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 9px;
   min-width: 0;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-  border-radius: 22px;
+  padding: 7px 9px;
+  margin-bottom: 9px;
+  border-radius: 17px;
   background: var(--bg-elevated);
   border: 1px solid var(--line);
 }
-.food-companion__avatar { position: relative; width: 88px; height: 76px; flex: 0 0 88px; display: grid; place-items: center; animation: companion-sway 4s ease-in-out infinite; }
+.food-companion__avatar { position: relative; width: 66px; height: 57px; flex: 0 0 66px; display: grid; place-items: center; animation: companion-sway 4s ease-in-out infinite; }
 .food-companion__avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .food-companion__origin {
   position: relative;
   flex: 1;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 16px;
+  padding: 7px 9px;
+  border-radius: 12px;
   background: color-mix(in srgb, var(--bg) 88%, var(--text) 12%);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .food-companion__origin::before {
   content: '';
   position: absolute;
-  left: -8px;
-  top: calc(50% - 7px);
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-  border-right: 8px solid color-mix(in srgb, var(--bg) 88%, var(--text) 12%);
+  left: -6px;
+  top: calc(50% - 5px);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid color-mix(in srgb, var(--bg) 88%, var(--text) 12%);
 }
 .food-companion__origin p { margin: 0; }
 .food-companion__hood{position:absolute;left:14px;right:14px;top:2px;height:19px;border:2px solid #826449;background:var(--hood);border-radius:60% 60% 15% 15%;box-shadow:0 4px 0 #9db16a}

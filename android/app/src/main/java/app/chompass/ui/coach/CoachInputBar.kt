@@ -129,7 +129,6 @@ internal fun InputBar(
     sending: Boolean,
     onPickImage: () -> Unit,
     onCaptureImage: () -> Unit,
-    voice: CoachVoiceController? = null,
     imageLoading: Boolean = false,
     imageError: String? = null,
     onRemoveImage: () -> Unit,
@@ -169,32 +168,23 @@ internal fun InputBar(
         if (imageError != null) Text(imageError, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (voice != null && voice.phase != VoicePhase.Idle) {
-                CoachRecordingIndicator(voice, Modifier.weight(1f))
-            } else {
-                CoachMediaActions(!busy, onPickImage, onCaptureImage)
-                Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
-                    if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟Luli说说话…",
-                        fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    BasicTextField(value, onValueChange, enabled = !busy,
-                        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
-                        maxLines = 4, modifier = Modifier.fillMaxWidth().testTag("coach-text"))
-                }
+            CoachMediaActions(!busy, onPickImage, onCaptureImage)
+            Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
+                if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟Luli说说话…",
+                    fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                BasicTextField(value, onValueChange, enabled = !busy,
+                    textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
+                    maxLines = 4, modifier = Modifier.fillMaxWidth().testTag("coach-text"))
             }
-            when {
-                busy -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (busy) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
-                voice?.phase == VoicePhase.Locked -> {
-                    CoachVoiceCancelButton { voice.cancel() }
-                    SendButton(true) { voice.stopAndSend() }
-                }
-                voice?.phase == VoicePhase.Transcribing -> Unit
-                canSend || voice == null -> SendButton(canSend, onSend)
-                else -> CoachMicButton(voice)
+            } else {
+                SendButton(canSend, onSend)
             }
         }
     }

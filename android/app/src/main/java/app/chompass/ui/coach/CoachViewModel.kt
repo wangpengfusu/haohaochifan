@@ -257,16 +257,11 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /** Surfaces a voice-input failure (mic permission / transcription) in the chat error row. */
     suspend fun refreshConnection() {
         val keyPresent = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             !container.keyStore.profileApiKey(Bailian.PROFILE_ID).isNullOrBlank()
         }
         _ui.value = _ui.value.copy(connected = keyPresent && container.prefs.aiFeaturesEnabled.first())
-    }
-
-    fun onVoiceError(res: Int) {
-        _ui.value = _ui.value.copy(error = null, errorRes = res)
     }
 
     fun confirmPendingFood() {

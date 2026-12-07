@@ -36,6 +36,8 @@ try {
    return (await chat.load()).length === 0 && (await foodEntries.all()).length === 0 &&
      plan?.sessionMinutes === 20 && plan.trainingDays.join(",") === "1,3,5";
  })()`), true);
+ assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '12px');
+ assert.ok(await js('document.querySelector("food-companion").getBoundingClientRect().height < 82'));
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
@@ -46,8 +48,10 @@ try {
  const message=window.planProposal ? {role:'assistant',content:'先看看这一周的安排。',tool_calls:[{id:'plan',type:'function',function:{name:'propose_fitness_plan',arguments:JSON.stringify({title:'一起好好吃饭',instructions:'规律吃饭，每周三次散步，训练前热身五分钟，忙的时候先散步十分钟。',trainingDays:[1,3,5],sessionMinutes:30,nutrition:{calories:2000,proteinG:120,carbsG:245,fatG:60,guidance:'早餐燕麦和鸡蛋，午晚餐主食、蔬菜和蛋白质各一份。'}})}}]} : window.foodProposal ? {role:'assistant',content:'看起来是一杯饮料，确认后再记录。',tool_calls:[{id:'food',type:'function',function:{name:'propose_log_food',arguments:JSON.stringify({name:'图片饮料',calories:150,proteinG:3,carbsG:30,fatG:2,date:new Date().toLocaleDateString('en-CA'),mealType:'snack',quantityG:250})}}]} : {role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'};
  return new Response(JSON.stringify({choices:[{message,finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
  }`);
- await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
+ await js(`window.SpeechRecognition = class {};document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
  await wait('!!document.querySelector("#coach-photo")');
+ assert.equal(await js('!!document.querySelector(".coach-composer [data-voice], .coach-composer [aria-label=语音输入]")'),false);
+ assert.equal(await js('document.querySelector(".coach-send").disabled'),true);
  await click('[data-skip]');await wait('!document.querySelector("[data-body]")');
  assert.equal(await js('!!document.querySelector("[data-plan]")'),false);
  const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
@@ -201,5 +205,5 @@ try {
  await click('welcome-view button');
  await wait('!!document.querySelector("#coach-photo")');
  assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeReload);
- console.log('PASS returning launch welcome, Luli artwork and speech module, removed reset/assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
+ console.log('PASS returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}
