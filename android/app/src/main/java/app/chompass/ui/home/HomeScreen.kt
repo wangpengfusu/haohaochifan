@@ -884,14 +884,6 @@ fun HomeScreen(
                         Spacer(Modifier.width(2.dp))
                         DaySwipeChevron(backward = false, visible = canSwipeForward)
                     }
-                    ui.coachPlan?.nutrition?.takeIf { it.effectiveFrom != null && ui.date.toString() >= it.effectiveFrom }?.let { nutrition ->
-                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(ui.coachPlan?.title.orEmpty().ifBlank { "Luli的饮食安排" }, style = MaterialTheme.typography.titleMedium)
-                                Text(nutrition.guidance)
-                            }
-                        }
-                    }
                     val baseGoal = ui.gaugeBaseCalorieGoal
                     val activeCalories = ui.displayActiveCalories
                     val calorieMode = ui.effectiveCalorieMode
@@ -1165,7 +1157,7 @@ fun HomeScreen(
                             }
                         }
                         val isFirst = index == 0
-                        val isLast = index == group.entries.lastIndex
+                        val isLast = index == group.entries.lastIndex && group.entries.all { it.planned }
                         val rowShape = sectionCardShape(isFirst, isLast)
                         SectionCardWrapper(isFirst = isFirst, isLast = isLast, transparent = true) {
                             // Tap row -> open EditFoodEntrySheet (matches iOS .onTapGesture).
@@ -1229,6 +1221,9 @@ fun HomeScreen(
                             }
                             if (index != group.entries.lastIndex) Divider()
                         }
+                    }
+                    if (group.entries.any { !it.planned }) {
+                        item(key = "luli-${group.id}") { MealLuliNote(group, ui.coachPlan, selectedDate, today) }
                     }
                 }
             }
@@ -2943,7 +2938,7 @@ internal fun HomeScreenPreviewContent(
                             contentType = { _, _ -> "food-row" },
                         ) { index, entry ->
                             val isFirst = index == 0
-                            val isLast = index == group.entries.lastIndex
+                            val isLast = index == group.entries.lastIndex && group.entries.all { it.planned }
                             val rowShape = sectionCardShape(isFirst, isLast)
                             SectionCardWrapper(isFirst = isFirst, isLast = isLast, transparent = true) {
                                 FoodRow(
@@ -2955,6 +2950,9 @@ internal fun HomeScreenPreviewContent(
                                 )
                                 if (index != group.entries.lastIndex) Divider()
                             }
+                        }
+                        if (group.entries.any { !it.planned }) {
+                            item(key = "luli-${group.id}") { MealLuliNote(group, ui.coachPlan, selectedDate, selectedDate) }
                         }
                     }
                 }

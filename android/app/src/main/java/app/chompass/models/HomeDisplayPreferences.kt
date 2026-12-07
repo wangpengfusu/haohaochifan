@@ -109,7 +109,7 @@ enum class FoodLogMacroChip(val storageKey: String) {
     }
 
     companion object {
-        val DefaultSelection = listOf(PROTEIN, CARBS, FAT)
+        val DefaultSelection = listOf(CARBS, PROTEIN)
         val DefaultStorageValue = DefaultSelection.joinToString(",") { it.storageKey }
 
         fun fromStorage(raw: String?): List<FoodLogMacroChip> {
@@ -126,7 +126,7 @@ enum class FoodLogMacroChip(val storageKey: String) {
         fun toStorage(selection: List<FoodLogMacroChip>): String =
             normalized(selection).joinToString(",") { it.storageKey }
 
-        /** Distinct picks, at least one. Empty falls back to protein, carbs, and fat. */
+        /** Distinct picks, at least one. Empty falls back to carbs and protein. */
         fun normalized(selection: List<FoodLogMacroChip>): List<FoodLogMacroChip> {
             val picked = selection.distinct().take(5)
             return picked.ifEmpty { DefaultSelection }
