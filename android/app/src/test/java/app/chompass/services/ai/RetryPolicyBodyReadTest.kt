@@ -13,6 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
+import java.io.InterruptedIOException
 
 /**
  * #123 regression: a server dropping the connection mid-body must surface as a
@@ -140,10 +141,11 @@ class RetryPolicyBodyReadTest {
                 RetryPolicy.executeText(callFactory = postCall(server, client))
             }.exceptionOrNull()
             assertTrue("expected AiError.Network, got $error", error is AiError.Network)
-            assertTrue(
-                "expected timeout cause in ${error?.message}",
-                error?.message?.contains("timeout") == true,
-            )
+            // Okio may throw InterruptedIOException("timeout") while the JDK
+            // socket throws its SocketTimeoutException subtype ("Read timed out").
+            // Verify the preserved timeout cause, independent of platform wording.
+            assertTrue("expected timeout cause, got ${error?.cause}", error?.cause is InterruptedIOException)
+            assertEquals("a body timeout must not retry the request", 1, server.requestCount)
         } finally {
             server.shutdown()
         }
