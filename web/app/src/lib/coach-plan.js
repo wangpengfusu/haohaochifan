@@ -22,13 +22,13 @@ export function planConfirmationReceipt(plan) {
     "训练安排已更新到我的健身计划。今日摄入沿用原饮食目标，这次没有设置新的饮食目标。";
 }
 
-export function mealGuidancePreview(value) {
+export function mealGuidancePreview(value, sentenceLimit = 2, characterLimit = 120) {
   const guidance = String(value ?? "").trim();
   if (!guidance) return { text: "", hasMore: false };
   const sentences = guidance.split(/(?<=[。！？!?])|\r?\n+/).map(value => value.trim()).filter(Boolean);
-  let text = sentences.slice(0, 2).join(" ");
-  const hasMore = sentences.length > 2 || text.length > 120;
-  if (text.length > 120) text = text.slice(0, 120).trimEnd();
+  let text = sentences.slice(0, sentenceLimit).join(" ");
+  const hasMore = sentences.length > sentenceLimit || text.length > characterLimit;
+  if (text.length > characterLimit) text = text.slice(0, characterLimit).trimEnd();
   return { text: hasMore ? `${text}…` : text, hasMore };
 }
 
