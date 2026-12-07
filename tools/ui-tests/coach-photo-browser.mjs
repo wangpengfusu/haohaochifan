@@ -136,7 +136,8 @@ try {
    try { await stopped; return false; } catch (error) { if (error.name !== "AbortError") throw error; }
    return saved.coachTabEnabled === false && saved.showFasting === true && before === JSON.stringify((await prefs.load()).coachPlanDraft);
  })()`), true);
- await click('[data-confirm-plan]');await wait('!document.querySelector("coach-view").planDraft');
+ await click('[data-confirm-plan]');
+ await wait('!document.querySelector("coach-view").planDraft && document.querySelector("#coach-status").textContent.includes("今日摄入")');
  assert.match(await js('document.querySelector("#coach-status").textContent'),/今日摄入/);
  await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector(".calorie-ring__sub") && !document.querySelector("[data-coach-nutrition]")');
  assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
