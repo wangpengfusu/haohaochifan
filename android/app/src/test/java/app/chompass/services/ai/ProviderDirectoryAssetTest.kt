@@ -1,6 +1,7 @@
 package app.chompass.services.ai
 
 import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.services.ai.ProviderDirectory.Companion.findEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -81,7 +82,7 @@ class ProviderDirectoryAssetTest {
     }
 
     @Test
-    fun `no curated card host overlap`() {
+    fun `only fixed Bailian overlaps historical curated hosts`() {
         val curatedHosts = AIProvider.entries
             .map { it.baseUrl }
             .filter { it.startsWith("https://") }
@@ -90,9 +91,20 @@ class ProviderDirectoryAssetTest {
         directory.entries.forEach { entry ->
             assertTrue(
                 "${entry.id} host ${hostOf(entry.baseUrl)} duplicates a curated card",
-                hostOf(entry.baseUrl) !in curatedHosts,
+                hostOf(entry.baseUrl) !in curatedHosts ||
+                    (entry.id == "alibaba-cn" && entry.baseUrl.trimEnd('/') == Bailian.BASE_URL),
             )
         }
+    }
+
+    @Test
+    fun `fixed Beijing endpoint remains a bundled trust anchor`() {
+        val entry = directory.findEntry(Bailian.BASE_URL)
+        assertNotNull(entry)
+        assertEquals("alibaba-cn", entry!!.id)
+        assertEquals(Bailian.BASE_URL, entry.baseUrl.trimEnd('/'))
+        assertNull(directory.findEntry("http://dashscope.aliyuncs.com/compatible-mode/v1"))
+        assertNull(directory.findEntry("https://dashscope.aliyuncs.com.evil.example/compatible-mode/v1"))
     }
 
     @Test
