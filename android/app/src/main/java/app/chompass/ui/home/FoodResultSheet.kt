@@ -338,6 +338,7 @@ fun FoodResultSheet(
                 ?: if (mealTimesEnabled) MealType.currentMealId else MealType.OTHER.id,
         )
     }
+    var snackOverride by remember { mutableStateOf(mealTypeFromSavedMeal && mealType == "snack") }
     var mealTypeTouched by remember { mutableStateOf(mealTypeFromSavedMeal) }
     var showLogTimePicker by remember { mutableStateOf(false) }
     val logTimeContext = LocalContext.current
@@ -346,6 +347,9 @@ fun FoodResultSheet(
     }
     var logTime by remember {
         mutableStateOf(logTimeOverride ?: LocalTime.now().withSecond(0).withNano(0))
+    }
+    LaunchedEffect(logTime, snackOverride) {
+        mealType = app.chompass.models.DiaryMealTiming.forStorage(logTime, snackOverride)
     }
     var logTimeTouched by remember { mutableStateOf(false) }
     LaunchedEffect(logTimeOverride) {
@@ -888,7 +892,7 @@ fun FoodResultSheet(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                mealLabel(mealType),
+                                mealLabel(app.chompass.models.DiaryMealTiming.classify(logTime, snackOverride)),
                                 fontSize = 16.sp,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium
@@ -905,13 +909,13 @@ fun FoodResultSheet(
                             onDismissRequest = { mealMenuExpanded = false },
                             menuWidth = 184.dp
                         ) {
-                            for (m in pickerMealIds(includeOther = !mealTimesEnabled)) {
+                            for (m in listOf("auto", "snack")) {
                                 SheetGlassDropdownMenuItem(
                                     label = mealLabel(m),
                                     leadingIcon = sheetMealIcon(m),
-                                    selected = m == mealType,
+                                    selected = (m == "snack") == snackOverride,
                                     onClick = {
-                                        mealType = m
+                                        snackOverride = m == "snack"
                                         mealTypeTouched = true
                                         mealMenuExpanded = false
                                     }
@@ -1301,7 +1305,7 @@ fun FoodResultSheet(
                 logTimeTouched = true
                 onLogTimeOverride(time)
                 if (mealTimesEnabled && !mealTypeFromSavedMeal && !mealTypeTouched) {
-                    mealType = CurrentMealCatalog.value.mealIdAt(time)
+                    mealType = app.chompass.models.DiaryMealTiming.forStorage(time, snackOverride)
                 }
                 showLogTimePicker = false
             },

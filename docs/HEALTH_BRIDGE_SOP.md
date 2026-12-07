@@ -39,15 +39,15 @@ Apple Watch ──→ iPhone 健康 ──→ 快捷指令 ──→ 电脑接�
 - 三台设备连接同一可信 Wi-Fi；电脑通过同一路由器接网线也可以。
 - 不使用隔离访客 Wi-Fi；有 VPN 时先确认其没有阻止局域网访问。
 
-以电脑的局域网地址 **192.168.1.20** 为例：
+本次查到电脑的 IPv4 地址是 **192.168.1.8**，所以第一次可以填：
 
 | 用途 | 地址 |
 |---|---|
-| 电脑服务根地址（安卓填写） | `http://192.168.1.20:8765` |
-| 连通性检查（两台手机浏览器打开） | `http://192.168.1.20:8765/healthz` |
-| 上传地址（快捷指令填写） | `http://192.168.1.20:8765/api/health/import` |
+| 电脑服务根地址（安卓填写） | `http://192.168.1.8:8765` |
+| 连通性检查（两台手机浏览器打开） | `http://192.168.1.8:8765/healthz` |
+| 上传地址（快捷指令填写） | `http://192.168.1.8:8765/api/health/import` |
 
-**192.168.1.20 是示例地址，请替换为电脑当前的地址。** 重连网络或更换路由器可能变化。
+**192.168.1.8 是当前地址，不是永远固定。** 重连网络或更换路由器可能变化。
 Mac「系统设置 → Wi-Fi → 已连接网络的详细信息 → TCP/IP」可查看 IPv4；也可在终端运行 `ipconfig getifaddr en0`。
 若该命令无输出，使用系统设置查看当前实际联网接口。建议在自己的路由器里给电脑设置 DHCP 地址保留。
 
@@ -59,7 +59,7 @@ Mac「系统设置 → Wi-Fi → 已连接网络的详细信息 → TCP/IP」可
 2. 粘贴执行：
 
 ```bash
-# 在舟舟仓库根目录执行
+cd '/Users/zhang/Documents/ChatGPT/AI项目/Chompass-main'
 python3 tools/health-bridge/server.py
 ```
 
@@ -69,7 +69,7 @@ python3 tools/health-bridge/server.py
 4. 保持这个终端窗口打开。按 Control+C 会停止服务。它不是开机自启服务。
 5. 若 macOS 防火墙询问是否允许 Python 接收入站连接，在自己的可信网络上允许该程序；无需关闭整个防火墙。
 6. 电脑浏览器访问 `http://127.0.0.1:8765/healthz`。
-7. iPhone Safari 和安卓浏览器分别访问 `http://192.168.1.20:8765/healthz`。
+7. iPhone Safari 和安卓浏览器分别访问 `http://192.168.1.8:8765/healthz`。
 
 成功时看到类似内容：
 
@@ -120,7 +120,7 @@ Chompass-main/tools/health-bridge/.local/keys.json
 
 | 项目 | 填什么 |
 |---|---|
-| 电脑服务地址 | `http://192.168.1.20:8765`，不加 `/api/health/import` |
+| 电脑服务地址 | `http://192.168.1.8:8765`，不加 `/api/health/import` |
 | 读取密钥（read） | `keys.json` 的 `read` 值 |
 | 允许可信局域网 HTTP | 阅读说明后勾选 |
 
@@ -216,7 +216,7 @@ Chompass-main/tools/health-bridge/.local/keys.json
 
 ### D. 发送给电脑
 
-20. 添加 **URL** 动作，填 `http://192.168.1.20:8765/api/health/import`。
+20. 添加 **URL** 动作，填 `http://192.168.1.8:8765/api/health/import`。
 21. 添加 **获取 URL 内容**，输入使用上述 URL，展开选项：
 
 | 项目 | 配置 |

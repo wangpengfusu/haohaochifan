@@ -84,7 +84,7 @@ export const AI_TOOLS = [
   },
   {
   "name": "propose_fitness_plan",
-  "description": "Submit a complete weekly fitness plan for review.",
+  "description": "Submit the complete diet and fitness plan, including numeric nutrition targets when agreed, for review and confirmation.",
   "inputSchema": {
     "type": "object",
     "required": [
@@ -94,6 +94,8 @@ export const AI_TOOLS = [
       "sessionMinutes"
     ],
     "properties": {
+      "paused": {"type":"boolean","description":"Pause or resume exercise while keeping nutrition and content."},
+      "nutrition": {"type": "object", "required": ["calories", "proteinG", "carbsG", "fatG", "guidance"], "properties": {"calories": {"type": "integer", "minimum": 1, "maximum": 10000}, "proteinG": {"type": "integer", "minimum": 0, "maximum": 1000}, "carbsG": {"type": "integer", "minimum": 0, "maximum": 2000}, "fatG": {"type": "integer", "minimum": 0, "maximum": 1000}, "guidance": {"type": "string", "maxLength": 5000, "description": "具体餐次、份量、替换选择和执行建议。"}}},
       "title": {
         "type": "string",
         "maxLength": 100

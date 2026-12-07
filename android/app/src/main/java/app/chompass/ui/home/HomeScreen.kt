@@ -159,7 +159,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PersonalInfoSummary(
+internal fun PersonalInfoSummary(
     basicFacts: String,
     profile: app.chompass.models.UserProfile?,
     heightMetric: Boolean,
@@ -221,6 +221,10 @@ private fun PersonalInfoSummary(
                     Text(stringResource(R.string.home_profile_age, profile.age), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.home_profile_height, height.orEmpty()), style = MaterialTheme.typography.bodyMedium)
                     Text(stringResource(R.string.home_profile_weight, weight.orEmpty()), style = MaterialTheme.typography.bodyMedium)
+                    profile.bodyFatPercentage?.let { value ->
+                        Text(stringResource(R.string.settings_body_fat) + " · " + UnitFormat.percent(value * 100),
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
                     Text(
                         stringResource(R.string.home_profile_activity, stringResource(profile.activityLevel.displayNameRes)),
                         style = MaterialTheme.typography.bodyMedium,
@@ -228,8 +232,8 @@ private fun PersonalInfoSummary(
                 }
                 TextButton(onClick = { onOpenProgress?.invoke() }) { Text(stringResource(R.string.nav_progress)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (profile != null || basicFacts.isBlank()) TextButton(onClick = { onOpenProfile?.invoke() }) {
-                        Text(stringResource(R.string.home_profile_manage))
+                    TextButton(onClick = { onOpenProfile?.invoke() }) {
+                        Text("和舟舟更新信息")
                     }
                     TextButton(onClick = { onOpenSettings?.invoke() }) {
                         Text(stringResource(R.string.home_profile_more_settings))
@@ -254,7 +258,6 @@ fun HomeScreen(
     onPlanWeek: (() -> Unit)? = null,
 ) {
     val vm: HomeViewModel = viewModel(factory = HomeViewModel.Factory(container))
-    val quickProfile by container.prefs.coachGuide.collectAsState(initial = app.chompass.models.CoachGuide())
     val ui by vm.ui.collectAsState()
     val ctx = LocalContext.current
     val textInputDraft by vm.textInputDraft.collectAsState()
@@ -734,17 +737,6 @@ fun HomeScreen(
                     )
                 }
             }
-            item {
-                PersonalInfoSummary(
-                    basicFacts = quickProfile.facts(),
-                    profile = ui.profile,
-                    heightMetric = heightUnit == "cm",
-                    weightMetric = ui.weightMetric,
-                    onOpenProfile = onOpenPersonalInfo,
-                    onOpenProgress = onOpenProgress,
-                    onOpenSettings = onOpenSettings,
-                )
-            }
             if (seedingSampleData) {
                 item {
                     Text(
@@ -892,10 +884,18 @@ fun HomeScreen(
                         Spacer(Modifier.width(2.dp))
                         DaySwipeChevron(backward = false, visible = canSwipeForward)
                     }
+                    ui.coachPlan?.nutrition?.takeIf { it.effectiveFrom != null && ui.date.toString() >= it.effectiveFrom }?.let { nutrition ->
+                        Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Column(Modifier.padding(16.dp)) {
+                                Text(ui.coachPlan?.title.orEmpty().ifBlank { "舟舟的饮食安排" }, style = MaterialTheme.typography.titleMedium)
+                                Text(nutrition.guidance)
+                            }
+                        }
+                    }
                     val baseGoal = ui.gaugeBaseCalorieGoal
                     val activeCalories = ui.displayActiveCalories
                     val calorieMode = ui.effectiveCalorieMode
-                    if (ui.profile == null) {
+                    if (ui.baseCalorieGoal <= 0) {
                         PlanSetupPrompt(onClick = { onOpenPlan?.invoke() }, enabled = onOpenPlan != null)
                     } else if (ui.homeDisplay.calorieHeroLayout != HomeCalorieHeroLayout.HIDDEN) {
                         CalorieHero(
@@ -975,7 +975,7 @@ fun HomeScreen(
                             Triple(logged, planned, goal)
                         }
                     }
-                    if (ui.profile != null) {
+                    if (ui.baseCalorieGoal > 0) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -1120,6 +1120,7 @@ fun HomeScreen(
                     item(key = "header-${group.id}") {
                         MealSectionHeader(
                             meal = group.meal,
+                            timeLabel = app.chompass.models.DiaryMealTiming.range(group.entries),
                             totalCalories = group.totalCalories,
                             totalProtein = group.totalProtein,
                             totalCarbs = group.totalCarbs,
@@ -2925,6 +2926,7 @@ internal fun HomeScreenPreviewContent(
                         item(key = "header-${group.id}") {
                             MealSectionHeader(
                                 meal = group.meal,
+                            timeLabel = app.chompass.models.DiaryMealTiming.range(group.entries),
                                 totalCalories = group.totalCalories,
                                 totalProtein = group.totalProtein,
                                 totalCarbs = group.totalCarbs,

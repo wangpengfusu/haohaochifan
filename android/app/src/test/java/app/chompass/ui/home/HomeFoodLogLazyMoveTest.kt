@@ -100,11 +100,11 @@ class HomeFoodLogLazyMoveTest {
     ) {
         val breakfastId = UUID.randomUUID()
         val movedId = UUID.randomUUID()
-        val base = Instant.parse("2026-08-25T15:30:00Z")
+        val base = java.time.LocalDateTime.parse("2026-08-25T08:30:00").atZone(java.time.ZoneId.systemDefault()).toInstant()
         var entries by mutableStateOf(
             listOf(
                 entry(breakfastId, "Milk chocolate", MealType.BREAKFAST, base),
-                entry(movedId, "Bread roll", MealType.LUNCH, base.plusSeconds(19)),
+                entry(movedId, "Bread roll", MealType.LUNCH, base.plusSeconds(4*3600)),
             )
         )
         val listState = androidx.compose.foundation.lazy.LazyListState()

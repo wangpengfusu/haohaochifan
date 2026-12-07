@@ -1654,7 +1654,7 @@ body:has(coach-view) .toast {
   align-items: center;
 }
 
-.coach-input input[type="text"] {
+.coach-input input[type="text"], .coach-input input[type="password"] {
   flex: 1;
   border: none;
   background: none;
@@ -1662,7 +1662,7 @@ body:has(coach-view) .toast {
   min-width: 0;
 }
 
-.coach-input input[type="text"]:focus-visible { outline: none; }
+.coach-input input[type="text"]:focus-visible, .coach-input input[type="password"]:focus-visible { outline: none; }
 
 .scanner-frame {
   position: relative;
@@ -5648,3 +5648,61 @@ fitness-plan-view { display: block; }
 
 .welcome-view__cta, .fitness-plan-view .btn--primary { background: #316b52; color: white; }
 .fitness-plan-view__days[hidden] { display: none; }
+
+
+/* Meal moments: a small clock, compact food rows, and gentle encouragement. */
+.meal-card { border-radius: 18px; margin-block: 10px; overflow: hidden; }
+.meal-card__header { padding: 12px 14px 8px; gap: 9px; }
+.meal-card__icon { width: 28px; height: 28px; flex: 0 0 28px; font-size: 16px; }
+.meal-card__title-line { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
+.meal-card__title { font-size: 15px; line-height: 1.35; margin: 0; }
+.meal-card__time { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.meal-card__summary { margin: 3px 0 0; font-size: 11px; }
+.food-item { padding: 8px 12px; }
+.food-item__name { font-size: 14px; line-height: 1.45; }
+.food-item__meta-time, .food-item__cals, .food-item__serving { font-size: 11px; }
+.food-item__encouragement { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.encouragement-tag { font-size: 10px; line-height: 1.5; color: #37755d; background: #edf5ef; padding: 2px 6px; border-radius: 5px; }
+.food-item__menu { min-width: 44px; min-height: 44px; font-size: 18px; }
+.fitness-plan-view { padding: 14px 16px calc(var(--bottom-nav-h, 76px) + 22px); gap: 12px; }
+.fitness-plan-view__header h1 { font-size: 24px; margin: 6px 0; }
+.fitness-plan-view__header p, .fitness-plan-view__week > p { font-size: 13px; line-height: 1.65; }
+.fitness-plan-view .card { padding: 16px; border-radius: 18px; }
+.fitness-plan-view__week-head { gap: 8px; margin-bottom: 12px; }
+.fitness-plan-view__week-head h2 { font-size: 16px; }
+.fitness-plan-view__days { gap: 6px; }
+.fitness-plan-view .home-profile-summary { margin: 0; }
+.fitness-plan-view .btn, .fitness-plan-view .chip { font-size: 12px; padding: 7px 12px; min-height: 44px; }
+[data-meal-preview] { color: #37755d; font-size: 12px; }
+
+.meal-timing-hint { font-size: 11px; color: var(--muted); margin: 10px 4px; }
+.meal-timing-hint summary { cursor: pointer; min-height: 32px; padding-block: 8px; }
+.meal-timing-hint p { line-height: 1.6; }
+
+/* Zhouzhou composer: bounded corners keep every control inside the card. */
+.coach-composer { display: block; border-radius: 20px; padding: 6px; background: var(--bg-elevated); box-shadow: 0 3px 18px #274a3910; }
+.coach-composer-row { display: flex; align-items: center; gap: 4px; min-height: 48px; }
+.coach-composer textarea { flex: 1; min-width: 0; width: 0; resize: none; border: 0; background: transparent; box-shadow: none; padding: 10px 4px; line-height: 1.5; min-height: 44px; max-height: 104px; font: inherit; font-size: 15px; color: var(--text); }
+.coach-composer textarea:focus { outline: none; }
+.coach-icon-button, .coach-send { flex: 0 0 44px; width: 44px; height: 44px; border: none; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; font-size: 24px; background: transparent; color: var(--accent-text); }
+.coach-icon-button svg { width: 20px; height: 20px; }
+.coach-send { background: var(--teal); color: white; font-size: 26px; }
+.coach-send:disabled { opacity: .45; cursor: default; }
+.coach-attachment { display: flex; align-items: center; gap: 10px; padding: 6px 4px 8px 8px; }
+.coach-attachment img, .coach-photo-loading { width: 52px; height: 52px; object-fit: cover; border-radius: 12px; background: var(--surface); }
+.coach-attachment > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.coach-attachment b { font-size: 13px; font-weight: 600; }
+.coach-attachment span { font-size: 12px; color: var(--muted); }
+.coach-photo-loading { display: grid; place-items: center; }
+.coach-composer #coach-status { margin: 0; padding: 0 10px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.coach-composer #coach-status:not(:empty) { padding-bottom: 6px; }
+.coach-attach-menu { position: relative; flex: 0 0 44px; }
+.coach-attach-menu summary { list-style: none; }
+.coach-attach-menu summary::-webkit-details-marker { display: none; }
+.coach-attach-menu > div { position: absolute; bottom: 52px; left: 0; width: 128px; background: var(--bg-elevated); border: 1px solid var(--line); box-shadow: 0 6px 22px #274a3920; border-radius: 14px; padding: 4px; }
+.coach-attach-menu button { display: block; min-height: 44px; width: 100%; border: 0; background: transparent; color: var(--text); border-radius: 10px; }
+.coach-sent-photo { display: block; max-width: 180px; max-height: 160px; object-fit: cover; border-radius: 12px; margin: 6px 0; }
+coach-view:has([data-attachment]) .coach-log { margin-bottom: 11rem; }
+.coach-spinner { width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: coach-spin 1s linear infinite; }
+@keyframes coach-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .coach-spinner { animation: none; } }

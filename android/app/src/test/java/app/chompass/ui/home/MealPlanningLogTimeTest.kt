@@ -64,14 +64,14 @@ class MealPlanningLogTimeTest {
     }
 
     @Test
-    fun confirm_futurePlanned_timesOff_keepsTemplateSlot() {
+    fun confirm_futurePlanned_timesOff_stillUsesActualClock() {
         val source = entry("Curry", tomorrow().atTime(12, 0).atZone(zone).toInstant(), MealType.LUNCH.id)
             .copy(planned = true)
         val confirmed = confirmPlannedEntry(
             source, today, now, zone,
             timesEnabled = false, catalog = catalog,
         )
-        assertEquals(MealType.LUNCH.id, confirmed.mealType)
+        assertEquals(MealType.DINNER.id, confirmed.mealType)
         assertFalse(confirmed.planned)
     }
 

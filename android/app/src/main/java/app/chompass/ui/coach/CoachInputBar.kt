@@ -6,6 +6,18 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.chompass.ui.components.pressScale
 import app.chompass.ui.components.PhotoRemoveBadgeScrimAlpha
@@ -23,6 +35,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -92,8 +110,7 @@ internal fun PromptChipRow(chips: List<CoachPromptChip>, enabled: Boolean, onTap
 @Composable
 private fun PromptChip(text: String, enabled: Boolean, onTap: (String) -> Unit) {
     val shape = CapsuleShape
-    val isDark = isDarkTheme()
-    val borderColor = MaterialTheme.colorScheme.outlineVariant
+        val borderColor = MaterialTheme.colorScheme.outlineVariant
     val chipInteraction = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -113,12 +130,7 @@ private fun PromptChip(text: String, enabled: Boolean, onTap: (String) -> Unit) 
     }
 }
 
-/**
- * Capsule input bar.
- *   capsule containing TextField + send button
- *   translucent fill + hairline stroke + soft shadow
- *   send: arrow-up icon, white-on-accent when canSend, gray otherwise
- */
+/** A compact composer. The attachment is a separate row, never a tall capsule. */
 @Composable
 internal fun InputBar(
     value: String,
@@ -127,113 +139,72 @@ internal fun InputBar(
     sending: Boolean,
     onPickImage: () -> Unit,
     onCaptureImage: () -> Unit,
-    voice: CoachVoiceController,
+    voice: CoachVoiceController? = null,
+    imageLoading: Boolean = false,
+    imageError: String? = null,
     onRemoveImage: () -> Unit,
     onSend: () -> Unit
 ) {
-    val canSend = !sending && (value.trim().isNotEmpty() || attachedImageBytes != null)
-    val capsule = CapsuleShape
-
+    val busy = sending || imageLoading
+    val busy = sending || imageLoading
+    val canSend = !busy && (value.isNotBlank() || attachedImageBytes != null)
+    val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            // 4.dp above matches the chip row's 8.dp bottom padding to a 12.dp
-            // gap. 20.dp below clears the 64.dp pill (which sits 8.dp higher
-            // than the 72.dp dock) by that same 12.dp. #149
-            .padding(top = 4.dp, bottom = 20.dp)
-            .fillMaxWidth()
-            .heightIn(min = FloatingPillHeight)
-            .clip(capsule)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(start = 4.dp, end = 5.dp),
-        verticalArrangement = Arrangement.Center,
+        Modifier.padding(horizontal = 12.dp).padding(top = 4.dp, bottom = 12.dp)
+            .fillMaxWidth().testTag("coach-composer")
+            .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape)
+            .padding(6.dp)
     ) {
-        attachedImageBytes?.let { bytes ->
-            val bitmap = rememberDecodedBitmap(bytes) { decodeSampledBitmap(bytes) }
-            if (bitmap != null) {
-                Box(
-                    modifier = Modifier
-                        .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 4.dp)
-                        .size(width = 88.dp, height = 70.dp)
-                        .clip(MaterialTheme.shapes.large)
-                ) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    IconButton(
-                        onClick = onRemoveImage,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(4.dp)
-                    ) {
-                        // Small visual scrim over the photo corner; the
-                        // IconButton keeps the 48dp touch target.
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = PhotoRemoveBadgeScrimAlpha)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_remove_image), tint = Color.White, modifier = Modifier.size(14.dp))
-                        }
+        if (attachedImageBytes != null || imageLoading) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                    if (imageLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else attachedImageBytes?.let { bytes ->
+                        val bitmap = rememberDecodedBitmap(bytes) { decodeSampledBitmap(bytes) }
+                        bitmap?.let { Image(it.asImageBitmap(), "已选择的图片", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                     }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(if (imageLoading) "正在读取图片…" else "已选 1 张图片", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(if (sending) "舟舟正在看图…" else "直接发送，或补充一句", fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = onRemoveImage, enabled = !busy, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Close, "移除图片", Modifier.size(18.dp))
                 }
             }
         }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (voice.phase != VoicePhase.Idle) {
-                // Recording: the media pill + text field are replaced by the live
-                // recording indicator (timer + slide-to-cancel hint / live text).
+        if (imageError != null) Text(imageError, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (voice != null && voice.phase != VoicePhase.Idle) {
                 CoachRecordingIndicator(voice, Modifier.weight(1f))
             } else {
-                CoachMediaActions(
-                    enabled = !sending,
-                    onPickImage = onPickImage,
-                    onCaptureImage = onCaptureImage
-                )
-
-                Box(Modifier.weight(1f).padding(horizontal = 2.dp, vertical = 8.dp)) {
-                    if (value.isEmpty()) {
-                        Text(
-                            stringResource(R.string.coach_input_placeholder),
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                    BasicTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        textStyle = LocalTextStyle.current.copy(
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Normal
-                        ),
+                CoachMediaActions(!busy, onPickImage, onCaptureImage)
+                Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
+                    if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟舟舟说说话…",
+                        fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BasicTextField(value, onValueChange, enabled = !busy,
+                        textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                        keyboardActions = KeyboardActions(onSend = { onSend() }),
-                        maxLines = 5,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
+                        maxLines = 4, modifier = Modifier.fillMaxWidth().testTag("coach-text"))
                 }
             }
-
-            // Trailing control. Keep the mic at a stable call site (the else branch)
-            // so a held press survives the left region swapping to the indicator.
             when {
-                voice.phase == VoicePhase.Locked -> {
-                    CoachVoiceCancelButton { voice.cancel() }
-                    SendButton(canSend = true) { voice.stopAndSend() }
+                busy -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
-                voice.phase == VoicePhase.Transcribing -> Unit
-                canSend -> SendButton(canSend = canSend, onClick = onSend)
+                voice?.phase == VoicePhase.Locked -> {
+                    CoachVoiceCancelButton { voice.cancel() }
+                    SendButton(true) { voice.stopAndSend() }
+                }
+                voice?.phase == VoicePhase.Transcribing -> Unit
+                canSend || voice == null -> SendButton(canSend, onSend)
                 else -> CoachMicButton(voice)
             }
         }
@@ -241,70 +212,17 @@ internal fun InputBar(
 }
 
 @Composable
-internal fun CoachMediaActions(
-    enabled: Boolean,
-    onPickImage: () -> Unit,
-    onCaptureImage: () -> Unit
-) {
-    val shape = CapsuleShape
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.075f))
-            .border(
-                0.6.dp,
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                shape
-            )
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CoachMediaActionButton(
-            icon = Icons.Filled.PhotoLibrary,
-            contentDescription = stringResource(R.string.cd_add_image),
-            enabled = enabled,
-            onClick = onPickImage
-        )
-        CoachMediaActionButton(
-            icon = Icons.Filled.CameraAlt,
-            contentDescription = stringResource(R.string.cd_open_camera),
-            enabled = enabled,
-            onClick = onCaptureImage
-        )
-    }
-}
-
-@Composable
-private fun CoachMediaActionButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    enabled: Boolean,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        // 30dp visual circle inside the 48dp touch target.
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(
-                    if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
-                modifier = Modifier.size(17.dp)
-            )
+internal fun CoachMediaActions(enabled: Boolean, onPickImage: () -> Unit, onCaptureImage: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Filled.Add, "添加图片或拍照", Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("相册选图") }, leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null) },
+                onClick = { expanded = false; onPickImage() })
+            DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) },
+                onClick = { expanded = false; onCaptureImage() })
         }
     }
 }
@@ -316,7 +234,7 @@ private fun SendButton(canSend: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         enabled = canSend,
         modifier = Modifier
-            .size(40.dp)
+            .size(48.dp).testTag("coach-send")
             .pressScale(sendInteraction, enabled = canSend),
         interactionSource = sendInteraction,
         colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
@@ -336,33 +254,7 @@ private fun SendButton(canSend: Boolean, onClick: () -> Unit) {
 
 @Composable
 internal fun CoachInputBarPreviewStub(value: String, sending: Boolean) {
-    val capsule = CapsuleShape
-    Row(
-        modifier = Modifier
-            .padding(horizontal = 12.dp)
-            .padding(top = 4.dp, bottom = 20.dp)
-            .fillMaxWidth()
-            .heightIn(min = FloatingPillHeight)
-            .clip(capsule)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = value.ifEmpty { stringResource(R.string.coach_input_placeholder) },
-            modifier = Modifier.weight(1f),
-            fontSize = 16.sp,
-            color = if (value.isEmpty()) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-        )
-        // Same production send button (audit 2.8: the stub used to re-paint a
-        // gradient capsule that drifted from the real M3 FilledIconButton).
-        SendButton(canSend = value.isNotBlank() && !sending, onClick = {})
-    }
+    InputBar(value, {}, null, sending, {}, {}, onRemoveImage = {}, onSend = {})
 }
 
 /** Static coach layout for release screenshot previews (no microphone / camera). */

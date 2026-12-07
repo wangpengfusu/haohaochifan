@@ -1,6 +1,6 @@
 # 好好吃饭 project memory
 
-Last reviewed: 2026-12-06. This is the durable orientation note for future work in this repository. It records architecture and major user-facing flows, not a claim that every listed feature is currently shipped. Product direction and priority are captured in `PRODUCT_PLAN.md`; for delivery status, check `CHANGELOG.md`, `PARITY.md`, and the referenced implementation.
+Last reviewed: 2026-12-07. This is the durable orientation note for future work in this repository. It records architecture and major user-facing flows, not a claim that every listed feature is currently shipped. Product direction and priority are captured in `PRODUCT_PLAN.md`; for delivery status, check `CHANGELOG.md`, `PARITY.md`, and the referenced implementation.
 
 ## Product and system shape
 
@@ -35,6 +35,8 @@ Key Android references: `ui/home/`, `ui/home/HomeViewModel.kt`, `services/ai/Foo
 The 2026-12-05 option to choose between **Explore first** and **Get started** was superseded by the 2026-12-06 user direction below. Its profile/goal safety rules still apply to the separate optional plan setup flow. The earlier technical review remains historical context in `docs/NEW_USER_FLOW_TECH_REVIEW.md`.
 
 ## First-session and primary-navigation redesign (local debug build, 2026-12-06)
+
+Historical implementation: the personal-information placement and separate plan editor described in this section were superseded by the 2026-12-07 flow below.
 
 The welcome screen progressively presents the three lines “舟舟只希望你 / 好好吃饭 / 好好睡觉”, the existing waving pear markup in `../chompass-local/tuantuan-redesign-v1.html`, and the “打个招呼” action. A progressive reveal brings in the title, character, and action. No generated mascot asset is requested. The action opens 舟舟 conversation as the first primary tab. The three primary tabs are 舟舟, 今日摄入, and 我的健身计划. 舟舟 is the conversation-centered replacement for the old Coach tab. 今日摄入 keeps existing diary content and adds a collapsed personal-information section. Settings are secondary and reachable from the expanded personal section. The fitness plan is optional. New users can browse without adding a meal, taking a photo, filling in a profile, or creating a fitness plan.
 
@@ -80,3 +82,29 @@ The integrated Android debug build includes the three-tab flow, manual Coach mem
 ## 舟舟对话引导与冷启动修复（2026-12-06）
 
 打招呼完成后，下次冷启动直接进入舟舟，启动状态只依赖欢迎进度。Android 启动图使用绿色梨子舟舟。未连接时，用户在对话输入框发送自己的北京百炼 Key。客户端向固定百炼端点验证并加密保存，凭据不会加入消息历史。连接后，舟舟展示可跳过的身体资料卡，支持独立填写体重、身高和体脂率。已填值作为本人提供的参考资料，在没有完整档案时供对话和今日摄入展示。随后可进入健身计划或直接聊天。跳过和完成状态保存在设备上。
+
+
+## 对话确认资料与健身计划（2026-12-06）
+
+舟舟聊天页移除「资料与记忆」及记忆引用入口。模型根据已知对话自然总结，提示词包含用户要求「最后给用户出的计划要尽可能完整和有人味」。个人信息通过 propose_profile_details 形成确认卡，确认后合并已有参考资料和完整档案，今日摄入直接展示。已确认的参考资料无需重复填写，缺少完整档案时继续保持可选。
+健身计划通过 propose_fitness_plan 返回名称、完整内容、训练日和时长。草案在本地持久化，支持修改与确认。确认时原子写入正式计划并清除草案，重复确认或过期草案不会覆盖新计划。我的健身计划显示完整内容，编辑日程或暂停恢复时保留内容。可用器械、目标或时间未知时由舟舟询问或标明假设。
+验证包括 Android 模拟工具调用与事务测试、PWA 浏览器全链路。自动提取跨会话长期偏好的专门存储仍需后续实现，当前自动总结基于可见聊天上下文和已确认资料。
+
+
+## 舟舟确认计划同步两页（2026-12-07）
+
+确认方案以结构化 `propose_fitness_plan` 草案为准，新增可选 `nutrition`：每日热量、蛋白质/碳水/脂肪克数、饮食安排。确认卡可同时编辑饮食和训练；明确发送“确认计划”等短句且存在待确认草案时，客户端直接执行确认事务，不让模型口头承诺代替保存。普通方案讨论仍生成待确认草案。
+
+Android DataStore / Web IndexedDB 在一次事务内写正式计划、更新已存在档案的营养目标、清除草案并完成引导。已确认的每日目标使用明确克数，停用会覆盖它的旧日型计划和蛋白质按体重模式。无完整档案时不伪造年龄、性别，今日摄入从正式计划读取营养目标。Android HomeUiState 必须在 equals/hashCode 中包含 coachPlan，并订阅其 Flow，避免 StateFlow 丢掉计划刷新。Web 仪表盘以是否有目标为展示条件，不能再以有无完整档案判断。
+
+只修改训练且省略 nutrition 时保留已有饮食计划；有 nutrition 的重新确认替换目标。成功回执明确两页已更新，训练专用草案则明确饮食目标沿用原值。营养数字校验整数、范围及热量与宏量能量的一致性，失败与过期草案不写入。营养计划记录本地生效日期，缺少档案的旧日期不回填新目标；此本地偏好扩展尚无跨设备同步契约。实现见 `models/FitnessPlan.kt`、`data/PreferencesStoreProfile.kt`、`ui/home/HomeViewModel.kt`、`web/app/src/lib/coach-plan.js`。此功能已做模拟模型调用和浏览器回归，未做 Android 真机验证。
+
+## 个人资料归位、按时间分餐与对话制定计划（2026-12-07）
+
+来源：用户本次明确要求迁移个人信息、按每餐具体时间归类，并澄清鼓励标签的位置是「今日摄入的餐食卡片」。Android 与 PWA 的个人信息汇总现统一放在「我的健身计划」，读取舟舟已确认的同一份资料，无需重复填写；设置仍收在展开的资料区。今日摄入只呈现饮食记录与目标。
+
+餐食显示本地 `HH:mm`，默认时间段为早餐 05:00–10:59、午餐 11:00–13:59、晚餐 17:00–20:59、夜宵 21:00–04:59，其余为零食；用户可明确选「这次是零食」覆盖自动归类。默认时间段是本次实现约定，未声称是用户指定的健康标准。编辑具体时间会重算自动餐次，手动零食不随时间变化。存储沿用可扩展的 mealType 字符串：显式零食为 `snack`，时间自动得到的零食为 `other`，夜宵为 `late_snack`。展示和模型读取都按时间与显式零食标记推导，避免把自动零食误当永久覆盖。跨较远时间的同类记录显示离散时刻，不拼成连续一餐。核心见 [DiaryMealTiming.kt](../android/app/src/main/java/app/chompass/models/DiaryMealTiming.kt) 和 [diary-meal.js](../web/app/src/lib/diary-meal.js)。
+
+餐食卡片使用更紧凑的缩略图、时间与热量排版，原宏量数字标签替换为最多两个轻量鼓励标签。优质碳水、补充蛋白质、吃到蔬菜啦等依据食品名称及营养值生成，不能从名称可靠判断时使用「认真吃饭了」。详情中的营养数据保持可查。
+
+所有制定、修改、暂停和恢复训练计划的入口统一携带意图转入舟舟，移除独立计划编辑器；未连接百炼时先保留意图，连接后继续。舟舟生成包含完整计划的确认草案，用户确认后原子更新正式计划，今日摄入和我的健身计划订阅同一份正式数据。暂停只暂停训练并保留饮食目标；`paused` 仅接受布尔值。Android 使用进程内 CoachRequests，Web 使用会话内待处理请求，不新增云同步或自动应用未确认草案。实现见 [CoachRequests.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachRequests.kt)、[FitnessPlanScreen.kt](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。验证与回滚见 [本次审查](MEAL_CHAT_REVIEW_2026-12-07.md)。

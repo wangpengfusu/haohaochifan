@@ -183,7 +183,8 @@ class CoachTools(
                 put("protein_g", f.protein)
                 put("carbs_g", f.carbs)
                 put("fat_g", f.fat)
-                put("meal_type", mealTypeName(f.mealType))
+                put("meal_type", app.chompass.models.DiaryMealTiming.meal(f))
+                put("time", f.timestamp.atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString())
                 put("source", sourceName(f.source))
                 putDoubleIfPresent("serving_size_g", f.servingSizeGrams)
                 putDoubleIfPresent("sugar_g", f.sugar)
@@ -343,7 +344,7 @@ class CoachTools(
 
         val TOOL_DESCRIPTIONS: Map<String, String> = mapOf(
             "propose_profile_details" to "Extract only the personal measurements explicitly provided by the user for confirmation; omit unknowns.",
-            "propose_fitness_plan" to "Submit a complete weekly fitness plan for the user to edit or confirm.",
+            "propose_fitness_plan" to "Submit the complete diet and fitness plan, including numeric nutrition targets when agreed, for review and confirmation.",
             "get_data_summary" to "Get a quick summary of the user's available data: total counts and earliest/latest dates for weights, body-fat readings, and food entries. Call this first when the user asks anything about their history range or data spanning more than 14 days.",
             "get_weight_history" to "Fetch weight entries between two dates (inclusive). Returns date + weight (kg + lbs). Use this when the user asks about specific past dates or weight trends older than the last 10 entries.",
             "get_body_fat_history" to "Fetch body-fat readings between two dates (inclusive). Returns date + percent. Use when the user asks about body composition trends older than the last 10 readings.",

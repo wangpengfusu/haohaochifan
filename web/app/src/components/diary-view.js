@@ -1,5 +1,6 @@
 // @ts-check
 import { bodyFacts } from "../lib/coach-guide.js";
+import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, encouragement, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
 import { dailyTargets, estimatedDailyActiveCalories } from "../lib/chompass-core/formulas.js";
 import { CAFFEINE_KIND_MG, CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, dailyNoteIdFor } from "../lib/chompass-core/models.js";
@@ -90,7 +91,7 @@ const SEGMENT_LABELS = { RECENTS: "add_food.hero_recents", FREQUENT: "add_food.f
 
 /** @param {Array<{mealType?: string}>} entries */
 function mealOrderFor(entries) {
-  const present = [...new Set(entries.map((e) => e.mealType).filter(Boolean))];
+  const present = /** @type {string[]} */ ([...new Set(entries.map(entryMeal))]);
   const known = MEAL_ORDER.filter((m) => present.includes(m));
   const extra = present.filter((m) => !MEAL_ORDER.includes(m)).sort();
   return known.concat(extra);
@@ -489,14 +490,14 @@ function mealCard(mealType, mealEntries, chipKeys, unit = "kcal") {
   const totals = sumMealChipValues(mealEntries, chipKeys);
   const icon = ICONS[mealType] || ICONS.snack;
   return `
-    <section class="meal-card card card--glass">
+    <section class="meal-card card card--glass" data-meal-card="${escapeAttr(mealType)}">
       <button type="button" class="meal-card__header" data-meal-nutrition="${escapeAttr(mealType)}" aria-label="${escapeAttr(`${mealLabel(mealType)} · ${t("diary.nutrition_detail")}`)}">
         <span class="meal-card__icon meal-card__icon--${escapeAttr(mealType)}">${icon}</span>
         <div class="meal-card__titles">
-          <h2 class="meal-card__title">${mealLabel(mealType)}</h2>
+          <div class="meal-card__title-line"><h2 class="meal-card__title">${mealLabel(mealType)}</h2><time class="meal-card__time">${escapeHtml(mealTimeRange(mealEntries))}</time></div>
           <p class="meal-card__summary">
             <span class="meal-card__kcal">${formatEnergy(Math.round(totals.calories), unit)}</span>
-            <span class="meal-card__summary-sep"> · </span>${formatMacroChipLine(totals, chipKeys)}
+
           </p>
         </div>
       </button>
@@ -514,13 +515,13 @@ function mealCard(mealType, mealEntries, chipKeys, unit = "kcal") {
                 <span class="food-item__text">
                   <span class="food-item__top">
                     <span class="food-item__name">${escapeHtml(e.name)}</span>
-                    ${e.time ? `<span class="food-item__meta-time">${formatEntryTime(e.time)}</span>` : ""}
+                    ${e.time ? `<span class="food-item__meta-time">${escapeHtml(e.time)}</span>` : `<span class="food-item__meta-time">时间待补</span>`}
                   </span>
                   <span class="food-item__kcalrow">
                     <span class="food-item__cals">${formatEnergy(Math.round(e.calories), unit)}</span>
                     ${serving != null ? `<span class="food-item__meta-sep"> · </span><span class="food-item__serving">${serving}</span>` : ""}
                   </span>
-                  <span class="food-item__pills">${formatFoodPills(e, chipKeys)}</span>
+                  <span class="food-item__encouragement">${encouragement(e.name, e.proteinG).map(label=>`<span class="encouragement-tag">${escapeHtml(label)}</span>`).join("")}</span>
                 </span>
               </button>
               <button type="button" class="food-item__menu" data-menu aria-label="${escapeAttr(t("diary.more_actions", { name: e.name }))}">⋮</button>
@@ -619,7 +620,9 @@ export class DiaryView extends HTMLElement {
 
     // Macro day types (#60): today's (or the viewed past day's) targets resolve
     // journal-first (frozen actuals) with live plan resolution as fallback.
-    const baseTargets = prof ? dailyTargets(prof) : null;
+    const nutrition = appPrefs.fitnessPlan?.nutrition;
+    const approvedNutrition = nutrition?.effectiveFrom && this.date >= nutrition.effectiveFrom ? nutrition : null;
+    const baseTargets = prof ? dailyTargets(prof) : approvedNutrition;
     const dayResolved = baseTargets
       ? resolveDayJournaled(journal, prof?.macroPlan ?? null, baseTargets, this.date, todayIso())
       : null;
@@ -758,28 +761,6 @@ export class DiaryView extends HTMLElement {
       : `<p class="empty-state">${t("diary.empty_no_profile")}</p>`;
 
     const progressiveCount = progressiveMealItemCount();
-    const profileHeight = prof?.heightCm
-      ? appPrefs.heightUnit === "in"
-        ? `${Math.round(prof.heightCm / 2.54)} in`
-        : `${Math.round(prof.heightCm)} cm`
-      : "";
-    const profileWeight = prof?.weightKg
-      ? appPrefs.weightUnit === "lb"
-        ? `${(prof.weightKg * 2.20462).toFixed(1)} lb`
-        : `${Number(prof.weightKg).toFixed(1)} kg`
-      : "";
-    const basicFacts = bodyFacts(appPrefs.coachGuide);
-    const profileFacts = prof
-      ? [
-          prof.age ? `<span>${t("settings.personal.age")}: ${escapeHtml(String(prof.age))}</span>` : "",
-          profileHeight ? `<span>${t(appPrefs.heightUnit === "in" ? "settings.personal.height_in" : "settings.personal.height_cm")}: ${escapeHtml(profileHeight)}</span>` : "",
-          profileWeight ? `<span>${t(appPrefs.weightUnit === "lb" ? "settings.personal.weight_lb" : "settings.personal.weight_kg")}: ${escapeHtml(profileWeight)}</span>` : "",
-        ].filter(Boolean).join("")
-      : "";
-    const zhLocale = getActiveLocale().startsWith("zh");
-    const profileCopy = zhLocale
-      ? { title: "个人信息", ready: "已填写", empty: "选填", hint: "想查看个性化目标时，再补充个人信息即可。", manage: "编辑个人信息", more: "更多设置" }
-      : { title: "Personal details", ready: "Saved", empty: "Optional", hint: "Add personal details whenever you want personalized targets.", manage: "Edit personal details", more: "More settings" };
     const progressiveChip =
       progressiveCount > 0
         ? `<button type="button" class="chip progressive-meal-chip" data-progressive-meal>
@@ -818,22 +799,14 @@ export class DiaryView extends HTMLElement {
         <button type="button" class="day-nav-btn day-nav-btn--week" data-day-delta="1" aria-label="${t("diary.next_day")}" ${nextDisabled}>${chevronRight}</button>
       </div>
 
-      <details class="home-profile-summary">
-        <summary><span>${profileCopy.title}</span><span>${prof || basicFacts ? profileCopy.ready : profileCopy.empty}</span></summary>
-        <div class="home-profile-summary__body">
-          ${prof ? `<div class="home-profile-summary__values">${profileFacts}</div>` : `<p>${escapeHtml(basicFacts || profileCopy.hint)}</p>`}
-          ${prof || !basicFacts ? `<a href="#/settings?section=personal">${profileCopy.manage}</a>` : ""}
-          <a href="#/progress">${t("nav.progress")}</a>
-          <a href="#/settings">${profileCopy.more}</a>
-        </div>
-      </details>
+      ${approvedNutrition ? `<article class="card" data-coach-nutrition><h2>${escapeHtml(appPrefs.fitnessPlan?.title || "舟舟的饮食安排")}</h2><p style="white-space:pre-wrap">${escapeHtml(approvedNutrition.guidance)}</p></article>` : ""}
 
-      ${!prof ? `<section class="home-plan-prompt card card--glass">
+      ${!targets ? `<section class="home-plan-prompt card card--glass">
         <div>
           <strong>${escapeHtml(t("diary.no_plan_title"))}</strong>
           <p>${escapeHtml(t("diary.no_plan_body"))}</p>
         </div>
-        <a class="home-plan-prompt__action" href="#/plan">${escapeHtml(t("diary.no_plan_action"))}</a>
+        <a class="home-plan-prompt__action" href="#/coach?request=plan">${escapeHtml(t("diary.no_plan_action"))}</a>
       </section>` : `<div class="home-hero" data-day-swipe>
         <div class="home-hero--mobile">
           <div class="home-hero__day-nav">
@@ -937,6 +910,7 @@ export class DiaryView extends HTMLElement {
 
       ${showFasting ? fastingCard(appPrefs) : ""}
 
+      <details class="meal-timing-hint"><summary>餐次按用餐时间归类</summary><p>${MEAL_TIMING_HINT}</p></details>
       ${progressiveChip ? `<div class="progressive-meal-bar">${progressiveChip}</div>` : ""}
 
       ${
@@ -960,7 +934,7 @@ export class DiaryView extends HTMLElement {
         entries.length === 0
           ? `<p class="empty-state">${t("diary.empty")}</p>`
           : mealOrderFor(entries)
-              .map((mealType) => mealCard(mealType, entries.filter((e) => e.mealType === mealType), chipKeys, energyUnit))
+              .map((mealType) => mealCard(mealType, entries.filter((e) => entryMeal(e) === mealType), chipKeys, energyUnit))
               .join("")
       }
 
@@ -1051,7 +1025,7 @@ export class DiaryView extends HTMLElement {
     this.querySelectorAll("[data-meal-nutrition]").forEach((el) => {
       el.addEventListener("click", () => {
         const mealType = el.getAttribute("data-meal-nutrition") || "";
-        const mealEntries = entries.filter((e) => e.mealType === mealType);
+        const mealEntries = entries.filter((e) => entryMeal(e) === mealType);
         this.openNutritionDetail(mealEntries, targets, optionalGoals, mealLabel(mealType), 0);
       });
     });
@@ -1443,7 +1417,7 @@ export class DiaryView extends HTMLElement {
       title: t("diary.menu_change_meal"),
       body: `
         <div class="sheet-actions" role="group" aria-label="${t("diary.meal_type")}">
-          ${MEAL_ORDER.map(
+          ${["auto", "snack"].map(
             (m) =>
               `<button type="button" data-meal="${m}" aria-pressed="${entry.mealType === m}">
                 ${mealLabel(m)}${entry.mealType === m ? ` · ${t("diary.current")}` : ""}
@@ -1453,10 +1427,10 @@ export class DiaryView extends HTMLElement {
     });
     sheet.body.querySelectorAll("[data-meal]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const meal = /** @type {"breakfast"|"lunch"|"dinner"|"snack"} */ (btn.getAttribute("data-meal"));
+        const meal = btn.getAttribute("data-meal");
         sheet.close();
         if (!meal || meal === entry.mealType) return;
-        await foodEntries.put({ ...entry, mealType: meal });
+        await foodEntries.put({ ...entry, mealType: mealForStorage(entry.time, meal === "snack") });
         this.render();
       });
     });

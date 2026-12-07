@@ -1,7 +1,7 @@
 // @ts-check
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
-import { confirmDetails, validateDetails, validatePlan, savePlanDraft, confirmPlan } from "../lib/coach-plan.js";
+import { confirmDetails, validateDetails, validatePlan, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt } from "../lib/coach-plan.js";
 import { loadMemory } from "../lib/memory/store.js";
 import { activeMemories, contextKey, memoryPrompt } from "../lib/memory/core.js";
 import { captureRerender } from "../lib/ui/rerender.js";
@@ -16,12 +16,24 @@ import { escapeHtml } from "../lib/ui/html.js";
 import { t, formatNumber, getActiveLocale } from "../lib/i18n/index.js";
 import { energyQuantity, energyUnitFromPrefs, energyUnitLabel } from "../lib/energy-format.js";
 
+const CONVERSATION_REQUESTS = {
+  plan: "请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。",
+  "edit-plan": "我想调整当前饮食与训练计划，先问问我想改哪里，最后给我一份完整草案确认。",
+  profile: "我想补充或更新个人信息，请用资料卡引导我。",
+  "pause-plan": "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。",
+  "resume-plan": "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。",
+};
 const CAMERA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM4 5h3.2l1.4-1.8c.2-.3.5-.4.8-.4h5.2c.3 0 .6.1.8.4L16.8 5H20c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2zm8 13c2.8 0 5-2.2 5-5s-2.2-5-5-5-5 2.2-5 5 2.2 5 5 5z"/></svg>`;
 const MIC_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>`;
 
 export class CoachView extends HTMLElement {
   async connectedCallback() {
     this.history = await chat.load();
+    this.draftText = "";
+    this.photo = null;
+    this.photoLoading = false;
+    this.photoRevision = 0;
+    this.composerError = "";
     this.sending = false;
     this.pendingProposals = [];
     this.providers = await listConfiguredProviders();
@@ -42,9 +54,26 @@ export class CoachView extends HTMLElement {
     this._memoryChanged = () => { this.memorySources = []; this.pendingProposals = []; if (!this.sending) this.render(); };
     window.addEventListener("coach-memory-changed", this._memoryChanged);
     this.render();
+    const request = new URLSearchParams(location.hash.split("?")[1] || "").get("request");
+    if (request && CONVERSATION_REQUESTS[request]) {
+      sessionStorage.setItem("zhouzhou-conversation-request", request);
+      history.replaceState(null, "", "#/coach");
+    }
+    this.processConversationRequest();
   }
 
-  disconnectedCallback() { this.connection?.abort(); window.removeEventListener("coach-memory-changed", this._memoryChanged); }
+  processConversationRequest() {
+    if (!this.activeProvider || this.sending || this.advancing) return;
+    const request = sessionStorage.getItem("zhouzhou-conversation-request");
+    const text = CONVERSATION_REQUESTS[request];
+    if (!text) return;
+    sessionStorage.removeItem("zhouzhou-conversation-request");
+    const input = /** @type {HTMLInputElement} */ (this.querySelector("#coach-text"));
+    input.value = text;
+    this.onSend(new Event("submit"));
+  }
+
+  disconnectedCallback() { this.photoRevision++; this.connection?.abort(); window.removeEventListener("coach-memory-changed", this._memoryChanged); }
 
   async persist() {
     const slim = this.history
@@ -96,20 +125,54 @@ export class CoachView extends HTMLElement {
         ${this.planDraft ? renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
         ${this.pendingProposals.map((p, i) => renderProposalCard(p, i, this._energyUnit)).join("")}
       </div>
-      <form class="coach-input" id="coach-form">
-        <label class="btn btn--ghost coach-photo-btn" title="${t("coach.attach_photo")}" aria-label="${t("coach.attach_photo")}">
-          ${CAMERA_ICON}<input type="file" accept="image/*" id="coach-photo" style="display:none;" />
-        </label>
-        ${
-          createSpeechCapture().supported
-            ? `<button type="button" class="btn btn--ghost coach-photo-btn" data-voice title="${t("coach.voice")}" aria-label="${t("coach.voice_input")}">${MIC_ICON}</button>`
-            : ""
-        }
-        <input type="text" id="coach-text" placeholder="${t("coach.ask_placeholder")}" autocomplete="off" />
-        <button type="submit" class="btn btn--primary" ${this.sending?"disabled":""}>${this.sending?t("coach.thinking"):t("coach.send")}</button>
+      <form class="coach-input coach-composer" id="coach-form">
+        ${this.photo || this.photoLoading ? `<div class="coach-attachment" data-attachment>
+          ${this.photoLoading ? `<span class="coach-photo-loading" role="status">读取中</span>` : `<img src="data:image/jpeg;base64,${this.photo.base64}" alt="已选择的图片">`}
+          <div><b>${this.photoLoading ? "正在读取图片…" : "已选 1 张图片"}</b><span>${this.sending ? "舟舟正在看图…" : "直接发送，或补充一句"}</span></div>
+          <button type="button" class="coach-icon-button" data-remove-photo aria-label="移除图片" ${this.sending || this.photoLoading ? "disabled" : ""}>×</button>
+        </div>` : ""}
+        <div class="coach-composer-row">
+          <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="添加图片或拍照">＋</summary><div>
+            <button type="button" data-pick-photo ${this.sending || this.photoLoading ? "disabled" : ""}>相册选图</button>
+            <button type="button" data-take-photo ${this.sending || this.photoLoading ? "disabled" : ""}>拍照</button>
+          </div></details>
+          <input type="file" accept="image/*" id="coach-photo" hidden>
+          <input type="file" accept="image/*" capture="environment" id="coach-camera" hidden>
+          <textarea id="coach-text" rows="1" aria-label="跟舟舟说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "跟舟舟说说话…"}" ${this.sending || this.photoLoading ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
+          ${createSpeechCapture().supported && !this.photo && !this.draftText ? `<button type="button" class="coach-icon-button" data-voice aria-label="语音输入" ${this.sending ? "disabled" : ""}>${MIC_ICON}</button>` : ""}
+          <button type="submit" class="coach-send" aria-label="发送" ${this.sending || this.photoLoading || (!this.photo && !this.draftText.trim()) ? "disabled" : ""}>${this.sending || this.photoLoading ? `<span class="coach-spinner"></span>` : "↑"}</button>
+        </div>
+        <p id="coach-status" role="status" aria-live="polite">${escapeHtml(this.composerError || (this.sending ? "舟舟正在想…" : ""))}</p>
       </form>
-      <p id="coach-status" role="status" aria-live="polite" style="color:var(--muted);font-size:0.8rem;margin-top:0.4rem;"></p>
     `;
+
+    const editor = /** @type {HTMLTextAreaElement} */ (this.querySelector("#coach-text"));
+    const updateSend = () => {
+      this.draftText = editor.value;
+      editor.style.height = "auto";
+      editor.style.height = Math.min(editor.scrollHeight, 104) + "px";
+      const button = /** @type {HTMLButtonElement} */ (this.querySelector(".coach-send"));
+      button.disabled = this.sending || this.photoLoading || (!this.photo && !editor.value.trim());
+    };
+    editor.addEventListener("input", updateSend);
+    editor.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); this.onSend(ev); }
+    });
+    for (const [trigger, input] of [["[data-pick-photo]", "#coach-photo"], ["[data-take-photo]", "#coach-camera"]]) {
+      this.querySelector(trigger)?.addEventListener("click", () => {
+        this.querySelector("details").removeAttribute("open");
+        /** @type {HTMLInputElement} */ (this.querySelector(input)).click();
+      });
+      this.querySelector(input)?.addEventListener("change", ev => {
+        const picker = /** @type {HTMLInputElement} */ (ev.target);
+        const file = picker.files?.[0];
+        picker.value = "";
+        if (file) this.selectPhoto(file);
+      });
+    }
+    this.querySelector("[data-remove-photo]")?.addEventListener("click", () => {
+      this.photo = null; this.composerError = ""; this.render();
+    });
 
     this.querySelector("[data-body]")?.addEventListener("submit", ev => {
       ev.preventDefault();
@@ -129,6 +192,7 @@ export class CoachView extends HTMLElement {
       createSpeechCapture().start(
         (text) => {
           textInput.value = textInput.value ? `${textInput.value} ${text}` : text;
+          updateSend();
           if (status) status.textContent = "";
         },
         (err) => {
@@ -147,6 +211,7 @@ export class CoachView extends HTMLElement {
       this.saveDetails(values,index);
     }));
     this.querySelector("[data-clear-chat]")?.addEventListener("click", async () => {
+      if (this.sending || this.advancing) return;
       const ok = await openConfirm({
         title: t("coach.clear_chat"),
         message: t("coach.clear_confirm"),
@@ -189,12 +254,12 @@ export class CoachView extends HTMLElement {
       this.fullProfile = await profile.load();
       if (index != null) this.pendingProposals = this.pendingProposals.filter((_,i) => i !== index);
       this.render();
-      this.querySelector("#coach-status").textContent = "已确认，今日摄入里的个人信息已更新。";
+      this.querySelector("#coach-status").textContent = "已确认，我的健身计划里的个人信息已更新。";
     } catch (error) { this.querySelector("#coach-status").textContent = error.message; }
     finally { this.advancing = false; }
   }
 
-  async acceptPlan() {
+  async acceptPlan(userText = "") {
     if (this.advancing || this.sending) return;
     this.advancing = true;
     try {
@@ -205,13 +270,28 @@ export class CoachView extends HTMLElement {
         edited = {...edited,title:String(fields.get("title")),instructions:String(fields.get("instructions")),
           trainingDays:fields.getAll("day").map(Number),sessionMinutes:Number(fields.get("minutes"))};
       }
+      const nutritionFields = ["calories","proteinG","carbsG","fatG"];
+      if (form) {
+        const fields = new FormData(/** @type {HTMLFormElement} */(form));
+        const values = nutritionFields.map(k => String(fields.get(k) ?? "").trim());
+        const guidance = String(fields.get("guidance") ?? "").trim();
+        edited = {...edited,nutrition:values.some(Boolean) || guidance ? {
+          calories:values[0] === "" ? -1 : Number(values[0]),proteinG:values[1] === "" ? -1 : Number(values[1]),
+          carbsG:values[2] === "" ? -1 : Number(values[2]),fatG:values[3] === "" ? -1 : Number(values[3]),guidance} : null};
+      }
+      const receipt = planConfirmationReceipt(edited);
       const state = await confirmPlan(this.planDraft, edited);
       this.guide = state.coachGuide;
       this.planDraft = null;
       this.hasPlan = true;
       this.editingPlan = false;
+      const memory = await loadMemory().catch(() => null);
+      const memoryContextKey = memory ? contextKey(memory, Date.now()) : "";
+      if (userText) this.history.push({role:"user",text:userText,memoryContextKey});
+      this.history.push({role:"assistant",text:receipt,memoryContextKey});
+      await this.persist().catch(() => {});
       this.render();
-      this.querySelector("#coach-status").innerHTML = '已加入我的健身计划。<a href="#/fitness">查看计划</a>';
+      this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
     } catch (error) { this.querySelector("#coach-status").textContent = error.message; }
     finally { this.advancing = false; }
   }
@@ -231,14 +311,34 @@ export class CoachView extends HTMLElement {
     } finally { this.advancing = false; }
   }
 
+  async selectPhoto(file) {
+    if (this.sending || this.photoLoading) return;
+    const revision = ++this.photoRevision;
+    this.photoLoading = true;
+    this.composerError = "";
+    this.render();
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error("图片太大，请选择 20 MB 以内的图片。");
+      const photo = await fileToJpegBase64(file, 1600, 0.78);
+      if (revision !== this.photoRevision || !this.isConnected) return;
+      this.photo = photo;
+    } catch {
+      if (revision !== this.photoRevision) return;
+      this.composerError = "图片读取失败，请换一张或重新选择（最大 20 MB）。";
+    } finally {
+      if (revision === this.photoRevision && this.isConnected) { this.photoLoading = false; this.render(); }
+    }
+  }
+
   async onSend(ev) {
     ev.preventDefault();
-    if (this.sending) return;
+    if (this.sending || this.advancing || this.photoLoading) return;
     const textInput = /** @type {HTMLInputElement} */ (this.querySelector("#coach-text"));
     const photoInput = /** @type {HTMLInputElement} */ (this.querySelector("#coach-photo"));
     const text = textInput.value.trim();
-    const file = photoInput?.files?.[0];
-    if (!text && !file) return;
+    const image = this.photo;
+    this.draftText = text;
+    if (!text && !image) return;
     if (!this.activeProvider || /sk-/i.test(text)) {
       textInput.value = "";
       if (!bailianKey.test(text)) {
@@ -259,35 +359,46 @@ export class CoachView extends HTMLElement {
         if (this.isConnected) {
           this.render();
           this.querySelector("#coach-status").textContent = this.notice;
+          this.processConversationRequest();
         }
       }
       return;
     }
 
+    if (!image && this.planDraft && isPlanConfirmation(text)) {
+      textInput.value = "";
+      await this.acceptPlan(text);
+      return;
+    }
     this.sending = true;
     const memory = await loadMemory().catch(() => null);
     if (!memory) { this.sending = false; this.querySelector("#coach-status").textContent = "无法读取记忆，请重试。"; return; }
     const key = contextKey(memory, Date.now());
     const status = this.querySelector("#coach-status");
     status.textContent = t("coach.thinking");
-    textInput.value = "";
-    photoInput.value = "";
-    this.history.push({ role: "user", text: text || t("coach.photo_attached"), memoryContextKey:key });
+    this.composerError = "";
+    const userText = text || "请看看这张图片，告诉我你看到了什么，以及相关的饮食建议。";
+    const previous = this.failedTurn;
+    if (!previous || previous.text !== text || previous.image !== image || previous.key !== key || this.history.at(-1) !== previous.message) {
+      const message = {role:"user", text:userText, memoryContextKey:key, image};
+      this.history.push(message);
+      this.failedTurn = {text, image, key, message};
+    }
     this.render();
 
     try {
       const config = await loadProviderKey(this.activeProvider);
       if (!config) throw new Error(t("errors.key_missing"));
       config.model = resolveProviderModel(this.activeProvider, config.model, "primary");
-      const image = file ? await fileToJpegBase64(file) : undefined;
+
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,
         history: this.history.slice(0, -1).filter(m=>(m.memoryContextKey??"")===key).map(m=>({role:m.role,text:m.text})),
         memoryData: [memoryPrompt(memory, Date.now()), bodyFacts(this.guide)].filter(Boolean).join("\n"),
         assertContext: async () => { if(contextKey(await loadMemory(),Date.now())!==key) throw new Error("资料已变更，请重新发送。旧回复未保存。"); },
-        userText: text,
-        image,
+        userText,
+        image: image ?? undefined,
       });
       this.history.push({...result.messages[result.messages.length-1], memoryContextKey:key});
       this.memorySources = activeMemories(memory, Date.now());
@@ -300,12 +411,15 @@ export class CoachView extends HTMLElement {
       }
       this.pendingProposals = proposals.filter(p => p.name !== "propose_fitness_plan");
       await this.persist();
+      this.failedTurn = null;
+      this.draftText = "";
+      this.photo = null;
       this.sending = false;
       this.render();
     } catch (err) {
       this.sending = false;
+      this.composerError = t("coach.error", { message: err.message }) + (image ? " 图片已保留，点箭头重试。" : "");
       this.render();
-      this.querySelector("#coach-status").textContent = t("coach.error", { message: err.message });
       /** @type {HTMLInputElement} */ (this.querySelector("#coach-text")).value = text;
     }
   }
@@ -331,7 +445,7 @@ export class CoachView extends HTMLElement {
 
 function renderBubble(m) {
   const who = m.role === "assistant" ? t("coach.role_coach") : t("coach.role_you");
-  return `<div class="coach-bubble coach-bubble--${m.role}"><strong>${who}</strong><p>${escapeHtml(m.text || "")}</p></div>`;
+  return `<div class="coach-bubble coach-bubble--${m.role}"><strong>${who}</strong>${m.image?.base64 ? `<img class="coach-sent-photo" src="data:image/jpeg;base64,${m.image.base64}" alt="已发送的图片">` : ""}<p>${escapeHtml(m.text || "")}</p></div>`;
 }
 
 /** @param {"kcal"|"kj"} [unit] */
@@ -366,13 +480,18 @@ function renderProposalCard(tc, index, unit = "kcal") {
 
 function renderPlanDraft(plan, editing, busy) {
   const labels = ["一","二","三","四","五","六","日"];
-  return `<article class="card entry-form" data-plan-draft><p>健身计划草案</p>
+  return `<article class="card entry-form" data-plan-draft><p>饮食与训练计划草案</p><p class="plan-state-hint">${plan.paused ? "确认后暂停训练，饮食目标继续保留。" : "确认后按下方日程训练。"}</p>
     ${editing ? `<form class="entry-form" data-plan-editor>
       <label>计划名称<input name="title" maxlength="100" value="${escapeHtml(plan.title)}"></label>
       <div class="btn-row">${labels.map((label,i) => `<label><input type="checkbox" name="day" value="${i+1}" ${plan.trainingDays.includes(i+1)?"checked":""}>周${label}</label>`).join("")}</div>
       <label>每次分钟<input type="number" name="minutes" min="10" max="180" value="${plan.sessionMinutes}"></label>
       <label>训练内容<textarea name="instructions" rows="12" maxlength="5000">${escapeHtml(plan.instructions)}</textarea></label>
+      <p>每日饮食目标（选填；留空沿用当前目标）</p>
+      ${[["calories","热量 kcal"],["proteinG","蛋白质 g"],["carbsG","碳水 g"],["fatG","脂肪 g"]].map(([k,label]) => `<label>${label}<input type="number" name="${k}" min="0" step="1" value="${plan.nutrition?.[k] ?? ""}"></label>`).join("")}
+      <label>饮食安排<textarea name="guidance" rows="5" maxlength="5000">${escapeHtml(plan.nutrition?.guidance ?? "")}</textarea></label>
     </form>` : `<h2>${escapeHtml(plan.title)}</h2><p>${plan.trainingDays.map(d=>"周"+labels[d-1]).join("、")} · 每次 ${plan.sessionMinutes} 分钟</p><p style="white-space:pre-wrap">${escapeHtml(plan.instructions)}</p>`}
+    ${!editing ? plan.nutrition ? `<p>今日摄入将同步：每天 ${plan.nutrition.calories} kcal · 蛋白质 ${plan.nutrition.proteinG} g · 碳水 ${plan.nutrition.carbsG} g · 脂肪 ${plan.nutrition.fatG} g</p><p style="white-space:pre-wrap">${escapeHtml(plan.nutrition.guidance)}</p>` : "<p>本次只更新训练；今日摄入沿用原饮食目标。</p>" : ""}
+    <p>确认后生效，也可以在对话中发送“确认计划”。</p>
     <div class="btn-row">${!editing?`<button class="btn btn--ghost" data-edit-plan ${busy?"disabled":""}>修改</button>`:""}<button class="btn btn--primary" data-confirm-plan ${busy?"disabled":""}>确认计划</button></div>
   </article>`;
 }

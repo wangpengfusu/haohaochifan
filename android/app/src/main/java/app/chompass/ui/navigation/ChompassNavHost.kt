@@ -320,23 +320,22 @@ fun ChompassNavHost(
                     })
                 }
                 composable(ChompassRoutes.PLAN_SETUP) {
-                    OnboardingScreen(
-                        container = container,
-                        planSetup = true,
-                        onExit = { nav.popBackStack() },
-                        onComplete = {
-                            nav.navigate(ChompassRoutes.HOME) {
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        app.chompass.ui.coach.CoachRequests.open("请和我一起制定适合我的饮食与训练计划。") {
+                            nav.navigate(ChompassRoutes.COACH) {
                                 popUpTo(ChompassRoutes.PLAN_SETUP) { inclusive = true }
                                 launchSingleTop = true
                             }
-                        },
-                    )
+                        }
+                    }
                 }
                 composable(ChompassRoutes.HOME) {
                     HomeScreen(
                         container = container,
                         onOpenPlan = {
-                            nav.navigate(ChompassRoutes.PLAN_SETUP) { launchSingleTop = true }
+                            app.chompass.ui.coach.CoachRequests.open("请和我一起制定适合我的饮食与训练计划。") {
+                                nav.openFromHome(ChompassRoutes.COACH)
+                            }
                         },
                         onOpenSettings = {
                             nav.navigate(ChompassRoutes.SETTINGS) {
@@ -378,7 +377,9 @@ fun ChompassNavHost(
                     PlanWeekScreen(container = container, nav = nav)
                 }
                 composable(ChompassRoutes.FITNESS_PLAN) {
-                    FitnessPlanScreen(container = container, onChat = { nav.openFromHome(ChompassRoutes.COACH) })
+                    FitnessPlanScreen(container = container, onChat = { nav.openFromHome(ChompassRoutes.COACH) },
+                        onSettings = { nav.navigate(ChompassRoutes.SETTINGS) },
+                        onProgress = { nav.navigate(ChompassRoutes.PROGRESS) })
                 }
                 composable(ChompassRoutes.PROGRESS) {
                     ProgressScreen(
@@ -389,7 +390,7 @@ fun ChompassNavHost(
                     )
                 }
                 composable(ChompassRoutes.COACH) {
-                    CoachScreen(container = container, onProfile = { nav.navigate(ChompassRoutes.SETTINGS_PERSONAL) }, onPlan = { nav.openFromHome(ChompassRoutes.FITNESS_PLAN) })
+                    CoachScreen(container = container, onPlan = { nav.openFromHome(ChompassRoutes.FITNESS_PLAN) })
                 }
                 composable(ChompassRoutes.SETTINGS) { SettingsScreen(container = container, nav = nav) }
                 composable(ChompassRoutes.SETTINGS_PERSONAL) {

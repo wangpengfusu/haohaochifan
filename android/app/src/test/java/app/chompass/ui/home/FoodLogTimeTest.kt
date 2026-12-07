@@ -148,9 +148,9 @@ class FoodLogTimeTest {
             "dinner",
             pasteMealType(PasteTime.Logging, sourceMeal, timesEnabled = true, catalog, logTimeOverride = null, currentTime),
         )
-        // Logging with times off keeps the source slot.
+        // New flow always classifies by actual time, including the legacy disabled setting.
         assertEquals(
-            sourceMeal,
+            "dinner",
             pasteMealType(PasteTime.Logging, sourceMeal, timesEnabled = false, catalog, logTimeOverride = null, currentTime),
         )
         // Original always keeps the source slot, even with times on.
@@ -161,10 +161,10 @@ class FoodLogTimeTest {
     }
 
     @Test
-    fun loggingSlotFor_keepsTemplateWhenTimesOff() {
+    fun loggingSlotFor_usesClockEvenWhenLegacySuggestionsAreOff() {
         val catalog = MealCatalog.Default
         assertEquals(
-            "dinner",
+            "breakfast",
             loggingSlotFor("dinner", timesEnabled = false, catalog, LocalTime.of(8, 0), LocalTime.of(19, 30)),
         )
         assertEquals(
@@ -174,9 +174,9 @@ class FoodLogTimeTest {
     }
 
     @Test
-    fun suggestedSlotFor_otherWhenTimesOff() {
+    fun suggestedSlotFor_usesClockWhenTimesOff() {
         val catalog = MealCatalog.Default
-        assertEquals(MealType.OTHER.id, suggestedSlotFor(timesEnabled = false, catalog, LocalTime.of(13, 0)))
+        assertEquals("lunch", suggestedSlotFor(timesEnabled = false, catalog, LocalTime.of(13, 0)))
         assertEquals("lunch", suggestedSlotFor(timesEnabled = true, catalog, LocalTime.of(13, 0)))
     }
 
@@ -188,7 +188,7 @@ class FoodLogTimeTest {
             reviewSlotFor("dinner", timesEnabled = true, catalog, null, LocalTime.of(8, 0)),
         )
         assertEquals(
-            "dinner",
+            "breakfast",
             reviewSlotFor("dinner", timesEnabled = false, catalog, null, LocalTime.of(8, 0)),
         )
     }
@@ -201,7 +201,7 @@ class FoodLogTimeTest {
             reviewSlotFor(null, timesEnabled = true, catalog, null, LocalTime.of(13, 0)),
         )
         assertEquals(
-            MealType.OTHER.id,
+            "lunch",
             reviewSlotFor(null, timesEnabled = false, catalog, null, LocalTime.of(13, 0)),
         )
     }

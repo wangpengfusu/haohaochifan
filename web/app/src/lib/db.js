@@ -482,8 +482,8 @@ export const profile = {
 /** @typedef {Object} AppPrefs
  * @property {boolean} [onboardingComplete]
  * @property {{stage:string,weightKg?:number|null,heightCm?:number|null,fatPercent?:number|null}} [coachGuide]
- * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title?:string,instructions?:string}|null} [fitnessPlan]
- * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title:string,instructions:string}|null} [coachPlanDraft]
+ * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title?:string,instructions?:string,nutrition?:import("./coach-plan.js").PlanNutrition|null}|null} [fitnessPlan]
+ * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title:string,instructions:string,nutrition?:import("./coach-plan.js").PlanNutrition|null}|null} [coachPlanDraft]
  * @property {"system"|"light"|"dark"} [theme]
  * @property {string} [accent]
  * @property {"kg"|"lb"} [weightUnit]

@@ -66,8 +66,8 @@ class FoodLogMealGroupsTest {
         // Codeberg #56: a meal-type edit must not rename unrelated runs, or the
         // LazyColumn tears down headers that did not change (the old id scheme
         // embedded the run index, so every edit after the change point churned).
-        val lunch = entry("Lunch", MealType.LUNCH, "2024-06-01T14:30:00Z")
-        val dinner = entry("Dinner", MealType.DINNER, "2024-06-01T13:00:00Z")
+        val lunch = entry("Lunch", MealType.LUNCH, "2024-06-01T13:30:00Z")
+        val dinner = entry("Dinner", MealType.DINNER, "2024-06-01T19:00:00Z")
         val snack = entry("Snack", MealType.SNACK, "2024-06-01T12:00:00Z")
 
         val before = foodLogMealGroups(
@@ -76,7 +76,7 @@ class FoodLogMealGroupsTest {
         )
         // Edit: dinner -> lunch. Snack is untouched and stays the last run; its
         // id must be identical before and after.
-        val edited = dinner.copy(mealType = MealType.LUNCH.id)
+        val edited = dinner.copy(mealType = MealType.LUNCH.id, timestamp = java.time.LocalDateTime.parse("2024-06-01T13:00:00").atZone(java.time.ZoneId.systemDefault()).toInstant())
         val after = foodLogMealGroups(
             listOf(lunch, edited, snack),
             FoodLogSortOrder.LATEST_MEALS_FIRST,
@@ -99,15 +99,15 @@ class FoodLogMealGroupsTest {
     fun latestMealsFirst_destinationRunKeepsIdWhenMovedEntryIsNotNewest() {
         // The moved entry joins the destination run without becoming its newest
         // entry, so even the destination header key stays put.
-        val lunchLate = entry("Lunch late", MealType.LUNCH, "2024-06-01T14:30:00Z")
+        val lunchLate = entry("Lunch late", MealType.LUNCH, "2024-06-01T13:30:00Z")
         val lunchEarly = entry("Lunch early", MealType.LUNCH, "2024-06-01T12:30:00Z")
-        val dinner = entry("Dinner", MealType.DINNER, "2024-06-01T13:00:00Z")
+        val dinner = entry("Dinner", MealType.DINNER, "2024-06-01T19:00:00Z")
 
         val before = foodLogMealGroups(
             listOf(lunchLate, lunchEarly, dinner),
             FoodLogSortOrder.LATEST_MEALS_FIRST,
         )
-        val edited = dinner.copy(mealType = MealType.LUNCH.id)
+        val edited = dinner.copy(mealType = MealType.LUNCH.id, timestamp = java.time.LocalDateTime.parse("2024-06-01T13:00:00").atZone(java.time.ZoneId.systemDefault()).toInstant())
         val after = foodLogMealGroups(
             listOf(lunchLate, lunchEarly, edited),
             FoodLogSortOrder.LATEST_MEALS_FIRST,
@@ -190,7 +190,7 @@ class FoodLogMealGroupsTest {
         protein = 1.0,
         carbs = 1.0,
         fat = 1.0,
-        timestamp = Instant.parse(iso),
+        timestamp = java.time.LocalDateTime.parse(iso.removeSuffix("Z")).atZone(java.time.ZoneId.systemDefault()).toInstant(),
         source = FoodSource.MANUAL,
         mealType = meal.id,
     )

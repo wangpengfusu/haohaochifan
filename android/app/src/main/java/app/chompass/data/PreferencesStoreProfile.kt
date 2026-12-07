@@ -51,10 +51,18 @@ suspend fun PreferencesStore.storeCoachPlanDraft(plan: FitnessPlan?) =
     setObjectPrefOrRemove(Keys.COACH_PLAN_DRAFT, FitnessPlan.serializer(), plan?.validatedDraft())
 
 suspend fun PreferencesStore.confirmCoachPlan(expected: FitnessPlan, edited: FitnessPlan) {
-    val plan = edited.validatedDraft()
+    val validated = edited.validatedDraft()
     dataStore.edit { data ->
         val draft = data[Keys.COACH_PLAN_DRAFT]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
         check(draft == expected) { "草案已经更新，请重新确认。" }
+        val previous = data[Keys.FITNESS_PLAN]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
+        val plan = validated.copy(nutrition = validated.nutrition?.copy(effectiveFrom = java.time.LocalDate.now().toString()) ?: previous?.nutrition)
+        plan.nutrition?.takeIf { validated.nutrition != null }?.let { nutrition ->
+            data[Keys.USER_PROFILE]?.let { raw ->
+                val profile = json.decodeFromString(UserProfile.serializer(), raw)
+                data[Keys.USER_PROFILE] = json.encodeToString(UserProfile.serializer(), nutrition.applyTo(profile))
+            }
+        }
         data[Keys.FITNESS_PLAN] = json.encodeToString(FitnessPlan.serializer(), plan)
         data.remove(Keys.COACH_PLAN_DRAFT)
         val guide = data[Keys.COACH_GUIDE]?.let { json.decodeFromString(CoachGuide.serializer(), it) } ?: CoachGuide()

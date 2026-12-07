@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.chompass.models.FitnessPlan
+import app.chompass.models.PlanNutrition
 import app.chompass.models.validatedDraft
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -18,11 +19,18 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
     var content by remember(draft) { mutableStateOf(draft.instructions) }
     var days by remember(draft) { mutableStateOf(draft.trainingDays) }
     var minutes by remember(draft) { mutableStateOf(draft.sessionMinutes.toString()) }
+    var calories by remember(draft) { mutableStateOf(draft.nutrition?.calories?.toString().orEmpty()) }
+    var protein by remember(draft) { mutableStateOf(draft.nutrition?.proteinG?.toString().orEmpty()) }
+    var carbs by remember(draft) { mutableStateOf(draft.nutrition?.carbsG?.toString().orEmpty()) }
+    var fat by remember(draft) { mutableStateOf(draft.nutrition?.fatG?.toString().orEmpty()) }
+    var guidance by remember(draft) { mutableStateOf(draft.nutrition?.guidance.orEmpty()) }
     var error by remember(draft) { mutableStateOf("") }
     val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("健身计划草案", style = MaterialTheme.typography.labelLarge)
+            Text("饮食与训练计划草案", style = MaterialTheme.typography.labelLarge)
+            Text(if (draft.paused) "确认后暂停训练，饮食目标继续保留。" else "确认后按下方日程训练。",
+                style = MaterialTheme.typography.bodySmall)
             if (editing) {
                 OutlinedTextField(title, { title = it }, label = { Text("计划名称") }, enabled = !busy)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -41,12 +49,30 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
                 Text(days.sorted().joinToString("、") { "周${weekdays[it - 1]}" } + " · 每次 $minutes 分钟")
                 Text(content)
             }
+            if (editing) {
+                Text("每日饮食目标（选填；留空沿用当前目标）")
+                listOf(Triple("热量 kcal", calories, { v: String -> calories = v }),
+                    Triple("蛋白质 g", protein, { v: String -> protein = v }),
+                    Triple("碳水 g", carbs, { v: String -> carbs = v }),
+                    Triple("脂肪 g", fat, { v: String -> fat = v })).forEach { (label, value, change) ->
+                    OutlinedTextField(value, change, label = { Text(label) }, enabled = !busy,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
+                OutlinedTextField(guidance, { guidance = it }, label = { Text("饮食安排") }, minLines = 3, enabled = !busy)
+            } else if (calories.isNotBlank()) {
+                Text("今日摄入将同步：每天 $calories kcal · 蛋白质 $protein g · 碳水 $carbs g · 脂肪 $fat g")
+                Text(guidance)
+            } else Text("本次只更新训练；今日摄入沿用原饮食目标。")
+            Text("确认后生效，也可以在对话中发送“确认计划”。")
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
             Row {
                 TextButton(enabled = !busy, onClick = { editing = !editing }) { Text(if (editing) "预览" else "修改") }
                 Button(enabled = !busy, onClick = {
                     try { onConfirm(draft.copy(title = title, instructions = content, trainingDays = days,
-                        sessionMinutes = minutes.toIntOrNull() ?: 0).validatedDraft()) }
+                        sessionMinutes = minutes.toIntOrNull() ?: 0,
+                        nutrition = if (listOf(calories, protein, carbs, fat, guidance).all { it.isBlank() }) null else
+                            PlanNutrition(calories.toIntOrNull() ?: -1, protein.toIntOrNull() ?: -1,
+                                carbs.toIntOrNull() ?: -1, fat.toIntOrNull() ?: -1, guidance).validated()).validatedDraft()) }
                     catch (e: IllegalArgumentException) { error = e.message.orEmpty() }
                 }) { Text("确认计划") }
             }

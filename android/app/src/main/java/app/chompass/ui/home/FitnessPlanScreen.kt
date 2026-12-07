@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.chompass.data.coachGuide
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.models.FitnessPlan
@@ -46,86 +47,33 @@ private val SessionLengths = listOf(20, 30, 45)
 private val rhythms = listOf(setOf(2, 5), setOf(1, 3, 5), setOf(1, 3, 5, 7))
 
 @Composable
-fun FitnessPlanScreen(container: AppContainer, onChat: () -> Unit) {
+fun FitnessPlanScreen(container: AppContainer, onChat: () -> Unit,
+    onSettings: () -> Unit = {}, onProgress: () -> Unit = {}) {
     val savedPlan by container.prefs.fitnessPlan.collectAsState(initial = null)
-    var editing by remember { mutableStateOf(false) }
-    var selectedDays by remember { mutableStateOf(setOf<Int>()) }
-    var sessionMinutes by remember { mutableIntStateOf(30) }
-    val scope = rememberCoroutineScope()
-
-    androidx.compose.runtime.LaunchedEffect(savedPlan, editing) {
-        if (!editing) {
-            selectedDays = savedPlan?.trainingDays?.toSet() ?: emptySet()
-            sessionMinutes = savedPlan?.sessionMinutes ?: 30
-        }
-    }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp)
-            .padding(bottom = BottomNavScrollPadding),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                stringResource(R.string.fitness_plan_eyebrow),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringResource(R.string.nav_fitness_plan),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                stringResource(R.string.fitness_plan_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        when {
-            savedPlan == null && !editing -> EmptyFitnessPlanCard(onCreate = { editing = true })
-            savedPlan != null && !editing -> SavedFitnessPlanCard(
-                plan = savedPlan!!.normalized(),
-                onEdit = { editing = true },
-                onTogglePause = {
-                    savedPlan?.let { plan -> scope.launch { container.prefs.setFitnessPlan(plan.copy(paused = !plan.paused)) } }
-                },
-            )
-        }
-
-        if (!editing) {
-            androidx.compose.material3.TextButton(onClick = onChat) { Text(stringResource(R.string.fitness_chat)) }
-        }
-        if (editing) {
-            FitnessPlanEditor(
-                selectedDays = selectedDays,
-                sessionMinutes = sessionMinutes,
-                onFrequency = { selectedDays = it },
-                onToggleDay = { day ->
-                    selectedDays = if (day in selectedDays) selectedDays - day else selectedDays + day
-                },
-                onSelectLength = { sessionMinutes = it },
-                onCancel = {
-                    editing = false
-                    selectedDays = savedPlan?.trainingDays?.toSet() ?: emptySet()
-                    sessionMinutes = savedPlan?.sessionMinutes ?: 30
-                },
-                onSave = {
-                    if (selectedDays.isNotEmpty()) {
-                        val plan = (savedPlan ?: FitnessPlan(emptyList(), sessionMinutes)).copy(trainingDays = selectedDays.sorted(), sessionMinutes = sessionMinutes).normalized()
-                        scope.launch {
-                            container.prefs.setFitnessPlan(plan)
-                            editing = false
-                        }
-                    }
-                },
-            )
-        }
+    val profile by container.profileRepository.profile.collectAsState(initial = null)
+    val guide by container.prefs.coachGuide.collectAsState(initial = app.chompass.models.CoachGuide())
+    val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
+    val weightUnit by container.prefs.weightUnit.collectAsState(initial = "kg")
+    fun discuss(prompt: String) = app.chompass.ui.coach.CoachRequests.open(prompt, onChat)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = 16.dp, vertical = 12.dp).padding(bottom = BottomNavScrollPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("我的健身计划", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("和舟舟一起调整，按自己的节奏来。", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PersonalInfoSummary(basicFacts = guide.facts(), profile = profile, heightMetric = heightUnit == "cm",
+            weightMetric = weightUnit == "kg", onOpenProfile = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
+            onOpenProgress = onProgress, onOpenSettings = onSettings)
+        val plan = savedPlan
+        if (plan == null) EmptyFitnessPlanCard(onCreate = {
+            discuss("请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。")
+        }) else SavedFitnessPlanCard(plan = plan.normalized(), onEdit = {
+            discuss("我想调整当前饮食与训练计划，先问问我想改哪里，最后给我一份完整草案确认。")
+        }, onTogglePause = {
+            discuss(if (plan.paused) "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。"
+                else "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。")
+        })
+        androidx.compose.material3.TextButton(onClick = onChat) { Text("和舟舟聊聊") }
     }
 }
 
@@ -186,6 +134,11 @@ private fun SavedFitnessPlanCard(plan: FitnessPlan, onEdit: () -> Unit, onToggle
                 OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.fitness_plan_edit)) }
             }
             if (plan.title.isNotBlank()) Text(plan.title, style = MaterialTheme.typography.titleMedium)
+            plan.nutrition?.let { nutrition ->
+                Text("饮食目标", style = MaterialTheme.typography.titleSmall)
+                Text(nutrition.summary())
+                Text(nutrition.guidance)
+            }
             if (plan.instructions.isNotBlank()) Text(plan.instructions, style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(onClick = onTogglePause) { Text(stringResource(if (plan.paused) R.string.fitness_resume else R.string.fitness_pause)) }
             if (!plan.paused) (1..7).chunked(4).forEach { rowDays ->
@@ -218,70 +171,6 @@ private fun SavedFitnessPlanCard(plan: FitnessPlan, onEdit: () -> Unit, onToggle
     }
 }
 
-@Composable
-private fun FitnessPlanEditor(
-    selectedDays: Set<Int>,
-    sessionMinutes: Int,
-    onFrequency: (Set<Int>) -> Unit,
-    onToggleDay: (Int) -> Unit,
-    onSelectLength: (Int) -> Unit,
-    onCancel: () -> Unit,
-    onSave: () -> Unit,
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(24.dp),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.fitness_plan_editor_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                rhythms.forEach { days ->
-                    FilterChip(selected = selectedDays.size == days.size, onClick = { onFrequency(days) },
-                        label = { Text(stringResource(R.string.fitness_frequency, days.size)) })
-                }
-            }
-            Text(stringResource(R.string.fitness_plan_days_label), style = MaterialTheme.typography.bodyMedium)
-            (1..7).chunked(4).forEach { rowDays ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    rowDays.forEach { day ->
-                        FilterChip(
-                            selected = day in selectedDays,
-                            onClick = { onToggleDay(day) },
-                            label = { Text(stringResource(dayLabel(day))) },
-                        )
-                    }
-                }
-            }
-            Text(stringResource(R.string.fitness_plan_duration_label), style = MaterialTheme.typography.bodyMedium)
-            (SessionLengths + sessionMinutes).distinct().sorted().chunked(3).forEach { rowLengths ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    rowLengths.forEach { minutes ->
-                        FilterChip(
-                            modifier = Modifier.weight(1f),
-                            selected = sessionMinutes == minutes,
-                            onClick = { onSelectLength(minutes) },
-                            label = { Text(stringResource(R.string.fitness_plan_minutes, minutes)) },
-                        )
-                    }
-                    repeat(3 - rowLengths.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-            Text(
-                stringResource(R.string.fitness_plan_optional_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onSave, enabled = selectedDays.isNotEmpty()) {
-                    Text(stringResource(R.string.action_save))
-                }
-                OutlinedButton(onClick = onCancel) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        }
-    }
-}
 
 private fun dayLabel(isoDay: Int): Int = when (isoDay) {
     1 -> R.string.fitness_day_monday

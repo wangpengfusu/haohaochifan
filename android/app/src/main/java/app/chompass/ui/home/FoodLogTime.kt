@@ -37,14 +37,14 @@ internal fun maxDiaryNavDate(today: LocalDate): LocalDate =
 internal fun canAdvanceDiaryDay(from: LocalDate, today: LocalDate): Boolean =
     !from.plusDays(1).isAfter(maxDiaryNavDate(today))
 
-/** Meal slot for new logs: catalog at the stamped clock, else [nowTime]. */
+/** Meal slot for new logs: shared daily windows at the stamped local clock, else [nowTime]. */
 internal fun mealIdForLogging(
     catalog: MealCatalog,
     timeOverride: LocalTime?,
     nowTime: LocalTime,
-): String = catalog.mealIdAt(timeOverride ?: nowTime)
+): String = app.chompass.models.DiaryMealTiming.forStorage(timeOverride ?: nowTime)
 
-/** Relog/copy keep [templateMealType] when meal-time suggestions are off. */
+/** Relog/copy always follow the new logging clock; legacy suggestion settings do not disable classification. */
 internal fun loggingSlotFor(
     templateMealType: String,
     timesEnabled: Boolean,
@@ -52,7 +52,7 @@ internal fun loggingSlotFor(
     timeOverride: LocalTime?,
     nowTime: LocalTime,
 ): String =
-    if (!timesEnabled) templateMealType else mealIdForLogging(catalog, timeOverride, nowTime)
+    mealIdForLogging(catalog, timeOverride, nowTime)
 
 /** Paste destination mode: log at the current clock, or keep the source row's clock. */
 internal enum class PasteTime { Logging, Original }
@@ -121,13 +121,13 @@ internal fun confirmPlannedEntry(
     )
 }
 
-/** UI prefill: Other when suggestions are off, else catalog slot at [time]. */
+/** UI prefill: classify by the actual chosen clock. */
 internal fun suggestedSlotFor(
     timesEnabled: Boolean,
     catalog: MealCatalog,
     time: LocalTime,
 ): String =
-    if (!timesEnabled) MealType.OTHER.id else catalog.mealIdAt(time)
+    app.chompass.models.DiaryMealTiming.forStorage(time)
 
 /**
  * Review-sheet default (Codeberg #102). Saved-meal templates follow

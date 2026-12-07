@@ -1,4 +1,6 @@
 // @ts-check
+import { classifyMeal, mealForStorage, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
+import { mealLabel } from "../lib/meal-label.js";
 import { captureRerender } from "../lib/ui/rerender.js";
 import { foodEntries, prefs } from "../lib/db.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
@@ -173,6 +175,8 @@ export class EntryForm extends HTMLElement {
       : (location.hash.match(/#\/entry\/([^/?]+)/)?.[1] ?? null);
     this.existing = null;
     this.prefill = null;
+    /** @type {string|null} */
+    this.mealChoice = null;
     this.nameError = "";
     this.nutritionLocked = false;
     /** @type {Record<string, number|null>|null} */
@@ -351,7 +355,7 @@ export class EntryForm extends HTMLElement {
     const e = this.existing ?? this.prefill ?? {};
     if (!this.servingReady) this.initServingState(e);
 
-    const defaultMeal = e.mealType || guessMealTypeFromPrefs(appPrefs);
+    const defaultMeal = this.mealChoice ??= this.existing?.mealType === "snack" ? "snack" : "auto";
     const isNew = !this.existing;
     const title = this.favoriteMode
       ? t("entry.title_edit_saved_food")
@@ -523,9 +527,8 @@ export class EntryForm extends HTMLElement {
             <div class="field">
               <label for="mealType">${escapeHtml(t("entry.meal_type"))}</label>
               <select id="mealType" name="mealType">
-                ${["breakfast", "lunch", "dinner", "snack"]
-                  .map((m) => `<option value="${m}" ${defaultMeal === m ? "selected" : ""}>${escapeHtml(t(`meal.${m}`))}</option>`)
-                  .join("")}
+                <option value="auto" ${defaultMeal !== "snack" ? "selected" : ""}>按用餐时间归类</option>
+                <option value="snack" ${defaultMeal === "snack" ? "selected" : ""}>这次是零食</option>
               </select>
             </div>
             ${
@@ -533,7 +536,8 @@ export class EntryForm extends HTMLElement {
                 ? ""
                 : `<div class="field">
               <label for="time">${escapeHtml(t("entry.time"))}</label>
-              <input id="time" name="time" type="time" value="${e.time ?? nowHm()}" />
+              <input id="time" name="time" type="time" required value="${e.time ?? nowHm()}" />
+              <small data-meal-preview>${mealLabel(classifyMeal(e.time ?? nowHm(),defaultMeal === "snack"))}</small>
             </div>`
             }
           </div>
@@ -580,6 +584,15 @@ export class EntryForm extends HTMLElement {
     this.bindServingHandlers();
     this.bindConstituentHandlers();
     this.bindCorrectHandlers();
+    const refreshMealPreview = () => {
+      const time = /** @type {HTMLInputElement|null} */ (this.querySelector("#time"));
+      const kind = /** @type {HTMLSelectElement|null} */ (this.querySelector("#mealType"));
+      if (kind) this.mealChoice = kind.value;
+      const preview = this.querySelector("[data-meal-preview]");
+      if (preview && time) preview.textContent = mealLabel(classifyMeal(time.value, kind?.value === "snack"));
+    };
+    this.querySelector("#time")?.addEventListener("input", refreshMealPreview);
+    this.querySelector("#mealType")?.addEventListener("change", refreshMealPreview);
     this.querySelector("form")?.addEventListener("submit", (ev) => this.onSubmit(ev));
     this.querySelector('[data-action="cancel"]')?.addEventListener("click", () => {
       location.hash = "#/home";
@@ -1483,6 +1496,7 @@ export class EntryForm extends HTMLElement {
       if (key === "fiberG") continue;
       entry[key] = scaled[key] ?? null;
     }
+    entry.mealType = mealForStorage(entry.time, fd.get("mealType") === "snack");
     return entry;
   }
 

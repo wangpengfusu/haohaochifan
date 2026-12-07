@@ -287,6 +287,7 @@ fun EditFoodEntrySheet(
         scaleWithAmount = !nutritionUnlocked,
     )
     var mealType by remember(entry) { mutableStateOf(currentBaseEntry.mealType) }
+    var snackOverride by remember(entry) { mutableStateOf(currentBaseEntry.mealType == "snack") }
     var moreNutritionExpanded by remember { mutableStateOf(false) }
     var aiCorrectExpanded by remember { mutableStateOf(false) }
     // WP2 fill-missing: which Ask-AI action the section runs. Null = the smart
@@ -315,6 +316,9 @@ fun EditFoodEntrySheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var applyTimeToMeal by remember(entry.id) { mutableStateOf(false) }
+    LaunchedEffect(loggedTime, snackOverride) {
+        mealType = app.chompass.models.DiaryMealTiming.classify(loggedTime, snackOverride)
+    }
     val siblingCount = remember(entry.id, entry.mealType, entry.timestamp, dayEntries) {
         siblingEntriesForTimeApply(dayEntries, entry, zone).size
     }
@@ -381,7 +385,7 @@ fun EditFoodEntrySheet(
                     carbs = saveMath.scaledMacro(editableCarbs),
                     fat = saveMath.scaledMacro(editableFat),
                     timestamp = loggedDate.atTime(loggedTime).atZone(zone).toInstant(),
-                    mealType = mealType,
+                    mealType = app.chompass.models.DiaryMealTiming.forStorage(loggedTime, snackOverride),
                     customNote = noteText.trim().takeIf { it.isNotEmpty() },
                     servingSizeGrams = ServingUnitOption.persistedServingGrams(recordedServing, servingTouched, servingGrams),
                     servingUnitOptions = servingUnitOptions,
@@ -704,13 +708,13 @@ fun EditFoodEntrySheet(
                             onDismissRequest = { mealMenuExpanded = false },
                             menuWidth = 184.dp
                         ) {
-                            for (m in pickerMealIds(includeOther = !mealTimesEnabled)) {
+                            for (m in listOf("auto", "snack")) {
                                 SheetGlassDropdownMenuItem(
                                     label = mealLabel(m),
                                     leadingIcon = sheetMealIcon(m),
-                                    selected = m == mealType,
+                                    selected = (m == "snack") == snackOverride,
                                     onClick = {
-                                        mealType = m
+                                        snackOverride = m == "snack"
                                         mealMenuExpanded = false
                                     }
                                 )
@@ -721,6 +725,8 @@ fun EditFoodEntrySheet(
             }
 
             item { SheetSectionHeader(stringResource(R.string.section_date_time)) }
+            item { Text(app.chompass.models.DiaryMealTiming.guidance, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item {
                 SheetPillCard {
                     Row(
