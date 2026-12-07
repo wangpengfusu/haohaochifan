@@ -6,7 +6,7 @@ export const ro = Object.freeze({
   "settings.goals.full_credit_hint": "Adaugă arderea măsurată de azi peste obiectivul complet. Oprit implicit. Arderea măsurată există doar pe Android; aici bugetul rămâne obiectivul complet plus arderile manuale.",
   "nav.home": "Acasă",
   "nav.progress": "Progres",
-  "nav.coach": "Coach",
+  "nav.coach": "Luli",
   "nav.settings": "Setări",
   "nav.primary": "Principal",
   "app.title": "好好吃饭",

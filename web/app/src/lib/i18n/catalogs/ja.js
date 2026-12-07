@@ -6,7 +6,7 @@ export const ja = Object.freeze({
   "settings.goals.full_credit_hint": "今日の実測消費を満額の目標に上乗せします。デフォルトはオフ。実測消費は Android のみ。ここでは予算は満額の目標＋手動記録の消費のままです。",
   "nav.home": "ホーム",
   "nav.progress": "進捗",
-  "nav.coach": "コーチ",
+  "nav.coach": "Luli",
   "nav.settings": "設定",
   "nav.primary": "メイン",
   "app.title": "好好吃饭",

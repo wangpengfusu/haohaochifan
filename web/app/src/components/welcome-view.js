@@ -4,12 +4,12 @@ import { getActiveLocale } from "../lib/i18n/index.js";
 
 function copy() {
   return getActiveLocale().startsWith("zh")
-    ? { title: "舟舟只希望你", wishes: ["好好吃饭", "好好睡觉"], greet: "打个招呼", mascot: "大耳朵星星舟舟" }
-    : { title: "A wish from Zhouzhou", wishes: ["Eat well", "Sleep well"], greet: "Say hello", mascot: "Zhouzhou, a big-eared star companion" };
+    ? { title: "Luli只希望你", wishes: ["好好吃饭", "好好睡觉"], greet: "打个招呼" }
+    : { title: "A wish from Luli", wishes: ["Eat well", "Sleep well"], greet: "Say hello" };
 }
 
-export function zhouzhouMascot() {
-  return '<img src="./icons/zhouzhou.svg" alt="大耳朵星星舟舟" width="240" height="208">';
+export function luliMascot() {
+  return '<img src="./icons/luli.png" alt="Luli" width="240" height="186">';
 }
 
 export class WelcomeView extends HTMLElement {
@@ -23,7 +23,7 @@ export class WelcomeView extends HTMLElement {
       <main class="welcome-view" aria-labelledby="welcome-title">
         <div class="welcome-view__copy">
           <h1 id="welcome-title"><span>${text.title}</span>${text.wishes.map(wish => `<span>${wish}</span>`).join("")}</h1>
-          <div class="welcome-view__mascot">${zhouzhouMascot()}</div>
+          <div class="welcome-view__mascot">${luliMascot()}</div>
           <button class="btn btn--primary welcome-view__cta" type="button">${text.greet}</button>
           <span role="status"></span>
         </div>
@@ -34,6 +34,7 @@ export class WelcomeView extends HTMLElement {
       if (button) button.disabled = true;
       try {
         await prefs.save({ onboardingComplete: true });
+        window.dispatchEvent(new Event("chompass-welcome-greeted"));
         location.replace("#/coach");
       } catch {
         if (button) button.disabled = false;

@@ -1388,7 +1388,7 @@ für dich ein</string>
     <string name="nutrition_stale_composition">Für die vorherige Zusammensetzung geschätzt. Die Werte passen möglicherweise nicht zu den geänderten Zutaten.</string>
     <string name="nutrition_stale_reestimate">Neu schätzen</string>
 
-    <string name="coach_title">Coach</string>
+    <string name="coach_title">Luli</string>
 
     <string name="coach_reset_chat_a11y">Chat zurücksetzen</string>
 
@@ -4474,7 +4474,7 @@ für dich ein</string>
     <string name="notif_scale_sync_awaiting_user">Wähle den Profil-Platz auf deinem Telefon</string>
     <string name="notif_scale_sync_awaiting_consent">Gib den 4-stelligen Code der Waage auf deinem Telefon ein</string>
 
-    <!-- Current Zhouzhou flow and fixed Bailian connection. -->
+    <!-- Current Luli flow and fixed Bailian connection. -->
     <string name="onboarding_explore_first">Erst erkunden</string>
     <string name="onboarding_required_hint">Wähle zuerst die Angaben auf dieser Seite aus oder gib sie ein.</string>
     <string name="onboarding_goal_weight_note">Die Ziele basieren zunächst auf einem moderaten Tempo von etwa 0,5 kg pro Woche. Du kannst es später ändern.</string>
@@ -4498,14 +4498,14 @@ für dich ein</string>
     <string name="home_profile_more_settings">Weitere Einstellungen</string>
     <string name="onboarding_provider_subtitle">Lebensmittelerkennung und Coaching nutzen Alibaba Cloud Bailian.</string>
     <string name="onboarding_provider_footer">Verwende einen Bailian-API-Schlüssel aus der Region Peking. Dein Schlüssel wird verschlüsselt auf diesem Gerät gespeichert.</string>
-    <string name="welcome_title">Zhouzhou wünscht dir</string>
+    <string name="welcome_title">Luli wünscht dir</string>
     <string name="welcome_wish_food">Gut zu essen</string>
     <string name="welcome_wish_sleep">Gut zu schlafen</string>
     <string name="fitness_paused">Pausiert</string>
     <string name="fitness_pause">Pausieren</string>
     <string name="fitness_resume">Fortsetzen</string>
     <string name="fitness_frequency">%1$d × pro Woche</string>
-    <string name="fitness_chat">Meinen Alltag mit Zhouzhou besprechen</string>
+    <string name="fitness_chat">Meinen Alltag mit Luli besprechen</string>
     <string name="welcome_greet">Hallo sagen</string>
     <string name="fitness_plan_eyebrow">Bewege dich in deinem Tempo</string>
     <string name="fitness_plan_subtitle">Ein Wochenrhythmus, den du jederzeit anpassen kannst.</string>

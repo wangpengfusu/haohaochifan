@@ -6,7 +6,7 @@ export const ru = Object.freeze({
   "settings.goals.full_credit_hint": "Прибавляет измеренный расход за сегодня к полной цели. По умолчанию выключено. Измеренный расход есть только на Android; здесь бюджет — полная цель плюс ручной расход.",
   "nav.home": "Главная",
   "nav.progress": "Прогресс",
-  "nav.coach": "Коуч",
+  "nav.coach": "Luli",
   "nav.settings": "Настройки",
   "nav.primary": "Основная",
   "app.title": "好好吃饭",

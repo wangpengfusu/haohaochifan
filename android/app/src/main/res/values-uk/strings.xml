@@ -932,7 +932,7 @@
     <string name="coach_confirm_log_food_title">Записати цю їжу?</string>
     <string name="coach_confirm_log_water_title">Записати цю воду?</string>
     <string name="coach_confirm_log_weight_title">Записати цю вагу?</string>
-    <string name="coach_title">Тренер</string>
+    <string name="coach_title">Luli</string>
     <string name="context_note_weight_hint">Якщо порція зважена, вкажи грами тут. Точна вага підвищує точність більше, ніж назва чи склад.</string>
     <string name="context_note_weight_placeholder">напр. 280</string>
     <string name="context_note_weight_section">Загальна вага (необов\'язково)</string>

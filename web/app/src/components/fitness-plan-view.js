@@ -69,8 +69,8 @@ export class FitnessPlanView extends HTMLElement {
         </header>
         <details class="home-profile-summary">
           <summary><span>个人信息</span><span>${facts ? "已填写" : "选填"}</span></summary>
-          <div class="home-profile-summary__body"><p>${escapeHtml(facts || "可以随时和舟舟聊聊你的身高、体重和体脂率。")}</p>
-            <a href="#/coach?request=profile">和舟舟更新信息</a><a href="#/progress">身体趋势</a><a href="#/settings">更多设置</a></div>
+          <div class="home-profile-summary__body"><p>${escapeHtml(facts || "可以随时和Luli聊聊你的身高、体重和体脂率。")}</p>
+            <a href="#/coach?request=profile">和Luli更新信息</a><a href="#/progress">身体趋势</a><a href="#/settings">更多设置</a></div>
         </details>
         ${plan && !this.editing ? this.renderWeek(plan) : ""}
         ${!plan && !this.editing ? `
@@ -80,7 +80,7 @@ export class FitnessPlanView extends HTMLElement {
             <p>${text.emptyBody}</p>
             <button class="btn btn--primary" type="button" data-create>${text.create}</button>
           </article>` : ""}
-        ${!this.editing ? `<a href="#/coach">${getActiveLocale().startsWith("zh") ? "和舟舟聊聊运动安排" : "Discuss my routine with Zhouzhou"}</a>` : ""}
+        ${!this.editing ? `<a href="#/coach">${getActiveLocale().startsWith("zh") ? "和Luli聊聊运动安排" : "Discuss my routine with Luli"}</a>` : ""}
 
       </section>`;
 

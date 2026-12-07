@@ -11,7 +11,6 @@ import { runCoachTurn, applyProposal } from "../lib/ai/coach.js";
 import { listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
 import { fileToJpegBase64 } from "../lib/ai/image.js";
 import { chat, prefs, profile } from "../lib/db.js";
-import { openConfirm } from "../lib/ui/dialog.js";
 import { createSpeechCapture } from "../lib/speech.js";
 import { resolveProviderModel } from "../lib/ai/providers.js";
 import { escapeHtml } from "../lib/ui/html.js";
@@ -121,10 +120,7 @@ export class CoachView extends HTMLElement {
       return;
     }
     this.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
-        <food-companion></food-companion>
-        <button type="button" class="chip" data-clear-chat ${this.sending?"disabled":""}>${t("coach.clear_chat")}</button>
-      </div>
+      <food-companion></food-companion>
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -143,7 +139,7 @@ export class CoachView extends HTMLElement {
       <form class="coach-input coach-composer" id="coach-form">
         ${this.photo || this.photoLoading ? `<div class="coach-attachment" data-attachment>
           ${this.photoLoading ? `<span class="coach-photo-loading" role="status">读取中</span>` : `<img src="data:image/jpeg;base64,${this.photo.base64}" alt="已选择的图片">`}
-          <div><b>${this.photoLoading ? "正在读取图片…" : "已选 1 张图片"}</b><span>${this.sending ? "舟舟正在看图…" : "直接发送，或补充一句"}</span></div>
+          <div><b>${this.photoLoading ? "正在读取图片…" : "已选 1 张图片"}</b><span>${this.sending ? "Luli正在看图…" : "直接发送，或补充一句"}</span></div>
           <button type="button" class="coach-icon-button" data-remove-photo aria-label="移除图片" ${this.sending || this.photoLoading ? "disabled" : ""}>×</button>
         </div>` : ""}
         <div class="coach-composer-row">
@@ -153,11 +149,11 @@ export class CoachView extends HTMLElement {
           </div></details>
           <input type="file" accept="image/*" id="coach-photo" hidden>
           <input type="file" accept="image/*" capture="environment" id="coach-camera" hidden>
-          <textarea id="coach-text" rows="1" aria-label="跟舟舟说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "跟舟舟说说话…"}" ${this.sending || this.photoLoading ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
+          <textarea id="coach-text" rows="1" aria-label="跟Luli说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "跟Luli说说话…"}" ${this.sending || this.photoLoading ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
           ${createSpeechCapture().supported && !this.photo && !this.draftText ? `<button type="button" class="coach-icon-button" data-voice aria-label="语音输入" ${this.sending ? "disabled" : ""}>${MIC_ICON}</button>` : ""}
           <button type="submit" class="coach-send" aria-label="发送" ${this.sending || this.photoLoading || (!this.photo && !this.draftText.trim()) ? "disabled" : ""}>${this.sending || this.photoLoading ? `<span class="coach-spinner"></span>` : "↑"}</button>
         </div>
-        <p id="coach-status" role="status" aria-live="polite">${escapeHtml(this.composerError || (this.sending ? "舟舟正在想…" : ""))}</p>
+        <p id="coach-status" role="status" aria-live="polite">${escapeHtml(this.composerError || (this.sending ? "Luli正在想…" : ""))}</p>
       </form>
     `;
 
@@ -225,35 +221,6 @@ export class CoachView extends HTMLElement {
       const values = Object.fromEntries(Array.from(fields, ([k,v]) => [k,v === "" ? null:Number(v)]));
       this.saveDetails(values,index);
     }));
-    this.querySelector("[data-clear-chat]")?.addEventListener("click", async () => {
-      if (this.sending || this.advancing) return;
-      const ok = await openConfirm({
-        title: t("coach.clear_chat"),
-        message: t("coach.clear_confirm"),
-        confirmLabel: t("coach.clear"),
-        danger: true,
-      });
-      if (!ok || !this.isConnected || this.sending || this.advancing) return;
-      this.advancing = true;
-      try {
-        await chat.clear();
-        await savePlanDraft(null);
-        this.history = [];
-        retainedDraft = null;
-        this.failedTurn = null;
-        this.draftText = "";
-        this.photoRevision++;
-        this.photoLoading = false;
-        this.photo = null;
-        this.pendingProposals = [];
-        this.planDraft = null;
-        this.editingPlan = false;
-        this.composerError = "";
-        if (this.isConnected) this.render();
-      } catch {
-        if (this.isConnected) this.querySelector("#coach-status").textContent = "清除失败，请重试。";
-      } finally { this.advancing = false; }
-    });
     this.querySelectorAll("[data-confirm]").forEach((btn) =>
       btn.addEventListener("click", () => this.onConfirm(Number(btn.getAttribute("data-confirm"))))
     );
@@ -498,8 +465,8 @@ export class CoachView extends HTMLElement {
 }
 
 function renderBubble(m) {
-  const who = m.role === "assistant" ? t("coach.role_coach") : t("coach.role_you");
-  return `<div class="coach-bubble coach-bubble--${m.role}"><strong>${who}</strong>${m.image?.base64 ? `<img class="coach-sent-photo" src="data:image/jpeg;base64,${m.image.base64}" alt="已发送的图片">` : ""}<p>${escapeHtml(m.text || "")}</p></div>`;
+  const who = m.role === "user" ? `<strong>${t("coach.role_you")}</strong>` : "";
+  return `<div class="coach-bubble coach-bubble--${m.role}">${who}${m.image?.base64 ? `<img class="coach-sent-photo" src="data:image/jpeg;base64,${m.image.base64}" alt="已发送的图片">` : ""}<p>${escapeHtml(m.text || "")}</p></div>`;
 }
 
 /** @param {"kcal"|"kj"} [unit] */

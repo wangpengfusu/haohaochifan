@@ -12,7 +12,7 @@
 
     <style name="Theme.Chompass.Splash.Base" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/app_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/zhouzhou_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/luli_splash</item>
         <item name="postSplashScreenTheme">@style/Theme.Chompass</item>
     </style>
 

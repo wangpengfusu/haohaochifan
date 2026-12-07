@@ -233,7 +233,7 @@ internal fun PersonalInfoSummary(
                 TextButton(onClick = { onOpenProgress?.invoke() }) { Text(stringResource(R.string.nav_progress)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { onOpenProfile?.invoke() }) {
-                        Text("和舟舟更新信息")
+                        Text("和Luli更新信息")
                     }
                     TextButton(onClick = { onOpenSettings?.invoke() }) {
                         Text(stringResource(R.string.home_profile_more_settings))
@@ -887,7 +887,7 @@ fun HomeScreen(
                     ui.coachPlan?.nutrition?.takeIf { it.effectiveFrom != null && ui.date.toString() >= it.effectiveFrom }?.let { nutrition ->
                         Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Column(Modifier.padding(16.dp)) {
-                                Text(ui.coachPlan?.title.orEmpty().ifBlank { "舟舟的饮食安排" }, style = MaterialTheme.typography.titleMedium)
+                                Text(ui.coachPlan?.title.orEmpty().ifBlank { "Luli的饮食安排" }, style = MaterialTheme.typography.titleMedium)
                                 Text(nutrition.guidance)
                             }
                         }

@@ -1009,7 +1009,7 @@
     <string name="coach_logged_water">Eau enregistrée : %1$d ml.</string>
     <string name="coach_logged_discard">D\'accord, je n\'enregistre pas.</string>
     <string name="coach_confirm_log_weight_title">Enregistrer ce poids ?</string>
-    <string name="coach_title">Coach</string>
+    <string name="coach_title">Luli</string>
     <string name="context_note_weight_hint">Si vous avez pesé la portion, saisissez les grammes ici. Le poids exact améliore la précision plus qu\'un titre ou une liste d\'ingrédients seuls.</string>
     <string name="context_note_weight_placeholder">ex. 280</string>
     <string name="context_note_weight_section">Poids total (facultatif)</string>
