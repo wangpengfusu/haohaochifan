@@ -51,8 +51,10 @@ export function validateDetails(value) {
 }
 
 /** One read-write transaction keeps confirmation and the destination records consistent. */
-async function updateRecords(update) {
+/** @param {AbortSignal} [signal] */
+async function updateRecords(update, signal) {
   const db = await getDatabase();
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(["prefs", "profile"], "readwrite");
     const prefsStore = tx.objectStore("prefs");
@@ -60,6 +62,11 @@ async function updateRecords(update) {
     const p = prefsStore.get("singleton");
     const body = profileStore.get("singleton");
     let failure, result;
+    const abort = () => {
+      // The transaction may already have committed before oncomplete runs.
+      try { tx.abort(); } catch (error) { if (error.name !== "InvalidStateError") throw error; }
+    };
+    signal?.addEventListener("abort", abort, {once: true});
     body.onsuccess = () => {
       try {
         result = update(p.result ?? {id:"singleton"}, body.result);
@@ -67,14 +74,21 @@ async function updateRecords(update) {
         if (result.profile) profileStore.put(result.profile);
       } catch (error) { failure = error; tx.abort(); }
     };
-    tx.oncomplete = () => resolve(result.prefs);
-    tx.onabort = tx.onerror = () => reject(failure ?? tx.error ?? new Error("保存失败，请重试。"));
+    tx.oncomplete = () => {
+      signal?.removeEventListener("abort", abort);
+      resolve(result.prefs);
+    };
+    tx.onabort = () => {
+      signal?.removeEventListener("abort", abort);
+      reject(failure ?? signal?.reason ?? tx.error ?? new Error("保存失败，请重试。"));
+    };
   });
 }
 
-export async function savePlanDraft(value) {
+/** @param {AbortSignal} [signal] */
+export async function savePlanDraft(value, signal) {
   const draft = value == null ? null : validatePlan(value);
-  return updateRecords(p => ({prefs:{...p,coachPlanDraft:draft}}));
+  return updateRecords(p => ({prefs:{...p,coachPlanDraft:draft}}), signal);
 }
 
 export async function confirmPlan(expected, edited) {

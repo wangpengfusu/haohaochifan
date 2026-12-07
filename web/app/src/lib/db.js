@@ -616,44 +616,46 @@ export const DEFAULT_PREFS = /** @type {AppPrefs} */ ({
 
 });
 
+/** @returns {AppPrefs} */
+function normalizePrefs(row) {
+  if (!row) return { ...DEFAULT_PREFS, optionalNutrientGoals: { ...DEFAULT_OPTIONAL_NUTRIENT_GOALS } };
+  const { id: _id, ...rest } = row;
+  const merged = { ...DEFAULT_PREFS, ...rest, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
+  merged.optionalNutrientGoals = {
+    ...DEFAULT_OPTIONAL_NUTRIENT_GOALS,
+    ...(rest.optionalNutrientGoals || {}),
+  };
+  // WS5 one-time migration: the tracker's legacy daily-limit pref
+  // (caffeineDailyLimitMg) was an alias of optionalNutrientGoals.caffeineMg
+  // and the two could disagree. A customized legacy value wins once over the
+  // still-default goal, then the key is dropped and never written again —
+  // the Goals & Nutrition caffeine goal is the single daily-max knob.
+  merged.optionalNutrientGoals = migrateLegacyCaffeineLimit(merged.optionalNutrientGoals, rest.caffeineDailyLimitMg);
+  delete merged.caffeineDailyLimitMg;
+  return merged;
+}
+
 export const prefs = {
   /** @returns {Promise<AppPrefs>} */
   async load() {
-    const row = await (await store("prefs")).get(PREFS_ID);
-    if (!row) return { ...DEFAULT_PREFS, optionalNutrientGoals: { ...DEFAULT_OPTIONAL_NUTRIENT_GOALS } };
-    const { id: _id, ...rest } = row;
-    const merged = { ...DEFAULT_PREFS, ...rest, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
-    merged.optionalNutrientGoals = {
-      ...DEFAULT_OPTIONAL_NUTRIENT_GOALS,
-      ...(rest.optionalNutrientGoals || {}),
-    };
-    // WS5 one-time migration: the tracker's legacy daily-limit pref
-    // (caffeineDailyLimitMg) was an alias of optionalNutrientGoals.caffeineMg
-    // and the two could disagree. A customized legacy value wins once over the
-    // still-default goal, then the key is dropped and never written again —
-    // the Goals & Nutrition caffeine goal is the single daily-max knob.
-    const migrated = migrateLegacyCaffeineLimit(merged.optionalNutrientGoals, rest.caffeineDailyLimitMg);
-    if (migrated !== merged.optionalNutrientGoals) {
-      merged.optionalNutrientGoals = migrated;
-      const clean = { ...merged };
-      delete clean.caffeineDailyLimitMg;
-      await (await store("prefs")).put({ id: PREFS_ID, ...clean });
+    const preferences = await store("prefs");
+    const row = await preferences.get(PREFS_ID);
+    if (row && Object.hasOwn(row, "caffeineDailyLimitMg")) {
+      const updated = await preferences.update(PREFS_ID, latest => ({id: PREFS_ID, ...normalizePrefs(latest)}));
+      return normalizePrefs(updated);
     }
-    delete merged.caffeineDailyLimitMg;
-    return merged;
+    return normalizePrefs(row);
   },
   /** @param {Partial<AppPrefs>} patch */
   async save(patch) {
-    const current = await this.load();
-    const next = { ...current, ...patch, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
-    if (patch.optionalNutrientGoals) {
-      next.optionalNutrientGoals = {
-        ...DEFAULT_OPTIONAL_NUTRIENT_GOALS,
-        ...current.optionalNutrientGoals,
-        ...patch.optionalNutrientGoals,
-      };
-    }
-    return (await store("prefs")).put({ id: PREFS_ID, ...next });
+    await (await store("prefs")).update(PREFS_ID, row => {
+      const current = normalizePrefs(row);
+      const next = { ...current, ...patch, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
+      if (patch.optionalNutrientGoals) {
+        next.optionalNutrientGoals = { ...current.optionalNutrientGoals, ...patch.optionalNutrientGoals };
+      }
+      return { id: PREFS_ID, ...next };
+    });
   },
 };
 

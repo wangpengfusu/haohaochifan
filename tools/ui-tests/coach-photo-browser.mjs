@@ -35,8 +35,18 @@ try {
  }`);
  await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
  await wait('!!document.querySelector("#coach-photo")');
- await click('[data-skip]');await click('[data-chat]');
+ await click('[data-skip]');await wait('!!document.querySelector("[data-plan]")');
  const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ await js(`document.querySelector('#coach-text').value='稍后再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
+ const beforePlan = await js('window.calls.length');
+ await click('[data-plan]');
+ await wait(`window.calls.length > ${beforePlan} && !document.querySelector("coach-view").sending`);
+ assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /健身计划草案/);
+ assert.equal(await js('document.querySelector("#coach-text").value'), '稍后再问这张图');
+ assert.equal(await js('!!document.querySelector("[data-attachment] img")'), true);
+ await click('[data-remove-photo]');
+ await js(`document.querySelector('#coach-text').value='';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  await choose();await wait('!!document.querySelector("[data-attachment] img")');
  assert.equal(await js('document.querySelector("#coach-text").value'),'');
  assert.equal(await js('document.querySelector(".coach-send").disabled'),false);
@@ -96,6 +106,18 @@ try {
  await click('[data-remove-photo]');
  await js(`document.querySelector('#coach-text').value='';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  await wait('!!document.querySelector("[data-confirm-plan]")');
+ assert.equal(await js(`(async()=>{
+   const {prefs}=await import("./src/lib/db.js");
+   const {savePlanDraft}=await import("./src/lib/coach-plan.js");
+   const before=JSON.stringify((await prefs.load()).coachPlanDraft);
+   await Promise.all([prefs.save({coachTabEnabled:false}),prefs.save({showFasting:true})]);
+   const saved=await prefs.load();
+   const controller=new AbortController();
+   const stopped=savePlanDraft({...saved.coachPlanDraft,title:"Canceled"},controller.signal);
+   controller.abort();
+   try { await stopped; return false; } catch (error) { if (error.name !== "AbortError") throw error; }
+   return saved.coachTabEnabled === false && saved.showFasting === true && before === JSON.stringify((await prefs.load()).coachPlanDraft);
+ })()`), true);
  await click('[data-confirm-plan]');await wait('!document.querySelector("coach-view").planDraft');
  assert.match(await js('document.querySelector("#coach-status").textContent'),/今日摄入/);
  await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("[data-coach-nutrition]")');
@@ -111,5 +133,7 @@ try {
  await click('[data-confirm="0"]');await wait('!!document.querySelector("entry-form button[type=submit]")');
  await click('entry-form button[type=submit]');await wait('!!document.querySelector("diary-view")');
  assert.equal(await js('(async()=>{const {foodEntries}=await import("./src/lib/db.js");return (await foodEntries.all()).filter(e=>e.name==="图片饮料").length})()'),1);
+ await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-text")');
+ assert.equal(await js('!!document.querySelector("[data-confirm]")'),false);
  console.log('PASS single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

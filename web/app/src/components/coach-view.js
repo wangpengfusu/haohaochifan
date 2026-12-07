@@ -3,7 +3,7 @@ import "./food-companion.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
-import { confirmDetails, validateDetails, validatePlan, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt } from "../lib/coach-plan.js";
+import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt } from "../lib/coach-plan.js";
 import { loadMemory } from "../lib/memory/store.js";
 import { activeMemories, contextKey, memoryPrompt } from "../lib/memory/core.js";
 import { captureRerender } from "../lib/ui/rerender.js";
@@ -74,7 +74,7 @@ export class CoachView extends HTMLElement {
     const text = CONVERSATION_REQUESTS[request];
     if (!text) return;
     sessionStorage.removeItem("zhouzhou-conversation-request");
-    this.onSend(new Event("submit"), text);
+    void this.onSend(new Event("submit"), text);
   }
 
   disconnectedCallback() {
@@ -233,17 +233,26 @@ export class CoachView extends HTMLElement {
         confirmLabel: t("coach.clear"),
         danger: true,
       });
-      if (!ok) return;
-      this.history = [];
-      retainedDraft = null;
-      this.failedTurn = null;
-      this.draftText = "";
-      this.photo = null;
-      this.pendingProposals = [];
-      await chat.clear();
-      await savePlanDraft(null);
-      this.planDraft = null;
-      this.render();
+      if (!ok || !this.isConnected || this.sending || this.advancing) return;
+      this.advancing = true;
+      try {
+        await chat.clear();
+        await savePlanDraft(null);
+        this.history = [];
+        retainedDraft = null;
+        this.failedTurn = null;
+        this.draftText = "";
+        this.photoRevision++;
+        this.photoLoading = false;
+        this.photo = null;
+        this.pendingProposals = [];
+        this.planDraft = null;
+        this.editingPlan = false;
+        this.composerError = "";
+        if (this.isConnected) this.render();
+      } catch {
+        if (this.isConnected) this.querySelector("#coach-status").textContent = "清除失败，请重试。";
+      } finally { this.advancing = false; }
     });
     this.querySelectorAll("[data-confirm]").forEach((btn) =>
       btn.addEventListener("click", () => this.onConfirm(Number(btn.getAttribute("data-confirm"))))
@@ -259,9 +268,7 @@ export class CoachView extends HTMLElement {
   async requestPlan() {
     if (this.sending) return;
     if (!await this.advanceGuide({...this.guide,stage:"done"})) return;
-    const input = /** @type {HTMLInputElement} */ (this.querySelector("#coach-text"));
-    input.value = "请根据我们聊过的信息，帮我制定一份完整、容易开始的健身计划草案。";
-    this.onSend(new Event("submit"));
+    await this.onSend(new Event("submit"), "请根据我们聊过的信息，帮我制定一份完整、容易开始的健身计划草案。");
   }
 
   async saveDetails(raw, index = null) {
@@ -353,7 +360,7 @@ export class CoachView extends HTMLElement {
 
   async onSend(ev, requestText = null) {
     ev.preventDefault();
-    if (this.sending || this.advancing || this.photoLoading) return;
+    if (this.sending || this.advancing || (!requestText && this.photoLoading)) return;
     const textInput = /** @type {HTMLInputElement} */ (this.querySelector("#coach-text"));
     const text = (requestText ?? textInput.value).trim();
     const image = requestText ? null : this.photo;
@@ -425,7 +432,12 @@ export class CoachView extends HTMLElement {
         history: this.history.slice(0, -1).filter(m=>(m.memoryContextKey??"")===key).map(m=>({role:m.role,text:m.text})),
         memoryData: [memoryPrompt(memory, Date.now()), bodyFacts(this.guide)].filter(Boolean).join("\n"),
         signal: this.connection.signal,
-        assertContext: async () => { this.connection.signal.throwIfAborted(); if(contextKey(await loadMemory(),Date.now())!==key) throw new Error("资料已变更，请重新发送。旧回复未保存。"); },
+        assertContext: async () => {
+          this.connection.signal.throwIfAborted();
+          const currentMemory = await loadMemory();
+          this.connection.signal.throwIfAborted();
+          if (contextKey(currentMemory, Date.now()) !== key) throw new Error("资料已变更，请重新发送。旧回复未保存。");
+        },
         userText,
         image: image ?? undefined,
       });
@@ -435,7 +447,7 @@ export class CoachView extends HTMLElement {
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
       if (draft) {
-        const saved = await savePlanDraft(validatePlan(draft.input));
+        const saved = await savePlanDraft(draft.input, this.connection.signal);
         this.planDraft = saved.coachPlanDraft;
         this.editingPlan = false;
       }
@@ -458,19 +470,28 @@ export class CoachView extends HTMLElement {
   }
 
   async onConfirm(index) {
+    if (this.sending || this.advancing) return;
     const tc = this.pendingProposals[index];
     if (!tc) return;
     if (tc.name === "propose_log_food") {
       const q = encodeURIComponent(JSON.stringify({ ...tc.input, source: "ai_estimated" }));
+      this.pendingProposals = this.pendingProposals.filter(p => p !== tc);
       location.hash = `#/entry/new?date=${encodeURIComponent(tc.input.date)}&prefill=${q}`;
       return;
     }
-    await applyProposal(tc);
-    this.pendingProposals = this.pendingProposals.filter((_, i) => i !== index);
-    this.render();
+    this.advancing = true;
+    try {
+      await applyProposal(tc);
+      this.pendingProposals = this.pendingProposals.filter(p => p !== tc);
+      if (retainedDraft) retainedDraft.proposals = retainedDraft.proposals.filter(p => p !== tc);
+      if (this.isConnected) this.render();
+    } catch {
+      if (this.isConnected) this.querySelector("#coach-status").textContent = "保存失败，请重试。";
+    } finally { this.advancing = false; }
   }
 
   onDiscard(index) {
+    if (this.sending || this.advancing) return;
     this.pendingProposals = this.pendingProposals.filter((_, i) => i !== index);
     this.render();
   }

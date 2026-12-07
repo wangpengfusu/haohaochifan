@@ -51,6 +51,24 @@ export class Store {
     return wrapTransaction(tx);
   }
 
+  /** @param {IDBValidKey} key @param {(current: any) => any} change */
+  update(key, change) {
+    const tx = this.db.transaction(this.name, "readwrite");
+    const os = tx.objectStore(this.name);
+    const read = os.get(key);
+    let value, failure;
+    read.onsuccess = () => {
+      try {
+        value = change(read.result);
+        os.put(value);
+      } catch (error) {
+        failure = error;
+        tx.abort();
+      }
+    };
+    return wrapTransaction(tx).then(() => value, error => { throw failure ?? error; });
+  }
+
   /** Bulk put in a single readwrite transaction (demo seeding). */
   putAll(values) {
     const tx = this.db.transaction(this.name, "readwrite");
