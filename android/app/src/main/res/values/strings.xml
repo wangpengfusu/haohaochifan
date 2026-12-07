@@ -395,14 +395,14 @@
     <string name="onboarding_health_connect">Connect</string>
 
     <string name="onboarding_provider_title">Bring Your Own AI</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
+    <string name="onboarding_provider_subtitle">Food recognition and coaching connect through Alibaba Cloud Bailian.</string>
     <string name="onboarding_provider_recommended_title">Recommended: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Free and high quality. Best for food photos.</string>
     <string name="onboarding_provider_howto_title">How to get a free Google AI Studio key</string>
     <string name="onboarding_provider_step_1">Open aistudio.google.com/apikey (tap to open)</string>
     <string name="onboarding_provider_step_2">Sign in with Google and create an API key</string>
     <string name="onboarding_provider_step_3">Paste it below and tap Test key</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
+    <string name="onboarding_provider_footer">Use a Bailian API key from the Beijing region. Your key is encrypted and stored on this device.</string>
     <string name="onboarding_ai_free_tier_note">Free tier covers the Flash models; Pro models need billing on your AI Studio project.</string>
     <string name="onboarding_skip_ai">Skip for now</string>
     <string name="onboarding_skip_ai_title">Continue without a cloud key?</string>
@@ -1172,15 +1172,15 @@
     <string name="settings_section_goals">Goals &amp; Nutrition</string>
     <string name="settings_section_nutrition_targets">Calories &amp; Macros</string>
     <string name="settings_section_nutrition_targets_summary">Calories, macros, energy goals</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
+    <string name="settings_section_ai">Bailian AI</string>
+    <string name="settings_section_ai_summary">Bailian models and API key</string>
     <string name="settings_section_speech">Speech-to-Text</string>
     <string name="settings_section_speech_summary">Provider, language, key</string>
     <string name="settings_section_health">Health Data</string>
     <string name="settings_section_health_summary">Health Connect, background sync</string>
     <string name="settings_group_app_display">Display</string>
     <string name="settings_group_trackers">Trackers &amp; Reminders</string>
-    <string name="settings_group_ai">百炼 AI</string>
+    <string name="settings_group_ai">Bailian AI</string>
     <string name="settings_group_coach">Coach</string>
     <string name="settings_group_coach_summary">Coach tab, custom instructions</string>
     <string name="settings_group_data">Data &amp; Backup</string>
@@ -1190,7 +1190,7 @@
     <string name="settings_group_food_summary">Logging, serving sizes, photo analysis</string>
     <string name="settings_group_app_summary">Appearance, theme, home &amp; progress, language</string>
     <string name="settings_group_trackers_summary">Water, nicotine, caffeine, fasting, reminders</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
+    <string name="settings_group_ai_summary">Bailian models and API key</string>
     <string name="settings_group_data_summary">Export, import, sync, danger zone</string>
     <string name="settings_group_support">Support &amp; Feedback</string>
     <string name="settings_group_support_summary">Report issues, request features, donate</string>

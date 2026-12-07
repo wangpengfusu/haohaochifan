@@ -101,7 +101,7 @@ class SettingsIndexTest {
             "diet", "keto", "calories", "protein", "carbs", "fat", "fiber",
             "recalculate", "formula", "serving", "grams", "meal", "photo",
             "dark", "theme", "language", "week", "progress", "water", "nicotine",
-            "caffeine", "journal", "reminders", "speech", "voice", "api key", "model", "fallback",
+            "caffeine", "journal", "reminders", "speech", "voice", "api key", "model", "bailian",
             "health connect", "export", "import", "backup", "webdav", "delete",
             "favorites", "saved foods",
         )
@@ -110,6 +110,12 @@ class SettingsIndexTest {
             val hit = resolved.any { settingsSearchMatchesFolded(it, foldedQuery) }
             assertTrue("no index entry covers query '$q'", hit)
         }
+    }
+
+    @Test
+    fun `fixed Bailian settings do not advertise provider fallback`() {
+        val resolved = resolveSettingsIndex(context)
+        assertFalse(resolved.any { settingsSearchMatchesFolded(it, settingsSearchFold("fallback")) })
     }
 
     @Test
