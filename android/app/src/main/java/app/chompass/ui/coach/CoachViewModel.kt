@@ -107,6 +107,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     private val _ui = MutableStateFlow(CoachUiState())
     val ui: StateFlow<CoachUiState> = _ui.asStateFlow()
 
+    internal val composer = CoachComposerDraft()
+    internal fun loadPhoto(read: () -> ByteArray) { if (!_ui.value.sending) composer.load(viewModelScope, read) }
+
     private var retryMessage: ChatMessage? = null
     private var retryImage: ByteArray? = null
 
@@ -374,6 +377,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun resetConversation() {
+        retryMessage = null
+        retryImage = null
+        composer.sent()
         viewModelScope.launch { container.chatRepository.clear(); container.prefs.storeCoachPlanDraft(null); _ui.value = _ui.value.copy(pendingDetails = null, savedNotice = null) }
     }
 
