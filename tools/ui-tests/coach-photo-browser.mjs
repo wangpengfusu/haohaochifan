@@ -30,6 +30,10 @@ try {
  assert.equal(await js('!!document.querySelector("food-companion .food-companion__origin p")'),true);
  assert.equal(await js('document.querySelectorAll("food-companion").length'),1);
  assert.equal(await js('!!document.querySelector("[data-clear-chat]")'),false);
+ assert.equal(await js(`(async()=>{
+   const {chat,foodEntries,prefs}=await import("./src/lib/db.js");
+   return (await chat.load()).length === 0 && (await foodEntries.all()).length === 0 && !(await prefs.load()).fitnessPlan;
+ })()`), true);
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
@@ -134,6 +138,28 @@ try {
  assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
  await click('#bottom-nav a[href="#/fitness"]');await wait('!!document.querySelector("fitness-plan-view")');
  await wait('document.querySelector("fitness-plan-view").textContent.includes("一起好好吃饭")');
+ await click('[data-fitness-nutrition] summary');
+ assert.match(await js('document.querySelector("[data-fitness-nutrition][open]").textContent'),/早餐燕麦和鸡蛋/);
+ await click('[data-edit]');
+ await js(`const minutes=document.querySelector('#fitness-minutes');minutes.value='45';minutes.dispatchEvent(new Event('input'))`);
+ await click('[data-rhythm] button[type="submit"]');
+ await wait('!document.querySelector("[data-rhythm]") && document.querySelector("[data-duration]").textContent.includes("45")');
+ // A past scheduled day can be marked, persisted across tabs, and undone.
+ await click('[data-previous-week]');
+ const priorWorkout=await js('[...document.querySelectorAll(".fitness-day.is-training")][0].dataset.fitnessDate');
+ await click(`[data-fitness-date="${priorWorkout}"]`);
+ await click('[data-view-workout]');
+ await click('[data-fitness-complete]');
+ await wait('!document.querySelector(".fitness-dialog")');
+ assert.match(await js(`document.querySelector('[data-fitness-date="${priorWorkout}"]').textContent`),/已练不欠/);
+ await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("diary-view")');
+ await click('#bottom-nav a[href="#/fitness"]');await click('[data-previous-week]');
+ await click(`[data-fitness-date="${priorWorkout}"]`);
+ await click('[data-view-workout]');
+ await click('[data-fitness-complete]');
+ await wait('!document.querySelector(".fitness-dialog")');
+ assert.doesNotMatch(await js(`document.querySelector('[data-fitness-date="${priorWorkout}"]').textContent`),/已练不欠/);
+ assert.match(await js('document.querySelector("[data-duration]").textContent'),/45/);
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-photo")');
  await js('window.planProposal=false');
  // A food suggestion must still require review, and save exactly one diary entry.
@@ -143,6 +169,7 @@ try {
  await click('[data-confirm="0"]');await wait('!!document.querySelector("entry-form button[type=submit]")');
  await click('entry-form button[type=submit]');await wait('!!document.querySelector("diary-view")');
  assert.equal(await js('(async()=>{const {foodEntries}=await import("./src/lib/db.js");return (await foodEntries.all()).filter(e=>e.name==="图片饮料").length})()'),1);
+ await wait('!!document.querySelector(".meal-card__luli") && !!document.querySelector(".food-item__pills span")');
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-text")');
  assert.equal(await js('!!document.querySelector("[data-confirm]")'),false);
  const beforeReload = await js('document.querySelectorAll(".coach-bubble--user").length');

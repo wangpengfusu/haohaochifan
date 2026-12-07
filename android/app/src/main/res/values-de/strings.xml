@@ -1388,7 +1388,6 @@ für dich ein</string>
     <string name="nutrition_stale_composition">Für die vorherige Zusammensetzung geschätzt. Die Werte passen möglicherweise nicht zu den geänderten Zutaten.</string>
     <string name="nutrition_stale_reestimate">Neu schätzen</string>
 
-    <string name="coach_title">Luli</string>
 
     <string name="coach_reset_chat_a11y">Chat zurücksetzen</string>
 
@@ -4552,4 +4551,30 @@ für dich ein</string>
     <string name="home_luli_cheer_snack">Eine kleine Pause für dich!</string>
     <string name="home_luli_cheer_late_snack">Pass gut auf dich auf!</string>
     <string name="home_luli_cheer_other">Gut, dass du für dich sorgst!</string>
+    <string name="companion_food_greeting">Was hast du heute gegessen? Zeig es mir!</string>
+    <string name="companion_food_loading">Ich schaue es mir genauer an …</string>
+    <string name="fitness_calendar_legend">• Trainingstag   ·   Erholungstag</string>
+    <string name="fitness_complete">Als erledigt markieren</string>
+    <string name="fitness_cooldown">Abwärmen</string>
+    <string name="fitness_current_plan">Aktueller Plan</string>
+    <string name="fitness_days_value">%1$d Tage</string>
+    <string name="fitness_done">Erledigt</string>
+    <string name="fitness_edit_with_luli">Mit Luli den ganzen Plan bearbeiten</string>
+    <string name="fitness_frequency_label">Training pro Woche</string>
+    <string name="fitness_history">Trainingsverlauf</string>
+    <string name="fitness_meal_guidance">Essensempfehlungen</string>
+    <string name="fitness_next_week">Nächste Woche</string>
+    <string name="fitness_no_actions">Bitte Luli um Übungen für diese Einheit.</string>
+    <string name="fitness_page_title">Mein Trainingsplan</string>
+    <string name="fitness_previous_week">Vorherige Woche</string>
+    <string name="fitness_rest_tip">Wenn du dich bewegen möchtest, kannst du locker spazieren gehen oder dich leicht dehnen.</string>
+    <string name="fitness_save_error">Speichern fehlgeschlagen. Öffne die Ansicht erneut und versuche es noch einmal.</string>
+    <string name="fitness_strength">Kraft</string>
+    <string name="fitness_today">Heute</string>
+    <string name="fitness_trained">Trainiert</string>
+    <string name="fitness_training_tip">Beginne mit wenig Gewicht und mach zwischen den Sätzen eine kurze Pause.</string>
+    <string name="fitness_undo">Als offen markieren</string>
+    <string name="fitness_view_actions">Übungen ansehen</string>
+    <string name="fitness_warmup">Aufwärmen</string>
+    <string name="fitness_week_progress">Erledigt %1$d / %2$d</string>
 </resources>

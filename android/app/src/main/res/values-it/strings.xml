@@ -944,7 +944,6 @@
     <string name="coach_confirm_log_food_title">Registrare questo cibo?</string>
     <string name="coach_confirm_log_water_title">Registrare quest\'acqua?</string>
     <string name="coach_confirm_log_weight_title">Registrare questo peso?</string>
-    <string name="coach_title">Luli</string>
     <string name="context_note_weight_hint">Se hai pesato la porzione, inserisci qui i grammi. Il peso esatto migliora la precisione più del nome o dell\'elenco degli ingredienti.</string>
     <string name="context_note_weight_placeholder">es. 280</string>
     <string name="context_note_weight_section">Peso totale (facoltativo)</string>
