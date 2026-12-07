@@ -4,6 +4,7 @@ import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
+import { mealGuidancePreview } from "../lib/coach-plan.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 
 /** @typedef {import("../lib/db.js").AppPrefs["fitnessPlan"]} Plan */
@@ -21,6 +22,7 @@ function copy() {
     emptyProfile: "添加身高、体重等资料", noActions: "可以和 Luli 补充这次训练的动作安排。",
     tip: "先用轻负荷把动作做稳，每组之间留一点休息时间。",
     restTip: "想动一动的话，可以轻松散步或做几下舒展。",
+    guidanceMore: "展开全文",
     failed: "保存失败，请刷新后重试。", editWithLuli: "和 Luli 修改完整计划", stages: phaseLabels, close: "关闭",
     nutrition: "饮食安排",
   } : {
@@ -33,6 +35,7 @@ function copy() {
     emptyProfile: "Add your body measurements", noActions: "Ask Luli to add exercises for this session.",
     tip: "Start with a light load and leave time to rest between sets.",
     restTip: "A light walk or a little stretching is an option if you feel like moving.",
+    guidanceMore: "Show full guidance",
     failed: "Could not save. Refresh and try again.", editWithLuli: "Edit the full plan with Luli", stages: ["Warm-up", "Strength", "Cool-down"], close: "Close",
     nutrition: "Meal guidance",
   };
@@ -89,6 +92,8 @@ export class FitnessPlanView extends HTMLElement {
   render() {
     const c = copy();
     const plan = this.plan;
+    const mealGuidance = plan?.nutrition?.guidance?.trim();
+    const guidancePreview = mealGuidance ? mealGuidancePreview(mealGuidance) : null;
     const days = [...new Set(plan?.trainingDays)].filter(day => weekdays.includes(day)).sort();
     const minutes = Math.min(180, Math.max(10, plan?.sessionMinutes ?? 30));
     this.innerHTML = `
@@ -107,9 +112,14 @@ export class FitnessPlanView extends HTMLElement {
         </section>${this.renderWeek(days, minutes)}
         <a class="fitness-plan-view__pause" href="#/coach?request=${plan.paused ? "resume-plan" : "pause-plan"}">${plan.paused ? c.resume : c.pause}</a>`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
-        ${plan?.nutrition?.guidance ? `<details class="home-profile-summary" data-fitness-nutrition>
+        ${mealGuidance && guidancePreview ? `<details class="home-profile-summary fitness-meal-guidance" data-fitness-nutrition>
           <summary><span>${c.nutrition}</span><span aria-hidden="true">⌄</span></summary>
-          <div class="home-profile-summary__body"><p class="fitness-actions">${escapeHtml(plan.nutrition.guidance)}</p></div>
+          <div class="home-profile-summary__body">
+            <p class="meal-guidance-copy">${escapeHtml(guidancePreview.text)}</p>
+            ${guidancePreview.hasMore ? `<details class="meal-guidance-full">
+              <summary>${c.guidanceMore}</summary><p class="meal-guidance-copy">${escapeHtml(mealGuidance)}</p>
+            </details>` : ""}
+          </div>
         </details>` : ""}
         <details class="home-profile-summary">
           <summary><span>${c.profile}<small>${escapeHtml(this.facts || c.emptyProfile)}</small></span><span aria-hidden="true">⌄</span></summary>
