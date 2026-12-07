@@ -38,6 +38,31 @@ internal val PreferencesStore.fitnessPlanImpl: Flow<FitnessPlan?>
 internal suspend fun PreferencesStore.setFitnessPlanImpl(plan: FitnessPlan?) =
     setObjectPrefOrRemove(Keys.FITNESS_PLAN, FitnessPlan.serializer(), plan?.normalized())
 
+val PreferencesStore.fitnessCompletedDates: Flow<Set<String>>
+    get() = dataStore.data.map { it[Keys.FITNESS_COMPLETED_DATES].orEmpty() }
+
+suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean) {
+    dataStore.edit { data ->
+        val dates = data[Keys.FITNESS_COMPLETED_DATES].orEmpty()
+        data[Keys.FITNESS_COMPLETED_DATES] = if (completed) dates + date else dates - date
+    }
+}
+
+suspend fun PreferencesStore.saveFitnessRhythm(
+    expected: FitnessPlan,
+    days: List<Int>,
+    minutes: Int,
+) {
+    require(days.isNotEmpty() && days.distinct().size == days.size && days.all { it in 1..7 })
+    require(minutes in 10..180)
+    dataStore.edit { data ->
+        val saved = data[Keys.FITNESS_PLAN]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
+        check(saved == expected)
+        val updated = expected.copy(trainingDays = days.sorted(), sessionMinutes = minutes)
+        data[Keys.FITNESS_PLAN] = json.encodeToString(FitnessPlan.serializer(), updated)
+    }
+}
+
 val PreferencesStore.coachGuide: Flow<app.chompass.models.CoachGuide>
     get() = objectPref(Keys.COACH_GUIDE, app.chompass.models.CoachGuide.serializer()).map { it ?: app.chompass.models.CoachGuide() }
 
@@ -161,8 +186,6 @@ internal val PreferencesStore.appThemeColorImpl: Flow<String> get() = dataStore.
 internal suspend fun PreferencesStore.setAppThemeColorImpl(v: String) { dataStore.edit { it[Keys.APP_THEME_COLOR] = v } }
 
 /** Codeberg #158: bottom navigation style — pill (default) or classic docked Material bar. */
-internal val PreferencesStore.navBarStyleImpl: Flow<String> get() = dataStore.data.map { it[Keys.NAV_BAR_STYLE] ?: NAV_BAR_STYLE_PILL }
-internal suspend fun PreferencesStore.setNavBarStyleImpl(v: String) { dataStore.edit { it[Keys.NAV_BAR_STYLE] = v } }
 
     /** When ON the launcher icon stays the brand icon and never swaps activity aliases (launcher workaround, #21). */
 internal val PreferencesStore.fixedLauncherIconImpl: Flow<Boolean> get() = dataStore.data.map { it[Keys.FIXED_LAUNCHER_ICON] ?: false }

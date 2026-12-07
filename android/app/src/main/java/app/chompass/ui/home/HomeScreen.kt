@@ -167,6 +167,7 @@ internal fun PersonalInfoSummary(
     onOpenProfile: (() -> Unit)?,
     onOpenProgress: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val height = profile?.let {
@@ -179,7 +180,7 @@ internal fun PersonalInfoSummary(
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {

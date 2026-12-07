@@ -12,15 +12,13 @@ import java.time.YearMonth
 
 internal const val FOOD_ENTRIES_BUCKET_PREFIX = "foodEntries_"
 
-/** Bottom navigation style values for [Keys.NAV_BAR_STYLE] (Codeberg #158). */
-internal const val NAV_BAR_STYLE_PILL = "pill"
-internal const val NAV_BAR_STYLE_CLASSIC = "classic"
 
 internal object Keys {
         val USER_PROFILE = stringPreferencesKey("userProfile")
         val COACH_GUIDE = stringPreferencesKey("zhouzhouGuide")
         val COACH_PLAN_DRAFT = stringPreferencesKey("coachPlanDraft")
         val FITNESS_PLAN = stringPreferencesKey("fitnessPlan")
+        val FITNESS_COMPLETED_DATES = stringSetPreferencesKey("fitnessCompletedDates")
         /** Per-day goal journal (Codeberg #60, MACRO-CYCLE-D); see models/GoalJournal.kt. */
         val GOAL_JOURNAL = stringPreferencesKey("goalJournal")
         val LAST_RECALC_GOAL_SIGNATURE = stringPreferencesKey("lastRecalcGoalSignature")
@@ -190,7 +188,6 @@ internal object Keys {
         val AI_FEATURES_ENABLED = booleanPreferencesKey("aiFeaturesEnabled")
         val APP_THEME_COLOR = stringPreferencesKey("appThemeColor")
         /** Codeberg #158: bottom navigation style — pill (default) or classic docked bar. */
-        val NAV_BAR_STYLE = stringPreferencesKey("navBarStyle")
         /** Frosted-glass blur behind floating panels (Morphe traits); default ON.
          *  Key survives from the iOS era, so stored `true` simply means enabled. */
         val GLASS_BLUR_ENABLED = booleanPreferencesKey("glassBlurEnabled")

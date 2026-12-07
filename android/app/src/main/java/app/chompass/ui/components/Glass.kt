@@ -20,18 +20,10 @@ import dev.chrisbanes.haze.hazeSource
 import app.chompass.ui.theme.ChompassTraitsDefaults
 import app.chompass.ui.theme.GlassStrength
 
-/** The [HazeState] whose sources float behind the bottom pill; null where
- *  no bar is showing (onboarding) or the host hasn't created one. */
-val LocalBottomBarHaze = staticCompositionLocalOf<HazeState?> { null }
-
 /** The [HazeState] whose source is the ambient wax field; content panes
  *  frost over it. Null/empty when ambient motion is off, so
  *  [hazeGlassFill]'s solid fallback renders the panes opaque. */
 val LocalBackdropHaze = staticCompositionLocalOf<HazeState?> { null }
-
-/** Marks this node as a blur source for the bottom bar when one exists. */
-fun Modifier.bottomBarHazeSource(state: HazeState?): Modifier =
-    if (state != null) hazeSource(state) else this
 
 /** Alpha of the tint laid over the blur. 0.55 buried the blur entirely —
  *  light-on-light content read as a flat strip (device pass 2026-10-29);

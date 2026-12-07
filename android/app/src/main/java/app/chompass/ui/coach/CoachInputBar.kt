@@ -68,7 +68,6 @@ import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.services.decodeSampledBitmap
 import app.chompass.ui.navigation.BottomNavDockedControlPadding
-import app.chompass.ui.navigation.FloatingPillHeight
 import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.theme.CapsuleShape
 
