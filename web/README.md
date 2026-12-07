@@ -1,7 +1,7 @@
-# Chompass PWA (dev notes)
+# 好好吃饭 PWA (dev notes)
 
-Companion web app for Chompass: diary logging, manual/photo/barcode food entry,
-AI coach, progress, onboarding, settings. Data-interoperable with the Android
+Companion web app for 好好吃饭: diary logging, manual/photo/barcode food entry,
+Zhouzhou AI companion, progress, onboarding, settings. Data-interoperable with the Android
 app's JSON diary/body-metrics export format. Parity work targets daily-driver
 UX (Home / Progress / Settings) while staying a no-bundler Web Components app.
 
