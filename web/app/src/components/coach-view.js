@@ -304,8 +304,7 @@ export class CoachView extends HTMLElement {
       this.planDraft = null;
       this.hasPlan = true;
       this.editingPlan = false;
-      if (image) clearCompanion();
-    const memory = await loadMemory().catch(() => null);
+      const memory = await loadMemory().catch(() => null);
       const memoryContextKey = memory ? contextKey(memory, Date.now()) : "";
       if (userText) this.history.push({role:"user",text:userText,memoryContextKey});
       this.history.push({role:"assistant",text:receipt,memoryContextKey});
@@ -395,6 +394,7 @@ export class CoachView extends HTMLElement {
       return;
     }
     this.sending = true;
+    if (image) clearCompanion();
     const memory = await loadMemory().catch(() => null);
     if (!this.isConnected) return;
     if (!memory) { this.sending = false; this.composerError = "无法读取记忆，请重试。"; this.render(); return; }
