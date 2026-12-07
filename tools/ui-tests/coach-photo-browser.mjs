@@ -177,9 +177,9 @@ try {
    return JSON.stringify((await prefs.load()).fitnessPlan) === JSON.stringify(expected);
  })()`), true);
  await click('[data-edit]');
- await js(`const title=document.querySelector('[data-rhythm] input[name="title"]');title.value='  ';title.dispatchEvent(new Event('input',{bubbles:true}))`);
+ await js(`const blankFitnessTitle=document.querySelector('[data-rhythm] input[name="title"]');blankFitnessTitle.value='  ';blankFitnessTitle.dispatchEvent(new Event('input',{bubbles:true}))`);
  assert.equal(await js('document.querySelector("[data-rhythm] button[type=submit]").disabled'),true);
- await js(`const title=document.querySelector('[data-rhythm] input[name="title"]');title.value='一起好好吃饭';title.dispatchEvent(new Event('input',{bubbles:true}))`);
+ await js(`const restoredFitnessTitle=document.querySelector('[data-rhythm] input[name="title"]');restoredFitnessTitle.value='一起好好吃饭';restoredFitnessTitle.dispatchEvent(new Event('input',{bubbles:true}))`);
  await click('[data-rhythm] button[type="submit"]');
  await wait('!document.querySelector("[data-rhythm]")');
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-photo")');
