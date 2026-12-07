@@ -2,6 +2,7 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
+import app.chompass.models.Bailian
 import app.chompass.models.AIProvider
 import app.chompass.models.ServingUnitInferenceMode
 import kotlinx.coroutines.runBlocking
@@ -16,8 +17,9 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Item 5: per-row micros only for strong-class models. Weak class still gets
- * the macros-only breakdown; the user toggle remains the master opt-out.
+ * The fixed Bailian model uses per-row micros; the toggle remains the master
+ * opt-out. Legacy selections cannot change the dispatch schema. Pure helpers
+ * retain explicit weak/strong/on-device schema coverage below.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
@@ -34,9 +36,8 @@ class EntryConstituentSchemaGateTest {
     }
 
     @Test
-    fun strongModel_requestsConstituentMicros() = runBlocking {
-        prefs.setSelectedAIProvider(AIProvider.GEMINI)
-        prefs.setSelectedAIModel("gemini-3.8-flash")
+    fun bailianModel_requestsConstituentMicros() = runBlocking {
+        prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         prefs.setMealConstituentsEnabled(true)
         val prompt = captureAnalyzePrompt()
         assertTrue(prompt.contains("\"constituents\""))
@@ -45,24 +46,18 @@ class EntryConstituentSchemaGateTest {
     }
 
     @Test
-    fun liteModel_requestsMacrosOnlyBreakdown() = runBlocking {
+    fun legacyLiteModel_isNormalizedToBailianMicros() = runBlocking {
         prefs.setSelectedAIProvider(AIProvider.GEMINI)
         prefs.setSelectedAIModel("gemini-3.5-flash-lite")
         prefs.setMealConstituentsEnabled(true)
         val prompt = captureAnalyzePrompt()
         assertTrue(prompt.contains("\"constituents\""))
-        assertFalse(
-            "macros-only row must not list per-ingredient micros",
-            prompt.contains("\"constituents\":[{\"name\":\"...\",\"calories\":0,\"protein\":0.0,\"carbs\":0.0,\"fat\":0.0,\"serving_size_grams\":0.0,\"emoji\":\"...\",\"sugar\""),
-        )
-        assertFalse(prompt.contains("Each constituent micronutrient MUST sum"))
-        assertTrue(prompt.contains("with its own macros"))
+        assertTrue(prompt.contains("Each constituent micronutrient MUST sum"))
     }
 
     @Test
     fun toggleOff_omitsConstituentsSchema() = runBlocking {
-        prefs.setSelectedAIProvider(AIProvider.GEMINI)
-        prefs.setSelectedAIModel("gemini-3.8-flash")
+        prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         prefs.setMealConstituentsEnabled(false)
         val prompt = captureAnalyzePrompt()
         assertFalse(prompt.contains("\"constituents\""))
@@ -70,37 +65,27 @@ class EntryConstituentSchemaGateTest {
     }
 
     @Test
-    fun onDevice_omitsConstituentsSchema() = runBlocking {
+    fun legacyOnDeviceSelection_doesNotBypassFixedCloudSchema() = runBlocking {
         prefs.setSelectedAIProvider(AIProvider.ON_DEVICE)
         prefs.setSelectedAIModel(AIProvider.ON_DEVICE.defaultModel)
         prefs.setMealConstituentsEnabled(true)
         val prompt = captureAnalyzePrompt()
-        assertFalse(prompt.contains("\"constituents\""))
-        assertFalse(prompt.contains("Each constituent micronutrient MUST sum"))
-        // #68: lean entry schema — no micro fields, no mg/mcg units sentence.
-        assertFalse(prompt.contains("\"sodium\""))
-        assertFalse(prompt.contains("mg for cholesterol"))
-        assertTrue(prompt.contains("\"unit_options\""))
+        assertTrue(prompt.contains("\"constituents\""))
+        assertTrue(prompt.contains("Each constituent micronutrient MUST sum"))
     }
 
     @Test
-    fun photoWithLiteVisionOverride_requestsMacrosOnly() = runBlocking {
+    fun legacyVisionOverride_doesNotBypassFixedCloudSchema() = runBlocking {
         prefs.setSelectedAIProvider(AIProvider.GEMINI)
-        prefs.setSelectedAIModel("gemini-3.8-flash")
         prefs.setVisionModel(AIProvider.GEMINI, "gemini-3.5-flash-lite")
         prefs.setMealConstituentsEnabled(true)
         val prompt = captureAnalyzeFoodPrompt()
-        assertTrue(prompt.contains("\"constituents\""))
-        assertFalse(prompt.contains("Each constituent micronutrient MUST sum"))
-        assertFalse(
-            prompt.contains("\"constituents\":[{\"name\":\"...\",\"calories\":0,\"protein\":0.0,\"carbs\":0.0,\"fat\":0.0,\"serving_size_grams\":0.0,\"emoji\":\"...\",\"sugar\""),
-        )
+        assertTrue(prompt.contains("Each constituent micronutrient MUST sum"))
     }
 
     @Test
-    fun photoWithoutVisionOverride_keepsSelectedModelMicros() = runBlocking {
-        prefs.setSelectedAIProvider(AIProvider.GEMINI)
-        prefs.setSelectedAIModel("gemini-3.8-flash")
+    fun photoWithoutLegacyVisionOverride_keepsBailianMicros() = runBlocking {
+        prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
         prefs.setVisionModel(AIProvider.GEMINI, null)
         prefs.setMealConstituentsEnabled(true)
         val prompt = captureAnalyzeFoodPrompt()

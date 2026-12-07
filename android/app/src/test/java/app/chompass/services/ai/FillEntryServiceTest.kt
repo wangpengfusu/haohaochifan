@@ -3,7 +3,7 @@ package app.chompass.services.ai
 import android.app.Application
 import android.util.Log
 import app.chompass.data.PreferencesStore
-import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.models.FoodConstituent
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
@@ -11,7 +11,6 @@ import app.chompass.models.GapGroup
 import app.chompass.models.ServingUnitInferenceMode
 import app.chompass.services.PerfLog
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
@@ -41,6 +40,7 @@ import org.robolectric.shadows.ShadowLog
 class FillEntryServiceTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
+    private lateinit var transport: BailianMockTransport
 
     /** Unparseable but complete streamed reply. */
     private fun garbage(): String = chunk("not json at all", finishReason = "stop")
@@ -83,7 +83,8 @@ class FillEntryServiceTest {
     private fun newService(): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             keyLookup = { "test-key" },
             inferenceModeForTest = ServingUnitInferenceMode.GRAMS_ONLY,
         )
@@ -105,14 +106,12 @@ class FillEntryServiceTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
+        transport = BailianMockTransport(server)
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.OPENROUTER)
-            // A "flash-lite" class model: entry legs run the MACROS constituents
-            // schema, so the ladder has no micros downshift leg — a failing
-            // response must propagate after exactly ONE request.
-            prefs.setSelectedAIModel("gemini-2.5-flash-lite")
-            prefs.setCustomBaseUrl(AIProvider.OPENROUTER, server.url("/v1").toString())
+            // Public settings are fixed to Bailian. The transport below records
+            // real fixed-channel requests locally without changing that policy.
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
             prefs.setFallbackEnabled(false)
             prefs.setMealConstituentsEnabled(true)
         }
@@ -124,22 +123,21 @@ class FillEntryServiceTest {
     }
 
     @Test
-    fun lengthFailure_propagates_singleRequest_noSplit() = runBlocking {
+    fun invalidReply_exhaustsSchemaDownshift_withoutSplittingLoggedEntry() = runBlocking {
+        server.enqueue(MockResponse().setBody(garbage()))
         server.enqueue(MockResponse().setBody(garbage()))
 
         val error = runCatching { newService().fillEntry(mealieEntry()) }.exceptionOrNull()
 
         assertTrue("terminal error propagates", error is AiError.InvalidResponse)
-        // No A5 split retry (which would fan out over batches), no downshift
-        // leg, no serving-unit fallback — one request, error surfaces as-is.
-        assertEquals(1, server.requestCount)
+        // Bailian starts with MICROS, then one MACROS downshift. A logged
+        // entry must never split into duplicate meals or infer serving units.
+        assertEquals(2, server.requestCount)
         assertTrue(splitLogLines().isEmpty())
-
+        val initialPrompt = promptOf(bodyOf(server.takeRequest()))
+        assertTrue(initialPrompt.contains("Each constituent micronutrient MUST sum"))
         val prompt = promptOf(bodyOf(server.takeRequest()))
-        // flash-lite routes the fill to the MACROS constituents kind: the
-        // estimate line stops at the macros — micros are unanswerable in
-        // that schema (fiber still appears in the JSON schema itself) — and
-        // the all-zero ingredient row adds the row-macros ask.
+        assertFalse(prompt.contains("Each constituent micronutrient MUST sum"))
         val missingLine = prompt.lineSequence().first { it.startsWith("Missing fields to estimate:") }
         assertEquals(
             "Missing fields to estimate: calories, protein, carbs, fat, macros for each logged ingredient row",

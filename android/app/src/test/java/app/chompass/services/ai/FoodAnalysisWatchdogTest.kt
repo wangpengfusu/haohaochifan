@@ -2,6 +2,7 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
+import app.chompass.models.Bailian
 import app.chompass.models.AIProvider
 import app.chompass.services.ondevice.ModelCatalog
 import kotlinx.coroutines.runBlocking
@@ -34,22 +35,16 @@ import java.util.concurrent.TimeUnit
 class FoodAnalysisWatchdogTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
-    private var fallbackKey: String? = null
+    private lateinit var transport: BailianMockTransport
 
     private val foodJson = """
       {"name":"Eggs","calories":232,"protein":19.0,"carbs":1.5,"fat":16.0,"serving_size_grams":150.0,"emoji":"🥚","unit_options":[]}
     """.trimIndent()
 
     private fun sse(text: String): String {
-        val chunk = JSONObject().put(
-            "candidates", JSONArray().put(
-                JSONObject().put(
-                    "content", JSONObject().put(
-                        "parts", JSONArray().put(JSONObject().put("text", text))
-                    )
-                )
-            )
-        )
+        val chunk = JSONObject().put("choices", JSONArray().put(
+            JSONObject().put("delta", JSONObject().put("content", text)),
+        ))
         return "data: $chunk\n\n"
     }
 
@@ -62,17 +57,11 @@ class FoodAnalysisWatchdogTest {
     ): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient.Builder()
-                .connectTimeout(2, TimeUnit.SECONDS)
-                .readTimeout(2, TimeUnit.SECONDS)
-                .build(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             watchdogSecondsOverride = watchdogSeconds,
             onDeviceModelDownloaded = onDeviceModelDownloaded,
-            keyLookup = { profile ->
-                // Any non-null key satisfies GEMINI's requiresApiKey check; the
-                // fallback slot returns a key only when the test configured one.
-                if (profile.provider == AIProvider.GEMINI) fallbackKey ?: "test-key" else null
-            },
+            keyLookup = { "test-key" },
         )
 
     @Before
@@ -80,10 +69,10 @@ class FoodAnalysisWatchdogTest {
         server = MockWebServer()
         server.start()
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
-        fallbackKey = null
+        transport = BailianMockTransport(server, OkHttpClient.Builder()
+            .connectTimeout(2, TimeUnit.SECONDS).readTimeout(2, TimeUnit.SECONDS).build())
         runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setCustomBaseUrl(AIProvider.GEMINI, server.url("/").toString())
+            prefs.setSelectedAIModel(Bailian.DEFAULT_MODEL)
             prefs.setFallbackEnabled(false)
         }
     }
@@ -107,7 +96,7 @@ class FoodAnalysisWatchdogTest {
     @Test
     fun stalledStream_throwsFriendlyTimeout() {
         // The server accepts the socket but stalls before writing any byte
-        // (STALL_SOCKET_AT_START sleeps ~1s) — longer than the 300ms watchdog,
+        // (STALL_SOCKET_AT_START sleeps ~1s) — bounded by the 1s watchdog,
         // so the whole attempt chain times out with a friendly error.
         server.enqueue(
             MockResponse().setResponseCode(200)
@@ -154,15 +143,14 @@ class FoodAnalysisWatchdogTest {
     // --- fallback behavior ---
 
     @Test
-    fun midStreamFailure_doesNotFallBackToSecondProvider() {
+    fun midStreamFailure_legacyFallbackSetting_cannotLeaveBailian() {
         runBlocking {
             prefs.setFallbackEnabled(true)
             prefs.setFallbackCustomBaseUrl(AIProvider.GEMINI, server.url("/").toString())
-            // Pin a non-lite primary so the fallback-model assertion below can
-            // distinguish the retry from a flash-lite fallback leg.
+            // These legacy settings cannot replace the fixed primary or add
+            // another provider. Assert every attempted request uses Bailian.
             prefs.setSelectedAIModel("gemini-3.8-flash")
         }
-        fallbackKey = "fallback-key"
         // Response 1: SSE stream cuts off mid-body after the full JSON line.
         server.enqueue(
             MockResponse().setResponseCode(200)
@@ -172,16 +160,16 @@ class FoodAnalysisWatchdogTest {
         // Response 2: the client's internal non-streaming retry also fails.
         server.enqueue(MockResponse().setResponseCode(400).setBody(errorJson("boom")))
 
-        val ex = runCatching { runBlocking { newService().analyzeText("eggs") } }.exceptionOrNull()
+        val ex = runCatching { runBlocking { newService(watchdogSeconds = 5).analyzeText("eggs") } }.exceptionOrNull()
         assertTrue("expected an AiError, got $ex", ex is AiError)
 
         assertEquals(2, server.requestCount)
-        val urls = (0 until server.requestCount).map { server.takeRequest().path!! }
-        urls.forEach { assertTrue("no fallback model in $it", !it.contains("gemini-3.5-flash-lite")) }
+        val bodies = (0 until server.requestCount).map { JSONObject(server.takeRequest().body.readUtf8()) }
+        bodies.forEach { assertEquals(Bailian.DEFAULT_MODEL, it.getString("model")) }
     }
 
     @Test
-    fun onDeviceFallback_modelNotDownloaded_surfacesPrimaryError() {
+    fun legacyOnDeviceFallback_notDownloaded_preservesPrimaryApiError() {
         runBlocking {
             prefs.setFallbackEnabled(true)
             prefs.setSelectedFallbackProvider(AIProvider.ON_DEVICE)
@@ -194,13 +182,14 @@ class FoodAnalysisWatchdogTest {
             runBlocking { newService(onDeviceModelDownloaded = { false }).analyzeText("eggs") }
         }.exceptionOrNull()
 
-        assertTrue("expected an AiError, got $ex", ex is AiError)
+        assertTrue("expected primary API failure, got $ex", ex is AiError.Api)
+        assertEquals(400, (ex as AiError.Api).httpStatus)
         // Only the primary attempt hit the wire — the fallback stayed unresolved.
         assertEquals(1, server.requestCount)
     }
 
     @Test
-    fun onDeviceFallback_modelDownloaded_dispatchesToOnDevice() {
+    fun legacyOnDeviceFallback_evenWhenDownloaded_remainsDisabled() {
         runBlocking {
             prefs.setFallbackEnabled(true)
             prefs.setSelectedFallbackProvider(AIProvider.ON_DEVICE)
@@ -213,10 +202,10 @@ class FoodAnalysisWatchdogTest {
             runBlocking { newService(onDeviceModelDownloaded = { true }).analyzeText("eggs") }
         }.exceptionOrNull()
 
-        // Fallback resolved keylessly and dispatched to the on-device path; with
-        // no real gateway in this harness the call stops at the gateway check —
-        // proving resolution itself works (Codeberg #37).
-        assertTrue("expected OnDeviceModelNotDownloaded, got $ex", ex is AiError.OnDeviceModelNotDownloaded)
+        // Public configuration cannot enable a fallback channel. Preserve the
+        // primary API error even when an old on-device model is downloaded.
+        assertTrue("expected primary API failure, got $ex", ex is AiError.Api)
+        assertEquals(400, (ex as AiError.Api).httpStatus)
         assertEquals(1, server.requestCount)
     }
 }
