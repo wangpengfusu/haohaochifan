@@ -80,3 +80,23 @@ The integrated Android debug build includes the three-tab flow, manual Coach mem
 ## 舟舟对话引导与冷启动修复（2026-12-06）
 
 打招呼完成后，下次冷启动直接进入舟舟，启动状态只依赖欢迎进度。Android 启动图使用绿色梨子舟舟。未连接时，用户在对话输入框发送自己的北京百炼 Key。客户端向固定百炼端点验证并加密保存，凭据不会加入消息历史。连接后，舟舟展示可跳过的身体资料卡，支持独立填写体重、身高和体脂率。已填值作为本人提供的参考资料，在没有完整档案时供对话和今日摄入展示。随后可进入健身计划或直接聊天。跳过和完成状态保存在设备上。
+
+
+## Zhouzhou food companion (2026-12-07, feature branch)
+
+The approved big-ear/star character supersedes the pear mascot. Android welcome,
+launch splash and chat, and PWA welcome/chat use source-controlled vector art.
+Chat shows a compact 68 × 59 companion at upper left; the remaining screen is
+conversation. The old chat title and oversized empty-state mascot are removed.
+Photo submission in chat or food analysis triggers an independent vision request
+through the existing configured provider. AI returns only validated food name,
+shape (bun/bowl/round/leaf/slice), hex color and exactly two origin sentences.
+Each sentence is limited to 24 Unicode code points including punctuation (48 total).
+This is procedural headgear generated from AI parameters, not raster image generation.
+No model-produced HTML/SVG is executed. Uncertain origins must be labeled as such;
+these snippets are AI knowledge, not independently researched citations.
+Latest photo wins; previous pending results are cancelled/superseded. Failure or
+non-food input restores the base character and cannot block chat or food logging.
+Companion state is process/session-local and stores no photos. It resets on reload.
+Implementation: web/app/src/lib/ai/food-companion.js and
+android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.

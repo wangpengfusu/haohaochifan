@@ -5648,3 +5648,27 @@ fitness-plan-view { display: block; }
 
 .welcome-view__cta, .fitness-plan-view .btn--primary { background: #316b52; color: white; }
 .fitness-plan-view__days[hidden] { display: none; }
+
+/* Compact companion: source-controlled art, AI supplies bounded food parameters only. */
+food-companion{display:flex;align-items:center;gap:12px;min-width:0;flex:1;padding:4px 0;min-height:68px}
+.food-companion__avatar{position:relative;width:68px;height:59px;flex:0 0 68px;animation:companion-sway 4s ease-in-out infinite}
+.food-companion__avatar img{width:100%;height:100%;display:block}
+.food-companion__origin{min-width:0;font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.food-companion__origin p{margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.food-companion__hood{position:absolute;left:14px;right:14px;top:2px;height:19px;border:2px solid #826449;background:var(--hood);border-radius:60% 60% 15% 15%;box-shadow:0 4px 0 #9db16a}
+.food-companion__hood[data-shape=bun]:after{content:'•••';position:absolute;inset:0;text-align:center;color:#fff1c9;letter-spacing:4px;font-size:12px}
+.food-companion__hood[data-shape=bowl]{border-radius:10% 10% 50% 50%;box-shadow:0 -3px 0 #e5c69c}
+.food-companion__hood[data-shape=round]{border-radius:50%;height:24px;top:-1px;box-shadow:none}
+.food-companion__hood[data-shape=leaf]{border-radius:90% 10% 80% 20%;box-shadow:none}
+.food-companion__hood[data-shape=slice]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0;height:25px;top:-2px;box-shadow:none}
+.welcome-view__mascot img{max-width:100%;height:auto;animation:companion-sway 4s ease-in-out infinite}
+@keyframes companion-sway{0%,100%{transform:rotate(-2deg) translateY(1px)}50%{transform:rotate(2deg) translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.food-companion__avatar,.welcome-view__mascot img{animation:none}}
+/* Let chat fill the available screen below the compact companion. */
+main.view:has(coach-view){max-width:none;width:100%;box-sizing:border-box}
+coach-view{display:flex;flex-direction:column;min-height:calc(100dvh - var(--chrome-bottom) - 5rem)}
+coach-view>.coach-log{flex:1;align-content:start}
+coach-view>.coach-input{left:calc(var(--rail-w) + 1rem);right:1rem}
+.food-companion__origin{position:relative}
+.food-companion__origin:not(:empty):after{content:'AI 食物小知识';display:block;font-size:9px;opacity:.65;margin-top:2px}
+.food-companion__hood[data-shape=bun]:before{content:'';position:absolute;top:39px;left:-3px;right:-3px;height:7px;background:var(--hood);border:1px solid #826449;border-radius:4px 4px 10px 10px;box-shadow:0 -2px 0 #8e5a39,0 -4px 0 #edcb63}
