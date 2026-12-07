@@ -1,4 +1,6 @@
 // @ts-check
+import './food-companion.js';
+import { updateFoodCompanion, clearCompanion } from '../lib/ai/food-companion.js';
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
 import { confirmDetails, validateDetails, validatePlan, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt } from "../lib/coach-plan.js";
@@ -95,7 +97,7 @@ export class CoachView extends HTMLElement {
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
     if (!this.activeProvider) {
-      this.innerHTML = `<h1 class="screen-title">舟舟</h1>
+      this.innerHTML = `<food-companion></food-companion>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input" id="coach-form">
@@ -107,7 +109,7 @@ export class CoachView extends HTMLElement {
     }
     this.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.5rem;">
-        <h1 class="screen-title" style="margin:0;">${t("coach.ai_title")}</h1>
+        <food-companion></food-companion>
         <button type="button" class="chip" data-clear-chat ${this.sending?"disabled":""}>${t("coach.clear_chat")}</button>
       </div>
       <div class="coach-log" id="coach-log">
@@ -371,6 +373,7 @@ export class CoachView extends HTMLElement {
       return;
     }
     this.sending = true;
+    if (image) clearCompanion();
     const memory = await loadMemory().catch(() => null);
     if (!memory) { this.sending = false; this.querySelector("#coach-status").textContent = "无法读取记忆，请重试。"; return; }
     const key = contextKey(memory, Date.now());
@@ -390,7 +393,7 @@ export class CoachView extends HTMLElement {
       const config = await loadProviderKey(this.activeProvider);
       if (!config) throw new Error(t("errors.key_missing"));
       config.model = resolveProviderModel(this.activeProvider, config.model, "primary");
-
+      if (image) void updateFoodCompanion({providerId:this.activeProvider, config, image, signal:this.connection.signal});
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,

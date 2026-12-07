@@ -348,6 +348,14 @@ class FoodAnalysisService(
      */
     internal var goalTierOverrideForTest: GoalRecalcTier? = null
 
+    fun updateFoodCompanion(imageBytes: ByteArray, profileOverride: AiProfile? = null) {
+        FoodCompanionStore.update {
+            if (prefs?.aiFeaturesEnabled?.first() == false) return@update null
+            FoodCompanion.parse(callAi(FoodCompanion.PROMPT, imageBytes,
+                op = "foodCompanion", reportPhases = false, profileOverride = profileOverride))
+        }
+    }
+
     suspend fun estimateOptionalNutrientGoals(profile: UserProfile?): OptionalNutrientGoals {
         val profileContext = profile?.let {
             """
@@ -1527,6 +1535,7 @@ class FoodAnalysisService(
         imageBytes: ByteArray,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
     ): FoodAnalysis {
+        updateFoodCompanion(imageBytes)
         val off = collectOffBarcodeContext(listOf(imageBytes), onProgress)
         val analysis = try {
             analyzeEntryReply(
@@ -1561,6 +1570,7 @@ class FoodAnalysisService(
         profileOverride: AiProfile? = null,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
     ): FoodAnalysis {
+        updateFoodCompanion(imageBytes, profileOverride)
         val off = collectOffBarcodeContext(listOf(imageBytes), onProgress)
         val analysis = try {
             analyzeEntryReply(
@@ -1618,6 +1628,7 @@ class FoodAnalysisService(
         }
         val images = imageBytesList.filter { it.isNotEmpty() }
         if (images.isEmpty()) throw AiError.InvalidResponse
+        updateFoodCompanion(images.last(), profileOverride)
         val off = collectOffBarcodeContext(images, onProgress)
         val analysis = try {
             analyzeEntryReply(

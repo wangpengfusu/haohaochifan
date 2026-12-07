@@ -1,4 +1,5 @@
 // @ts-check
+import { updateFoodCompanion } from './food-companion.js';
 // Diary-oriented food analysis (photo or text) — separate from Coach chat.
 // Always returns a proposal object for entry-form review; never writes.
 import { PROVIDERS, resolveProviderModel, resolveVisionModel, assertCleartextAllowed } from "./providers.js";
@@ -101,6 +102,7 @@ export async function analyzeFoodEntry({
   const imageList = images?.length ? images : image ? [image] : [];
   if (!text && !imageList.length) throw new Error(t("errors.provide_photo_or_text"));
 
+  if (imageList.length) void updateFoodCompanion({providerId, config, image:imageList[imageList.length-1], signal});
   return runAnalyze(providerId, config, text, productContext, imageList, appPrefs, signal, onPhase, onPartial);
 }
 

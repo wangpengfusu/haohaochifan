@@ -64,7 +64,7 @@ import app.chompass.R
 import app.chompass.models.ChatMessage
 import app.chompass.services.decodeSampledBitmap
 import app.chompass.ui.components.isDarkTheme
-import app.chompass.ui.onboarding.PearWaveMascot
+
 
 @Composable
 internal fun EmptyState(modifier: Modifier = Modifier) {
@@ -74,14 +74,6 @@ internal fun EmptyState(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        PearWaveMascot(Modifier.size(146.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(R.string.coach_empty_title),
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.coach_empty_subtitle),
             fontSize = 14.sp,

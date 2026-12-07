@@ -263,8 +263,8 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         topBar = {
             // iOS Coach: centered "Coach" title, with a small circular dark
             // chip on the right wrapping a counterclockwise arrow reset icon.
-            CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.coach_title), fontWeight = FontWeight.SemiBold) },
+            androidx.compose.material3.TopAppBar(
+                title = { FoodCompanionHeader() },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent
                 ),
@@ -309,7 +309,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         val restClearance = padding.calculateBottomPadding() + BottomNavDockedControlPadding
         Column(
             Modifier
-                .contentMaxWidth()
+                .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
                 // Track the keyboard rigidly: bottom inset = max(ime, rest clearance).
                 // windowInsetsPadding animates it in the layout phase, so the bar sits
