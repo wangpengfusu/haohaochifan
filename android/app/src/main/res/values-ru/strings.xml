@@ -297,14 +297,12 @@
     <string name="onboarding_health_connect">Подключить</string>
 
     <string name="onboarding_provider_title">Используй свой ИИ</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Рекомендуется: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Бесплатно и высокое качество. Лучше всего для фото еды.</string>
     <string name="onboarding_provider_howto_title">Как получить бесплатный ключ Google AI Studio</string>
     <string name="onboarding_provider_step_1">Открой aistudio.google.com/apikey (нажми, чтобы открыть)</string>
     <string name="onboarding_provider_step_2">Войди через Google и создай API-ключ</string>
     <string name="onboarding_provider_step_3">Вставь ниже и нажми «Проверить ключ»</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">Пропустить пока</string>
     <string name="onboarding_skip_ai_title">Продолжить без облачного ключа?</string>
     <string name="onboarding_skip_ai_body">Локальный ИИ работает приватно на телефоне, но гораздо менее точен, чем Google AI Studio или другие облачные модели. Ожидай неверные калории, пропущенные позиции или слабое распознавание фото. Бесплатный ключ AI Studio можно добавить в настройках в любой момент.</string>
@@ -563,21 +561,17 @@
     <string name="settings_section_goals">Цели и питание</string>
     <string name="settings_section_nutrition_targets">Калории и макросы</string>
     <string name="settings_section_nutrition_targets_summary">Калории, макросы, цели по энергии</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Речь в текст</string>
     <string name="settings_section_speech_summary">Провайдер, язык, ключ</string>
     <string name="settings_section_health">Данные о здоровье</string>
     <string name="settings_section_health_summary">Health Connect, фоновая синхронизация</string>
     <string name="settings_group_app_display">Приложение и экран</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Тренер</string>
     <string name="settings_group_coach_summary">Вкладка тренера, свои инструкции</string>
     <string name="settings_group_data">Данные и резервное копирование</string>
     <string name="settings_group_personal_summary">Пол, рост, вес, измерения</string>
     <string name="settings_group_goals_summary">Диета, активность, целевой вес</string>
     <string name="settings_group_app_summary">Внешний вид, главная, уведомления</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">Экспорт, импорт, синхронизация, опасная зона</string>
     <string name="settings_group_support">Поддержка и отзывы</string>
     <string name="settings_group_support_summary">Сообщить о проблеме, предложить функцию, купить йогурт</string>

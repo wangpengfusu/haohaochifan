@@ -215,14 +215,12 @@
     <string name="onboarding_health_connect">कनेक्ट करें</string>
 
     <string name="onboarding_provider_title">अपनी खुद की AI लाएँ</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">अनुशंसित: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">मुफ़्त और उच्च गुणवत्ता। फ़ूड फ़ोटो के लिए सबसे अच्छा।</string>
     <string name="onboarding_provider_howto_title">मुफ़्त Google AI Studio कुंजी कैसे पाएँ</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey खोलें (खोलने के लिए टैप करें)</string>
     <string name="onboarding_provider_step_2">Google से साइन इन करें और API कुंजी बनाएँ</string>
     <string name="onboarding_provider_step_3">नीचे पेस्ट करें और कुंजी जाँचें पर टैप करें</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">अभी के लिए छोड़ें</string>
     <string name="onboarding_skip_ai_title">क्लाउड कुंजी के बिना जारी रखें?</string>
     <string name="onboarding_skip_ai_body">ऑन-डिवाइस AI आपके फ़ोन पर निजी रूप से चलता है, लेकिन Google AI Studio या अन्य क्लाउड मॉडल से बहुत कम सटीक है। गलत कैलोरी, छूटे आइटम या कमज़ोर फ़ोटो रीड की उम्मीद करें। मुफ़्त AI Studio कुंजी कभी भी सेटिंग्स में जोड़ सकते हैं।</string>
@@ -464,21 +462,17 @@
     <string name="settings_section_goals">लक्ष्य और पोषण</string>
     <string name="settings_section_nutrition_targets">कैलोरी और मैक्रो</string>
     <string name="settings_section_nutrition_targets_summary">कैलोरी, मैक्रो, ऊर्जा व्यय लक्ष्य</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">स्पीच-टू-टेक्स्ट</string>
     <string name="settings_section_speech_summary">प्रदाता, भाषा, कुंजी</string>
     <string name="settings_section_health">स्वास्थ्य डेटा</string>
     <string name="settings_section_health_summary">Health Connect, बैकग्राउंड सिंक</string>
     <string name="settings_group_app_display">ऐप और प्रदर्शन</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">कोच</string>
     <string name="settings_group_coach_summary">कोच टैब, कस्टम AI निर्देश</string>
     <string name="settings_group_data">डेटा और बैकअप</string>
     <string name="settings_group_personal_summary">लिंग, ऊंचाई, वजन, माप</string>
     <string name="settings_group_goals_summary">आहार, गतिविधि, लक्ष्य वज़न</string>
     <string name="settings_group_app_summary">दिखावट, होम, सूचनाएँ</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">निर्यात, आयात, सिंक, खतरे का क्षेत्र</string>
     <string name="settings_group_support">सहायता और फ़ीडबैक</string>
     <string name="settings_group_support_summary">समस्या की रिपोर्ट, फीचर अनुरोध, दान</string>

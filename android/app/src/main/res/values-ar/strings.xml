@@ -215,14 +215,12 @@
     <string name="onboarding_health_connect">ربط</string>
 
     <string name="onboarding_provider_title">استخدم الذكاء الاصطناعي الخاص بك</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">موصى به: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">مجاني وعالي الجودة. الأفضل لصور الطعام.</string>
     <string name="onboarding_provider_howto_title">كيفية الحصول على مفتاح Google AI Studio مجاني</string>
     <string name="onboarding_provider_step_1">افتح aistudio.google.com/apikey (انقر للفتح)</string>
     <string name="onboarding_provider_step_2">سجّل الدخول عبر Google وأنشئ مفتاح API</string>
     <string name="onboarding_provider_step_3">الصقه أدناه واضغط اختبار المفتاح</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_skip_ai">تخطّي الآن</string>
     <string name="onboarding_skip_ai_title">المتابعة بدون مفتاح سحابي؟</string>
     <string name="onboarding_skip_ai_body">يعمل الذكاء الاصطناعي على الجهاز بخصوصية على هاتفك، لكنه أقل دقة بكثير من Google AI Studio أو نماذج السحابة الأخرى. توقّع سعرات خاطئة أو عناصر فائتة أو قراءة ضعيفة للصور. يمكنك إضافة مفتاح AI Studio مجاني في أي وقت من الإعدادات.</string>
@@ -468,21 +466,17 @@
     <string name="settings_section_goals">الأهداف والتغذية</string>
     <string name="settings_section_nutrition_targets">السعرات الحرارية والمغذيات الكبرى</string>
     <string name="settings_section_nutrition_targets_summary">السعرات الحرارية والمغذيات الكبرى وأهداف إنفاق الطاقة</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">تحويل الكلام إلى نص</string>
     <string name="settings_section_speech_summary">المزود واللغة والمفتاح</string>
     <string name="settings_section_health">بيانات الصحة</string>
     <string name="settings_section_health_summary">Health Connect ومزامنة الخلفية</string>
     <string name="settings_group_app_display">التطبيق والعرض</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">المدرب</string>
     <string name="settings_group_coach_summary">علامة تبويب المدرب وتعليمات الذكاء الاصطناعي المخصصة</string>
     <string name="settings_group_data">البيانات والنسخ الاحتياطي</string>
     <string name="settings_group_personal_summary">الجنس والطول والوزن والقياسات</string>
     <string name="settings_group_goals_summary">النظام الغذائي والنشاط ووزن الهدف</string>
     <string name="settings_group_app_summary">المظهر والرئيسية والإشعارات</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">التصدير والاستيراد والمزامنة ومنطقة الخطر</string>
     <string name="settings_group_support">الدعم والملاحظات</string>
     <string name="settings_group_support_summary">الإبلاغ عن مشكلات وطلب ميزات والتبرع</string>

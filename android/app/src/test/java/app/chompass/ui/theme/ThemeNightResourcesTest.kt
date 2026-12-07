@@ -25,19 +25,24 @@ class ThemeNightResourcesTest {
     fun windowColors_areModeNeutral_despiteNightConfiguration() {
         val context = RuntimeEnvironment.getApplication()
 
-        val night = Configuration(context.resources.configuration).apply {
+        val day = Configuration(context.resources.configuration).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_NO
+        }
+        val dayAppContext = context.createConfigurationContext(day)
+        val night = Configuration(day).apply {
             uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
         }
         val nightAppContext = context.createConfigurationContext(night)
         val nightBackgroundColor = nightAppContext.resources.getColor(app.chompass.R.color.chompass_background, null)
-        val dayBackgroundColor = context.resources.getColor(app.chompass.R.color.chompass_background, null)
+        val dayBackgroundColor = dayAppContext.resources.getColor(app.chompass.R.color.chompass_background, null)
 
         assertEquals("windowBackground must stay mode-neutral (#28)", dayBackgroundColor, nightBackgroundColor)
         assertEquals(0xFFFFF6EC.toInt(), nightBackgroundColor)
 
         val nightSplash = nightAppContext.resources.getColor(app.chompass.R.color.app_splash_background, null)
-        val daySplash = context.resources.getColor(app.chompass.R.color.app_splash_background, null)
-        assertEquals("splash may follow the system night mode", 0xFF170E16.toInt(), nightSplash)
-        assertEquals(0xFFFFF6EC.toInt(), daySplash)
+        val daySplash = dayAppContext.resources.getColor(app.chompass.R.color.app_splash_background, null)
+        // The green Zhouzhou splash follows system mode; window chrome does not.
+        assertEquals("night splash uses the Zhouzhou dark green", 0xFF132019.toInt(), nightSplash)
+        assertEquals("day splash uses the Zhouzhou light background", 0xFFF8FAF6.toInt(), daySplash)
     }
 }

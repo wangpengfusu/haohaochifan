@@ -361,14 +361,12 @@
     <string name="onboarding_health_connect">Połącz</string>
 
     <string name="onboarding_provider_title">Przynieś własne AI</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">Zalecane: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Darmowe i wysokiej jakości. Najlepsze do zdjęć jedzenia.</string>
     <string name="onboarding_provider_howto_title">Jak zdobyć darmowy klucz Google AI Studio</string>
     <string name="onboarding_provider_step_1">Otwórz aistudio.google.com/apikey (stuknij, aby otworzyć)</string>
     <string name="onboarding_provider_step_2">Zaloguj się przez Google i utwórz klucz API</string>
     <string name="onboarding_provider_step_3">Wklej go poniżej i stuknij Przetestuj klucz</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
     <string name="onboarding_ai_free_tier_note">Darmowy poziom obejmuje modele Flash; modele Pro wymagają płatności w projekcie AI Studio.</string>
     <string name="onboarding_skip_ai">Pomiń na razie</string>
     <string name="onboarding_skip_ai_title">Kontynuować bez klucza chmurowego?</string>
@@ -897,14 +895,11 @@
     <string name="settings_section_goals">Cele i odżywianie</string>
     <string name="settings_section_nutrition_targets">Kalorie i makroskładniki</string>
     <string name="settings_section_nutrition_targets_summary">Kalorie, makroskładniki, cele energetyczne</string>
-    <string name="settings_section_ai">百炼 AI</string>
-    <string name="settings_section_ai_summary">百炼模型与密钥</string>
     <string name="settings_section_speech">Zamiana mowy na tekst</string>
     <string name="settings_section_speech_summary">Dostawca, język, klucz</string>
     <string name="settings_section_health">Dane zdrowotne</string>
     <string name="settings_section_health_summary">Health Connect, synchronizacja w tle</string>
     <string name="settings_group_app_display">Aplikacja i wygląd</string>
-    <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">Trener</string>
     <string name="settings_group_coach_summary">Karta Trenera, własne instrukcje</string>
     <string name="settings_group_data">Dane i kopia zapasowa</string>
@@ -913,7 +908,6 @@
     <string name="settings_group_goals_summary">Dieta, aktywność, waga docelowa</string>
     <string name="settings_group_food_summary">Dodawanie, wielkości porcji, analiza zdjęć</string>
     <string name="settings_group_app_summary">Wygląd, ekran główny, woda, powiadomienia</string>
-    <string name="settings_group_ai_summary">百炼模型与密钥</string>
     <string name="settings_group_data_summary">Eksport, import, synchronizacja, strefa ryzyka</string>
     <string name="settings_group_support">Wsparcie i opinie</string>
     <string name="settings_group_support_summary">Zgłoś problem, zaproponuj funkcję, kup jogurt</string>
