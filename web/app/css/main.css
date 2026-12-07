@@ -5606,6 +5606,13 @@ fitness-plan-view { display: block; }
 .fitness-plan-view__pause { justify-self: end; font-size: 12px; padding: 5px; }
 .fitness-plan-view .home-profile-summary { margin: 0; }
 .fitness-plan-view .home-profile-summary small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; }
+.fitness-meal-guidance .home-profile-summary__body,
+.meal-guidance-details { font-size: 12px; line-height: 1.55; }
+.meal-guidance-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.meal-guidance-full > summary,
+.meal-guidance-details > summary { min-height: 36px; padding-block: 6px; font-size: 12px; cursor: pointer; }
+.meal-guidance-input { font-size: 12px; line-height: 1.5; }
+.meal-guidance-hint { color: var(--muted); font-size: 11px; }
 .fitness-dialog { width: min(440px,calc(100% - 26px)); max-height: calc(100dvh - 24px); padding: 16px; border: 1px solid var(--line); border-radius: 21px; color: var(--text); background: var(--bg-elevated); }
 .fitness-dialog::backdrop { background: #172e2470; }
 .fitness-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }

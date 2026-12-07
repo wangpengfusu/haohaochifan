@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import app.chompass.models.FitnessPlan
 import app.chompass.models.PlanNutrition
@@ -24,6 +25,7 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
     var carbs by remember(draft) { mutableStateOf(draft.nutrition?.carbsG?.toString().orEmpty()) }
     var fat by remember(draft) { mutableStateOf(draft.nutrition?.fatG?.toString().orEmpty()) }
     var guidance by remember(draft) { mutableStateOf(draft.nutrition?.guidance.orEmpty()) }
+    var fullGuidance by remember(draft) { mutableStateOf(false) }
     var error by remember(draft) { mutableStateOf("") }
     val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -58,10 +60,29 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
                     OutlinedTextField(value, change, label = { Text(label) }, enabled = !busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                 }
-                OutlinedTextField(guidance, { guidance = it }, label = { Text("饮食安排") }, minLines = 3, enabled = !busy)
+                OutlinedTextField(
+                    guidance, { guidance = it }, label = { Text("饮食安排") },
+                    supportingText = { Text("建议写两三句话") },
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.bodySmall,
+                    minLines = 2, maxLines = 3, enabled = !busy,
+                )
             } else if (calories.isNotBlank()) {
                 Text("今日摄入将同步：每天 $calories kcal · 蛋白质 $protein g · 碳水 $carbs g · 脂肪 $fat g")
-                Text(guidance)
+                val excerpt = mealGuidancePreview(guidance)
+                Text(
+                    if (fullGuidance) guidance else excerpt.text,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                )
+                if (excerpt.hasMore) TextButton(
+                    enabled = !busy,
+                    onClick = { fullGuidance = !fullGuidance },
+                ) {
+                    Text(
+                        if (fullGuidance) "收起" else "展开全文",
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
             } else Text("本次只更新训练；今日摄入沿用原饮食目标。")
             Text("确认后生效，也可以在对话中发送“确认计划”。")
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
