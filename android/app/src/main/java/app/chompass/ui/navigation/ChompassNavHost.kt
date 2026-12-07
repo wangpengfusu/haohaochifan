@@ -40,15 +40,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.chompass.AppContainer
-import app.chompass.data.NAV_BAR_STYLE_CLASSIC
-import app.chompass.data.NAV_BAR_STYLE_PILL
 import app.chompass.models.EnergyUnit
 import app.chompass.ui.components.AmbientBackground
 import app.chompass.ui.components.AmbientTouchState
 import app.chompass.ui.components.ambientTouchObserver
 import app.chompass.ui.components.LocalBackdropHaze
-import app.chompass.ui.components.LocalBottomBarHaze
-import app.chompass.ui.components.bottomBarHazeSource
 import app.chompass.services.update.AndroidUpdateChecker
 import app.chompass.services.update.AndroidUpdateState
 import app.chompass.ui.about.AboutSettingsScreen
@@ -144,11 +140,9 @@ fun ChompassNavHost(
     val showTabs = currentRoute in ChompassRoutes.bottomTabs && !analyzing
     val context = LocalContext.current
     val currentVersion = remember(context) { AndroidUpdateChecker.currentVersion(context) }
-    var updateAvailable by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentVersion) {
         val state = AndroidUpdateChecker.check(context, currentVersion)
-        updateAvailable = state is AndroidUpdateState.Available
         // A newer version is out — fire a one-shot notification (de-duped per version, gated by the
         // "App Updates" toggle) so the user finds out even without opening the About section.
         if (state is AndroidUpdateState.Available &&
@@ -226,7 +220,6 @@ fun ChompassNavHost(
     }
 
     val energyUnitRaw by container.prefs.energyUnit.collectAsState(initial = "kcal")
-    val bottomBarHaze = rememberHazeState()
     // Passive touch feed for the wax field. Recorded on the root container in the
     // Initial pass and never consumed, so content keeps every gesture.
     val ambientTouch = remember { AmbientTouchState() }
@@ -251,29 +244,12 @@ fun ChompassNavHost(
     CompositionLocalProvider(
         LocalLaunchFillEpoch provides launchFillEpoch,
         LocalEnergyUnit provides EnergyUnit.fromStorage(energyUnitRaw),
-        LocalBottomBarHaze provides bottomBarHaze,
         LocalBackdropHaze provides backdropHaze,
     ) {
-    // Codeberg #158: floating pill (default) or classic docked bottom bar.
-    val navBarStyle by container.prefs.navBarStyle.collectAsState(initial = NAV_BAR_STYLE_PILL)
     Scaffold(
         bottomBar = {
             if (showTabs) {
-                // Shared mapping keeps the HOME popBackStack quirk and the update badge
-                // identical across both bar styles (Codeberg #158).
-                val pillItems = bottomTabs().map { tab ->
-                    FloatingPillItem(
-                        icon = tab.icon,
-                        label = stringResource(tab.labelRes),
-                        onClick = { nav.openFromHome(tab.route) },
-                        selected = tab.route == currentRoute,
-                        badge = updateAvailable && tab.route == ChompassRoutes.SETTINGS,
-                    )
-                }
-                when (navBarStyle) {
-                    NAV_BAR_STYLE_CLASSIC -> ChompassClassicBottomBar(pillItems)
-                    else -> ChompassFloatingPillBar(pillItems)
-                }
+                ChompassBottomBar(currentRoute) { nav.openFromHome(it) }
             }
         }
     ) { _ ->
@@ -281,7 +257,6 @@ fun ChompassNavHost(
             Modifier
                 .fillMaxSize()
                 .ambientTouchObserver(ambientTouch)
-                .bottomBarHazeSource(bottomBarHaze)
         ) {
             AmbientBackground(
                 Modifier

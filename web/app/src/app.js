@@ -26,26 +26,16 @@ const navLinks = () => document.querySelectorAll(".bottom-nav a");
 
 function applyNavLabels() {
   const labels = {
-    home: getActiveLocale() === "en" ? "Daily intake" : t("nav.home"),
-    coach: getActiveLocale().startsWith("zh") ? "Luli" : t("nav.coach"),
-    fitness: getActiveLocale().startsWith("zh") ? "我的健身计划" : "Fitness plan",
+    home: getActiveLocale().startsWith("zh") ? "今日摄入" : getActiveLocale() === "en" ? "Daily intake" : t("nav.home"),
+    coach: "Luli",
+    fitness: getActiveLocale().startsWith("zh") ? "健身计划" : "Fitness plan",
   };
   navLinks().forEach((a) => {
     const href = a.getAttribute("href") || "";
     const tab = href.replace("#/", "");
     const label = labels[tab];
     if (!label) return;
-    // Keep the M3 pill wrapper (and its icon) when relabeling the anchor.
-    const pill = a.querySelector(".nav-pill");
-    const icon = a.querySelector("svg");
-    a.textContent = "";
-    if (pill) {
-      if (icon) pill.appendChild(icon);
-      a.appendChild(pill);
-    } else if (icon) {
-      a.appendChild(icon);
-    }
-    a.appendChild(document.createTextNode(` ${label}`));
+    a.querySelector("span").textContent = label;
   });
   if (nav) nav.setAttribute("aria-label", t("a11y.primary_nav"));
 }

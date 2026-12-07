@@ -441,8 +441,6 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     suspend fun setAppThemeColor(v: String) = setAppThemeColorImpl(v)
 
     /** Codeberg #158: bottom navigation style — pill (default) or classic docked bar. */
-    val navBarStyle: Flow<String> get() = navBarStyleImpl
-    suspend fun setNavBarStyle(v: String) = setNavBarStyleImpl(v)
 
     /** Codeberg #117: one raw snapshot for the settings export; no caching, no filtering. */
     suspend fun rawSnapshot(): Preferences = dataStore.data.first()

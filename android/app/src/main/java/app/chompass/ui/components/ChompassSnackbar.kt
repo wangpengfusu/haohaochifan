@@ -17,9 +17,6 @@ import androidx.compose.ui.unit.dp
  * Themed, swipe-dismissable [SnackbarHost]: surface background instead of the inverse default,
  * and left/right swipe dismisses like a timeout (`SnackbarResult.Dismissed`).
  *
- * Solid by design — it composes inside the `bottomBarHazeSource` Box in
- * ChompassNavHost, so a haze effect here would blur itself. Chrome still joins
- * the frosted family: 16dp corner (`shapes.large`) + hairline border.
  */
 @Composable
 fun ChompassSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
