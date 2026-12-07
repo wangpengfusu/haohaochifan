@@ -4562,7 +4562,8 @@ für dich ein</string>
     <string name="fitness_edit_with_luli">Mit Luli den ganzen Plan bearbeiten</string>
     <string name="fitness_frequency_label">Training pro Woche</string>
     <string name="fitness_history">Trainingsverlauf</string>
-    <string name="fitness_meal_guidance">Essensempfehlungen</string>
+    <string name="fitness_meal_guidance">Ernährungstipps</string>
+    <string name="fitness_guidance_more">Mehr erfahren</string>
     <string name="fitness_next_week">Nächste Woche</string>
     <string name="fitness_no_actions">Bitte Luli um Übungen für diese Einheit.</string>
     <string name="fitness_page_title">Mein Trainingsplan</string>
