@@ -33,7 +33,7 @@ enum class MealType {
 
     companion object {
         val currentMeal: MealType get() = CurrentMealCatalog.value.mealTypeAt(LocalTime.now())
-        val currentMealId: String get() = CurrentMealCatalog.value.mealIdAt(LocalTime.now())
+        val currentMealId: String get() = DiaryMealTiming.forStorage(LocalTime.now())
 
         fun fromId(id: String?): MealType? = when (id?.trim()?.lowercase()) {
             "breakfast" -> BREAKFAST

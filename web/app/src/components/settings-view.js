@@ -393,7 +393,7 @@ export class SettingsView extends HTMLElement {
         ${subpageBar(t("settings.hub.personal"), { backHref: SETTINGS_PARENT.personal })}
         <section class="card">
           <p>${escapeHtml(t("diary.no_plan_body"))}</p>
-          <a class="btn btn--primary" href="#/plan">${escapeHtml(t("diary.no_plan_action"))}</a>
+          <a class="btn btn--primary" href="#/coach?request=plan">${escapeHtml(t("diary.no_plan_action"))}</a>
         </section>`;
       return;
     }

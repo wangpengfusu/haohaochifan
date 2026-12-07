@@ -231,8 +231,8 @@ function fillBanner(banner) {
 export function maybeShowInstallBanner() {
   if (isStandalone()) return;
   if (localStorage.getItem(BANNER_DISMISSED_KEY) === "1") return;
-  // Avoid stacking with the first-run onboarding flow.
-  if (/#\/?onboarding\b/.test(location.hash || "")) return;
+  // Keep the welcome flow and conversation composer unobstructed.
+  if (/#\/?(onboarding|coach|plan|fitness|home)\b/.test(location.hash || "")) return;
 
   const existing = /** @type {HTMLElement | null} */ (document.querySelector(".install-banner"));
   if (existing) {

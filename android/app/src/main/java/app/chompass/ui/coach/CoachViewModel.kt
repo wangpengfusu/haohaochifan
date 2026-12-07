@@ -17,6 +17,8 @@ import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.disambiguateFoodName
 import app.chompass.models.ChatMessage
+import app.chompass.models.isPlanConfirmation
+import app.chompass.models.planConfirmationReceipt
 import app.chompass.models.CoachQuickPromptEntry
 import app.chompass.models.CoachQuickPrompts
 import app.chompass.models.EnergyFormat
@@ -105,6 +107,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     private val _ui = MutableStateFlow(CoachUiState())
     val ui: StateFlow<CoachUiState> = _ui.asStateFlow()
 
+    private var retryMessage: ChatMessage? = null
+    private var retryImage: ByteArray? = null
+
     init {
         viewModelScope.launch {
             refreshConnection()
@@ -138,7 +143,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun send(userText: String, imageBytes: ByteArray? = null, thumbnailBytes: ByteArray? = null) {
+    fun send(userText: String, imageBytes: ByteArray? = null, thumbnailBytes: ByteArray? = null, onComplete: (Boolean) -> Unit = {}) {
         val trimmed = userText.trim()
         if ((trimmed.isBlank() && imageBytes == null) || _ui.value.sending) return
         if (bailianKey.matches(trimmed)) {
@@ -170,7 +175,25 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 memoryContextKey = contextKey,
                 attachmentImageBase64 = thumbnailBytes?.let { Base64.getEncoder().encodeToString(it) }
             )
-            container.chatRepository.append(userMsg)
+            val retry = retryMessage
+            val sameRetry = retry != null && retry.content == text && retry.memoryContextKey == contextKey &&
+                ((retryImage == null && imageBytes == null) || (retryImage != null && imageBytes != null && retryImage!!.contentEquals(imageBytes))) &&
+                container.chatRepository.contextMessages(limit = 1).lastOrNull()?.id == retry.id
+            if (!sameRetry) container.chatRepository.append(userMsg)
+            retryMessage = if (sameRetry) retry else userMsg
+            retryImage = imageBytes
+            val pendingPlan = container.prefs.coachPlanDraft.first()
+            if (imageBytes == null && isPlanConfirmation(trimmed) && pendingPlan != null) {
+                container.prefs.confirmCoachPlan(pendingPlan, pendingPlan)
+                val receipt = planConfirmationReceipt(pendingPlan)
+                _ui.value = _ui.value.copy(sending = false, savedNotice = receipt)
+                runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT,
+                    content = receipt, memoryContextKey = contextKey)) }
+                retryMessage = null
+                retryImage = null
+                onComplete(true)
+                return@launch
+            }
             _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
                 val history = container.chatRepository.contextMessages(limit = 20).dropLast(1).filter { it.memoryContextKey == contextKey } // exclude the just-appended user msg — it's passed separately
                 val profile = container.profileRepository.current()
@@ -209,9 +232,13 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     pendingWeight = result.proposedWeight,
                     pendingWater = result.proposedWater,
                 )
+                retryMessage = null
+                retryImage = null
+                onComplete(true)
             } catch (e: AiError) {
                 logFailure(e)
                 _ui.value = _ui.value.copy(sending = false, error = e.userMessage(container.appContext))
+                onComplete(false)
             } catch (e: Throwable) {
                 // Leaving the screen cancels the send; that is not a chat failure.
                 ensureActive()
@@ -221,6 +248,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     error = if (BuildConfig.DEBUG) e.javaClass.simpleName else null,
                     errorRes = R.string.coach_chat_failed,
                 )
+                onComplete(false)
             }
         }
     }
@@ -313,14 +341,19 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun confirmDetails(details: CoachGuide) {
-        saveConfirmed("已确认，今日摄入里的个人信息已更新。") {
+        saveConfirmed("已确认，我的健身计划里的个人信息已更新。") {
             container.prefs.confirmCoachDetails(details)
             _ui.value = _ui.value.copy(pendingDetails = null)
         }
     }
 
     fun confirmPlan(expected: FitnessPlan, edited: FitnessPlan) {
-        saveConfirmed("已加入我的健身计划。") { container.prefs.confirmCoachPlan(expected, edited) }
+        val receipt = planConfirmationReceipt(edited)
+        saveConfirmed(receipt) {
+            container.prefs.confirmCoachPlan(expected, edited)
+            runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt,
+                memoryContextKey = container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()))) }
+        }
     }
 
     fun dismissDetails() { _ui.value = _ui.value.copy(pendingDetails = null) }

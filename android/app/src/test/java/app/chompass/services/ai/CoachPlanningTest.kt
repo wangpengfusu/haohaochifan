@@ -72,4 +72,71 @@ class CoachPlanningTest {
         assertEquals(62.5,prefs.userProfile.first()!!.weightKg,0.01)
         assertEquals(0.23,prefs.userProfile.first()!!.bodyFatPercentage!!,0.001)
     }
+    @Test fun combinedPlanUpdatesBothScreensWithoutInventingAProfileAndRevisionsReplaceTargets() = runBlocking {
+        val prefs = prefs()
+        prefs.dataStore.edit { it.clear() }
+        val nutrition = PlanNutrition(2000, 120, 245, 60, "早餐鸡蛋和燕麦，午晚餐各一份主食、蛋白质和蔬菜。")
+        val draft = FitnessPlan(listOf(2, 5), 30, title = "开始的一周", instructions = "散步和徒手训练", nutrition = nutrition)
+        prefs.storeCoachPlanDraft(draft)
+        assertNull(prefs.fitnessPlan.first())
+        prefs.confirmCoachPlan(draft, draft)
+        assertNull(prefs.userProfile.first())
+        val saved = prefs().fitnessPlan.first()!!
+        val flow = kotlinx.coroutines.flow.MutableStateFlow(app.chompass.ui.home.HomeUiState())
+        flow.value = flow.value.copy(coachPlan = saved)
+        val state = flow.value
+        assertEquals(nutrition.targets(), state.resolvedDayTargets.targets)
+        assertEquals(2000, state.heroCalorieGoal)
+        assertEquals(0, state.copy(date = java.time.LocalDate.now().minusDays(1)).baseCalorieGoal)
+        val revision = draft.copy(title = "调整后", trainingDays = listOf(1, 4, 6), sessionMinutes = 40,
+            nutrition = nutrition.copy(calories = 2200, proteinG = 140, carbsG = 275))
+        prefs.storeCoachPlanDraft(revision)
+        assertEquals(2000, prefs.fitnessPlan.first()!!.nutrition!!.calories)
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft) }.isFailure)
+        prefs.confirmCoachPlan(revision, revision)
+        assertEquals(2200, app.chompass.ui.home.HomeUiState(coachPlan = prefs().fitnessPlan.first()).baseCalorieGoal)
+        assertEquals(listOf(1,4,6), prefs.fitnessPlan.first()!!.trainingDays)
+        val trainingOnly = revision.copy(nutrition = null, sessionMinutes = 25)
+        prefs.storeCoachPlanDraft(trainingOnly)
+        prefs.confirmCoachPlan(trainingOnly, trainingOnly)
+        assertEquals(2200, prefs.fitnessPlan.first()!!.nutrition!!.calories)
+        assertEquals(25, prefs.fitnessPlan.first()!!.sessionMinutes)
+    }
+
+    @Test fun confirmationReplacesPreviousProfileTargetModesAtomically() = runBlocking {
+        val prefs = prefs()
+        prefs.dataStore.edit { it.clear() }
+        val old = UserProfile(weightKg = 70.0, customCalories = 3000, proteinGramsPerKg = 3.0,
+            proteinTargetMode = ProteinTargetMode.G_PER_KG_TOTAL,
+            macroPlan = MacroPlan(enabled = true, profiles = listOf(MacroDayProfile("old", "旧目标", 3000, 210, 350, 84)), defaultProfileId = "old"))
+        prefs.setUserProfile(old)
+        val draft = readFitnessProposal(JSONObject("""{"title":"新计划","instructions":"轻松运动","trainingDays":[1,4],"sessionMinutes":30,"nutrition":{"calories":2000,"proteinG":120,"carbsG":245,"fatG":60,"guidance":"三餐搭配"}}"""))
+        prefs.storeCoachPlanDraft(draft)
+        val bad = draft.copy(nutrition = draft.nutrition!!.copy(calories = 3000))
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, bad) }.isFailure)
+        assertEquals(old, prefs.userProfile.first())
+        assertNull(prefs.fitnessPlan.first())
+        prefs.confirmCoachPlan(draft, draft)
+        val profile = prefs.userProfile.first()!!
+        assertEquals(2000, profile.effectiveCalories)
+        assertEquals(120, profile.effectiveProtein)
+        assertEquals(245, profile.effectiveCarbs)
+        assertEquals(60, profile.effectiveFat)
+        assertFalse(profile.macroPlan!!.enabled)
+        val state = app.chompass.ui.home.HomeUiState(profile = profile, coachPlan = prefs.fitnessPlan.first())
+        assertEquals(draft.nutrition!!.targets(), state.resolvedDayTargets.targets)
+        assertTrue(isPlanConfirmation("确认计划。"))
+        assertFalse(isPlanConfirmation("不确认计划"))
+        assertFalse(isPlanConfirmation("确认计划之前再调整一下"))
+    }
+
+    @Test fun pauseAndResumeRemainReviewableProposals() {
+        val args = JSONObject("""{"title":"保持节奏","instructions":"散步和拉伸","trainingDays":[2,5],"sessionMinutes":30,"paused":true}""")
+        assertTrue(readFitnessProposal(args).paused)
+        args.put("paused",false)
+        assertFalse(readFitnessProposal(args).paused)
+        args.put("paused","true")
+        assertTrue(runCatching { readFitnessProposal(args) }.isFailure)
+    }
+
 }

@@ -1024,6 +1024,9 @@ private fun rememberedMealCatalog(): app.chompass.models.MealCatalog {
 
 @Composable
 internal fun mealLabel(mealId: String): String {
+    if (mealId == "late_snack") return "夜宵"
+    if (mealId == "auto") return "按用餐时间归类"
+    if (mealId == "snack") return "零食"
     val def = rememberedMealCatalog().def(mealId)
     val custom = def?.label?.trim().orEmpty()
     if (custom.isNotEmpty()) return custom

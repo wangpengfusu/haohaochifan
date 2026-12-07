@@ -175,6 +175,7 @@ data class SavedFavoriteAck(
 data class HomeUiState(
     val date: LocalDate = LocalDate.now(),
     val profile: UserProfile? = null,
+    val coachPlan: app.chompass.models.FitnessPlan? = null,
     /** Per-day goal journal (#60): frozen past targets behind [resolvedDayTargets]. */
     val goalJournal: List<GoalJournalEntry> = emptyList(),
     val todayEntries: List<FoodEntry> = emptyList(),
@@ -444,7 +445,6 @@ data class HomeUiState(
      */
     val resolvedDayTargets: ResolvedDayTargets get() {
         val p = profile
-            ?: return ResolvedDayTargets(DayTargets(0, 0, 0, 0), null, null)
         val day = date
         if (day.isBefore(LocalDate.now())) {
             val key = day.toString()
@@ -457,7 +457,9 @@ data class HomeUiState(
                 )
             }
         }
-        return MacroPlanResolver.targetsFor(p, day)
+        if (p != null) return MacroPlanResolver.targetsFor(p, day)
+        val nutrition = coachPlan?.nutrition?.takeIf { it.effectiveFrom != null && day.toString() >= it.effectiveFrom }
+        return ResolvedDayTargets(nutrition?.targets() ?: DayTargets(0, 0, 0, 0), null, null)
     }
 
     /**
@@ -724,6 +726,7 @@ data class HomeUiState(
         if (other !is HomeUiState) return false
         return date == other.date &&
             profile == other.profile &&
+            coachPlan == other.coachPlan &&
             goalJournal == other.goalJournal &&
             todayEntries == other.todayEntries &&
             homeDisplay == other.homeDisplay &&
@@ -837,6 +840,7 @@ data class HomeUiState(
     override fun hashCode(): Int {
         var result = date.hashCode()
         result = 31 * result + (profile?.hashCode() ?: 0)
+        result = 31 * result + (coachPlan?.hashCode() ?: 0)
         result = 31 * result + goalJournal.hashCode()
         result = 31 * result + todayEntries.hashCode()
         result = 31 * result + homeDisplay.hashCode()
@@ -1446,6 +1450,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.update { it.copy(lastRecalcSheet = stored) }
             }
         }
+        container.prefs.fitnessPlan.onEach { plan -> _ui.update { it.copy(coachPlan = plan) } }.launchIn(viewModelScope)
         combine(
             container.profileRepository.profile,
             _selectedDate.flatMapLatest { day -> container.foodRepository.entriesForDate(day) },

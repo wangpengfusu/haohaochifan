@@ -2,7 +2,7 @@
 /**
  * Meal schedule prefs — Android MealSchedule defaults (minutes from midnight).
  */
-import { mealIdAt, parseCatalog } from "./chompass-core/meal-catalog.js";
+import { mealForStorage } from "./diary-meal.js";
 
 const DEFAULTS = {
   breakfast: 5 * 60,
@@ -46,8 +46,7 @@ export function timeInputToMinutes(hhmm) {
  * @returns {string}
  */
 export function guessMealTypeFromPrefs(prefs, now = new Date()) {
-  const catalog = parseCatalog(prefs?.mealCatalog, mealStarts(prefs));
-  return mealIdAt(catalog, now);
+  return mealForStorage(`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`);
 }
 
 /**

@@ -61,7 +61,7 @@ const ROUTES = {
   progress: () => "<progress-view></progress-view>",
   settings: () => "<settings-view></settings-view>",
   onboarding: () => "<welcome-view></welcome-view>",
-  plan: () => '<onboarding-view plan-setup></onboarding-view>',
+  plan: () => { sessionStorage.setItem("zhouzhou-conversation-request", "plan"); location.replace("#/coach"); return ""; },
   measurements: () => "<measurements-view></measurements-view>",
   "add-meal": () => "<add-meal-view></add-meal-view>",
 };
@@ -132,7 +132,7 @@ async function render() {
     else a.removeAttribute("aria-current");
   });
   if (nav) nav.hidden = HIDE_NAV.has(route);
-  if (route === "onboarding" || route === "plan") {
+  if (route === "onboarding" || route === "plan" || route === "coach" || route === "fitness" || route === "home") {
     document.querySelector(".install-banner")?.remove();
   } else {
     maybeShowInstallBanner();

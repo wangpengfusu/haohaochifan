@@ -77,6 +77,7 @@ import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.components.energyText
 import app.chompass.ui.components.gramsText
 import app.chompass.ui.components.culinaryUnitLabels
+import app.chompass.models.DiaryMealTiming
 import app.chompass.ui.util.clockTimePattern
 import app.chompass.ui.theme.AppSpacing
 import java.time.Instant
@@ -103,80 +104,19 @@ internal fun SectionHeader(title: String) {
 
 @Composable
 internal fun MealSectionHeader(
-    meal: String,
-    totalCalories: Int? = null,
-    totalProtein: Double = 0.0,
-    totalCarbs: Double = 0.0,
-    totalFat: Double = 0.0,
-    totalFiber: Double = 0.0,
-    totalSugar: Double = 0.0,
-    macroChips: List<FoodLogMacroChip> = FoodLogMacroChip.DefaultSelection,
-    onClick: (() -> Unit)? = null,
+    meal: String, totalCalories: Int? = null, totalProtein: Double = 0.0,
+    totalCarbs: Double = 0.0, totalFat: Double = 0.0, totalFiber: Double = 0.0,
+    totalSugar: Double = 0.0, macroChips: List<FoodLogMacroChip> = FoodLogMacroChip.DefaultSelection,
+    timeLabel: String = "", onClick: (() -> Unit)? = null,
 ) {
-    // iOS layout: small dim icon + sentence-case label, regular weight ~17sp.
-    val nutritionCd = stringResource(R.string.nutrition_details_title)
-    val calories = totalCalories
-    val summaryOnOwnLine = calories != null && macroChips.size >= 4
-    val headerInteraction = remember { MutableInteractionSource() }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .pressScale(headerInteraction, enabled = onClick != null)
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(interactionSource = headerInteraction, indication = LocalIndication.current, role = Role.Button, onClickLabel = nutritionCd, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            )
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = if (summaryOnOwnLine) 0.dp else 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                sheetMealIcon(meal),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                mealLabel(meal),
-                modifier = Modifier.weight(1f),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            // Combined nutrients for this meal (issue #103: chicken + pasta + sauce = one total)
-            if (calories != null && !summaryOnOwnLine) {
-                Text(
-                    mealMacroSummary(calories, macroChips, totalProtein, totalCarbs, totalFat, totalFiber, totalSugar),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        if (calories != null && macroChips.size >= 4) {
-            Text(
-                mealMacroSummary(calories, macroChips, totalProtein, totalCarbs, totalFat, totalFiber, totalSugar),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 40.dp, end = 16.dp, bottom = 6.dp),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(mealLabel(meal), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(timeLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        totalCalories?.let { Text(energyText(it), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -241,10 +181,12 @@ internal data class FoodLogMealGroup(
 internal fun foodLogMealGroups(
     entries: List<FoodEntry>,
     sortOrder: FoodLogSortOrder
-): List<FoodLogMealGroup> = when (sortOrder) {
+): List<FoodLogMealGroup> = timedFoodLogMealGroups(entries, sortOrder)
+
+private fun timedFoodLogMealGroups(entries: List<FoodEntry>, sortOrder: FoodLogSortOrder): List<FoodLogMealGroup> = when (sortOrder) {
     FoodLogSortOrder.STANDARD -> {
-        val grouped = entries.groupBy { it.mealType }
-        val order = app.chompass.models.CurrentMealCatalog.value.displayOrderIds()
+        val grouped = entries.groupBy { DiaryMealTiming.meal(it) }
+        val order = DiaryMealTiming.order
         val known = order.mapNotNull { meal ->
                 val mealEntries = grouped[meal].orEmpty()
                     .sortedWith(compareBy<FoodEntry> { it.timestamp }.thenBy { it.id })
@@ -296,11 +238,11 @@ private fun latestMealRuns(entries: List<FoodEntry>): List<FoodLogMealGroup> {
     }
 
     for (entry in sortedEntries) {
-        if (entry.mealType == currentMeal) {
+        if (DiaryMealTiming.meal(entry) == currentMeal) {
             currentEntries += entry
         } else {
             appendCurrentGroup()
-            currentMeal = entry.mealType
+            currentMeal = DiaryMealTiming.meal(entry)
             currentEntries.clear()
             currentEntries += entry
         }
@@ -543,7 +485,7 @@ internal fun FoodRow(
     val isDark = isDarkTheme()
     val ctx = LocalContext.current
     val timeFmt = remember(ctx) {
-        DateTimeFormatter.ofPattern(clockTimePattern(ctx), Locale.getDefault())
+        DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
             .withZone(ZoneId.systemDefault())
     }
     val container = (ctx.applicationContext as? app.chompass.ChompassApp)?.container
@@ -570,7 +512,7 @@ internal fun FoodRow(
     ) {
         Box(
             Modifier
-                .size(if (compact) 57.dp else 76.dp)
+                .size(if (compact) 44.dp else 52.dp)
                 .clip(MaterialTheme.shapes.medium)
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center
@@ -718,24 +660,14 @@ internal fun FoodRow(
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
-                if (compact && macroChips.size in 1..3) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        macroChips.forEach { chip ->
-                            FoodLogMacroChipView(chip, chip.valueFrom(entry))
-                        }
-                    }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                DiaryMealTiming.encouragement(entry.name, entry.protein).forEach { label ->
+                    Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(5.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.07f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp))
                 }
-            }
-
-            if (compact && macroChips.size >= 4) {
-                FoodLogMacroChipLine(macroChips, entry, spacedBy = 4.dp)
-            }
-
-            if (!compact && macroChips.isNotEmpty()) {
-                FoodLogMacroChipLine(macroChips, entry, spacedBy = 6.dp)
             }
         }
     }

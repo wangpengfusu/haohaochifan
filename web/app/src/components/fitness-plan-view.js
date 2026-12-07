@@ -1,7 +1,9 @@
 // @ts-check
 import { escapeHtml } from "../lib/ui/html.js";
-import { prefs } from "../lib/db.js";
+import { prefs, profile } from "../lib/db.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
+
+import { bodyFacts } from "../lib/coach-guide.js";
 
 const RHYTHMS = [[2, 5], [1, 3, 5], [1, 3, 5, 7]];
 const ISO_WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
@@ -33,7 +35,7 @@ function weekdayLabel(isoDay) {
 export class FitnessPlanView extends HTMLElement {
   constructor() {
     super();
-    /** @type {{trainingDays: number[], sessionMinutes: number, paused?: boolean, title?:string, instructions?:string}|null} */
+    /** @type {{trainingDays: number[], sessionMinutes: number, paused?: boolean, title?:string, instructions?:string,nutrition?:import("../lib/coach-plan.js").PlanNutrition|null}|null} */
     this.plan = null;
     this.selectedDays = [];
     this.sessionMinutes = 30;
@@ -41,7 +43,10 @@ export class FitnessPlanView extends HTMLElement {
   }
 
   async connectedCallback() {
-    const saved = (await prefs.load()).fitnessPlan;
+    const state = await prefs.load();
+    this.guide = state.coachGuide;
+    this.profile = await profile.load();
+    const saved = state.fitnessPlan;
     if (saved && Array.isArray(saved.trainingDays) && Number.isFinite(saved.sessionMinutes)) {
       this.plan = saved;
       this.selectedDays = [...saved.trainingDays].sort();
@@ -53,7 +58,8 @@ export class FitnessPlanView extends HTMLElement {
   render() {
     const plan = this.plan;
     const text = copy();
-    const editor = this.editing ? this.renderEditor() : "";
+    const facts = this.profile ? [this.profile.heightCm ? `${this.profile.heightCm} cm` : "",
+      this.profile.weightKg ? `${this.profile.weightKg} kg` : "", this.profile.bodyFatPercentage != null ? `体脂率 ${(this.profile.bodyFatPercentage*100).toFixed(1)}%` : ""].filter(Boolean).join(" · ") : bodyFacts(this.guide);
     this.innerHTML = `
       <section class="fitness-plan-view" aria-labelledby="fitness-title">
         <header class="fitness-plan-view__header">
@@ -61,6 +67,11 @@ export class FitnessPlanView extends HTMLElement {
           <h1 id="fitness-title">${text.title}</h1>
           <p>${text.subtitle}</p>
         </header>
+        <details class="home-profile-summary">
+          <summary><span>个人信息</span><span>${facts ? "已填写" : "选填"}</span></summary>
+          <div class="home-profile-summary__body"><p>${escapeHtml(facts || "可以随时和舟舟聊聊你的身高、体重和体脂率。")}</p>
+            <a href="#/coach?request=profile">和舟舟更新信息</a><a href="#/progress">身体趋势</a><a href="#/settings">更多设置</a></div>
+        </details>
         ${plan && !this.editing ? this.renderWeek(plan) : ""}
         ${!plan && !this.editing ? `
           <article class="card card--glass fitness-plan-view__empty">
@@ -70,58 +81,13 @@ export class FitnessPlanView extends HTMLElement {
             <button class="btn btn--primary" type="button" data-create>${text.create}</button>
           </article>` : ""}
         ${!this.editing ? `<a href="#/coach">${getActiveLocale().startsWith("zh") ? "和舟舟聊聊运动安排" : "Discuss my routine with Zhouzhou"}</a>` : ""}
-        ${editor}
+
       </section>`;
 
-    this.querySelector("[data-create]")?.addEventListener("click", () => {
-      this.editing = true;
-      this.render();
-    });
-    this.querySelector("[data-edit]")?.addEventListener("click", () => {
-      this.editing = true;
-      this.render();
-    });
-    this.querySelector("[data-pause]")?.addEventListener("click", async () => {
-      if (!this.plan) return;
-      const plan = { ...this.plan, paused: !this.plan.paused };
-      await prefs.save({ fitnessPlan: plan });
-      this.plan = plan;
-      this.render();
-    });
-    this.querySelectorAll("[data-rhythm]").forEach((button, i) => button.addEventListener("click", () => {
-      this.selectedDays = [...RHYTHMS[i]];
-      this.render();
-    }));
-    this.querySelectorAll("[data-weekday]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const day = Number(button.getAttribute("data-weekday"));
-        this.selectedDays = this.selectedDays.includes(day)
-          ? this.selectedDays.filter((value) => value !== day)
-          : [...this.selectedDays, day].sort();
-        this.render();
-      });
-    });
-    this.querySelector("[data-session-length]")?.addEventListener("change", (event) => {
-      this.sessionMinutes = Number(/** @type {HTMLSelectElement} */ (event.currentTarget).value);
-    });
-    this.querySelector("[data-cancel]")?.addEventListener("click", () => {
-      this.editing = false;
-      this.selectedDays = this.plan ? [...this.plan.trainingDays] : [];
-      this.sessionMinutes = this.plan?.sessionMinutes ?? 30;
-      this.render();
-    });
-    this.querySelector("[data-save]")?.addEventListener("click", async () => {
-      if (!this.selectedDays.length) return;
-      const plan = {
-        ...this.plan,
-        paused: this.plan?.paused ?? false,
-        trainingDays: [...this.selectedDays].sort(),
-        sessionMinutes: this.sessionMinutes,
-      };
-      await prefs.save({ fitnessPlan: plan });
-      this.plan = plan;
-      this.editing = false;
-      this.render();
+    this.querySelector("[data-create]")?.addEventListener("click", () => { location.hash = "#/coach?request=plan"; });
+    this.querySelector("[data-edit]")?.addEventListener("click", () => { location.hash = "#/coach?request=edit-plan"; });
+    this.querySelector("[data-pause]")?.addEventListener("click", () => {
+      location.hash = this.plan?.paused ? "#/coach?request=resume-plan" : "#/coach?request=pause-plan";
     });
   }
 
@@ -138,29 +104,12 @@ export class FitnessPlanView extends HTMLElement {
       <div class="fitness-plan-view__week-head"><div><h2>${plan.paused ? text.paused : text.thisWeek}</h2><p>${text.summary(plan.trainingDays.length, plan.sessionMinutes)}</p></div><button class="chip" type="button" data-edit>${t("action.edit")}</button></div>
       <div class="fitness-plan-view__days" ${plan.paused ? "hidden" : ""}>${days}</div>
       ${plan.title ? `<h3>${escapeHtml(plan.title)}</h3>` : ""}
+      ${plan.nutrition ? `<section data-plan-nutrition><h3>饮食目标</h3><p>每天 ${plan.nutrition.calories} kcal · 蛋白质 ${plan.nutrition.proteinG} g · 碳水 ${plan.nutrition.carbsG} g · 脂肪 ${plan.nutrition.fatG} g</p><p style="white-space:pre-wrap">${escapeHtml(plan.nutrition.guidance)}</p></section>` : ""}
       ${plan.instructions ? `<p style="white-space:pre-wrap">${escapeHtml(plan.instructions)}</p>` : ""}
       <button type="button" class="chip" data-pause>${plan.paused ? text.resume : text.pause}</button>
     </article>`;
   }
 
-  renderEditor() {
-    const text = copy();
-    return `<article class="card card--glass fitness-plan-view__editor">
-      <h2>${text.editorTitle}</h2>
-      <div class="fitness-plan-view__weekdays">${RHYTHMS.map(days => `<button type="button" class="chip" data-rhythm aria-pressed="${days.length === this.selectedDays.length}">${text.frequency(days.length)}</button>`).join("")}</div>
-      <p>${text.daysLabel}</p>
-      <div class="fitness-plan-view__weekdays" role="group" aria-label="${text.daysLabel}">
-        ${ISO_WEEKDAYS.map((day) => `<button class="chip${this.selectedDays.includes(day) ? " is-selected" : ""}" type="button" data-weekday="${day}" aria-pressed="${this.selectedDays.includes(day)}">${weekdayLabel(day)}</button>`).join("")}
-      </div>
-      <label class="fitness-plan-view__duration">${text.durationLabel}
-        <select data-session-length>
-          ${[...new Set([20, 30, 45, this.sessionMinutes])].sort((a,b)=>a-b).map((minutes) => `<option value="${minutes}" ${minutes === this.sessionMinutes ? "selected" : ""}>${text.minutes(minutes)}</option>`).join("")}
-        </select>
-      </label>
-      <p class="fitness-plan-view__note">${text.optionalNote}</p>
-      <div class="btn-row"><button class="btn btn--primary" type="button" data-save ${this.selectedDays.length ? "" : "disabled"}>${t("action.save")}</button><button class="btn btn--ghost" type="button" data-cancel>${t("action.cancel")}</button></div>
-    </article>`;
-  }
 }
 
 customElements.define("fitness-plan-view", FitnessPlanView);

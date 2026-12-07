@@ -13,6 +13,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.OutlinedTextField
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.ensureActive
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -102,10 +105,18 @@ import app.chompass.ui.navigation.BottomNavDockedControlPadding
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () -> Unit = {}) {
+fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
     val vm: CoachViewModel = viewModel(factory = CoachViewModel.Factory(container))
     val ui by vm.ui.collectAsState()
     var input by remember { mutableStateOf("") }
+    val requestedConversation by CoachRequests.pending.collectAsState()
+    LaunchedEffect(requestedConversation, ui.connected, ui.sending) {
+        val request = requestedConversation
+        if (request != null && ui.connected && !ui.sending) {
+            CoachRequests.pending.value = null
+            vm.send(request)
+        }
+    }
     val draftPlan by container.prefs.coachPlanDraft.collectAsState(initial = null)
     val storedGuide by container.prefs.coachGuide.collectAsState(initial = null)
     val profile by container.profileRepository.profile.collectAsState(initial = null)
@@ -131,6 +142,8 @@ fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () 
     }
     val keyPrompt = remember { ChatMessage(role = ChatMessage.Role.ASSISTANT, content = "把你的百炼 Key 发给我吧。") }
     var attachedImageBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var imageLoading by remember { mutableStateOf(false) }
+    var imageError by remember { mutableStateOf<String?>(null) }
     var showCameraCapture by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -154,12 +167,28 @@ fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () 
         keyboard?.hide()
     }
 
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes != null) attachedImageBytes = resizedJpeg(bytes, maxDimension = 1800, quality = 86) ?: bytes
+    fun loadPhoto(read: () -> ByteArray) {
+        if (imageLoading || ui.sending) return
+        imageLoading = true
+        imageError = null
+        scope.launch {
+            try {
+                val prepared = withContext(Dispatchers.IO) {
+                    val bytes = read()
+                    require(bytes.size <= 20 * 1024 * 1024) { "图片太大，请选择 20 MB 以内的图片。" }
+                    resizedJpeg(bytes, 1600, 78) ?: error("无法读取这张图片，请重新选择。")
+                }
+                attachedImageBytes = prepared
+            } catch (e: Exception) {
+                ensureActive()
+                imageError = "图片读取失败，请换一张或重新选择（最大 20 MB）。"
+            } finally { imageLoading = false }
+        }
+    }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) loadPhoto {
+            ctx.contentResolver.openInputStream(uri)?.use { readCoachPhoto(it) }
+                ?: error("无法打开图片")
         }
     }
 
@@ -181,19 +210,23 @@ fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () 
         val image = attachedImageBytes
         val trimmed = (textOverride ?: input).trim()
         if (trimmed.isEmpty() && image == null) return
-        if (ui.sending) return
+        if (ui.sending || imageLoading) return
         if (!ui.connected || trimmed.contains("sk-", ignoreCase = true)) {
             input = ""
             attachedImageBytes = null
             vm.send(trimmed)
             return
         }
-        val imageForAi = image?.let { resizedJpeg(it, maxDimension = 1600, quality = 78) ?: it }
-        val thumbnail = image?.let { resizedJpeg(it, maxDimension = 700, quality = 68) ?: it }
         hideKeyboard()
-        input = ""
-        attachedImageBytes = null
-        vm.send(trimmed, imageBytes = imageForAi, thumbnailBytes = thumbnail)
+        imageError = null
+        vm.send(trimmed, imageBytes = image, thumbnailBytes = image) { success ->
+            if (success) {
+                input = ""
+                attachedImageBytes = null
+            } else if (image != null) {
+                imageError = "发送失败，图片已保留，点箭头重试。"
+            }
+        }
     }
 
     // Inline (WhatsApp-style) voice recorder — records with whatever STT provider
@@ -360,12 +393,14 @@ fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () 
                 onValueChange = { input = it },
                 attachedImageBytes = attachedImageBytes,
                 sending = ui.sending,
+                imageLoading = imageLoading,
+                imageError = imageError,
                 onPickImage = {
                     photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 onCaptureImage = { openCamera() },
                 voice = voice,
-                onRemoveImage = { attachedImageBytes = null },
+                onRemoveImage = { attachedImageBytes = null; imageError = null },
                 onSend = { sendCurrentDraft() }
             )
         }
@@ -375,7 +410,7 @@ fun CoachScreen(container: AppContainer, onProfile: () -> Unit = {}, onPlan: () 
         InAppCameraCaptureDialog(
             onCapture = { bytes ->
                 showCameraCapture = false
-                attachedImageBytes = resizedJpeg(bytes, maxDimension = 1800, quality = 86) ?: bytes
+                loadPhoto { bytes }
             },
             onDismiss = { showCameraCapture = false }
         )
@@ -467,6 +502,6 @@ private fun resizedJpeg(bytes: ByteArray, maxDimension: Int, quality: Int): Byte
     val bitmap = decodeSampledBitmap(bytes, maxDimension) ?: return null
     return ByteArrayOutputStream().use { out ->
         bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)
-        out.toByteArray()
+        out.toByteArray().also { bitmap.recycle() }
     }
 }

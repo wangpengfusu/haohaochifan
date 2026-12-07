@@ -34,15 +34,15 @@ const defaultSchedule = {
   mealSnackStart: 21 * 60,
 };
 
-describe("guessMealTypeFromPrefs (Android MealSchedule parity)", () => {
-  it("maps overnight / pre-breakfast to snack", () => {
+describe("guessMealTypeFromPrefs (DiaryMealTiming parity)", () => {
+  it("maps overnight / pre-breakfast to late snack", () => {
     assert.equal(
       guessMealTypeFromPrefs(defaultSchedule, new Date("2026-07-21T04:59:00")),
-      "snack",
+      "late_snack",
     );
   });
 
-  it("maps default windows like MealSchedule.mealTypeAt", () => {
+  it("maps default windows like DiaryMealTiming.classify", () => {
     assert.equal(
       guessMealTypeFromPrefs(defaultSchedule, new Date("2026-07-21T05:00:00")),
       "breakfast",
@@ -53,11 +53,11 @@ describe("guessMealTypeFromPrefs (Android MealSchedule parity)", () => {
     );
     assert.equal(
       guessMealTypeFromPrefs(defaultSchedule, new Date("2026-07-21T15:00:00")),
-      "dinner",
+      "other",
     );
     assert.equal(
       guessMealTypeFromPrefs(defaultSchedule, new Date("2026-07-21T21:00:00")),
-      "snack",
+      "late_snack",
     );
   });
 });

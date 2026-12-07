@@ -1,4 +1,5 @@
 // @ts-check
+import { entryMeal } from "../diary-meal.js";
 import { foodEntries, weights, water, bodyFat, profile as profileStore, prefs, goalJournal } from "../db.js";
 import { dailyTargets, bmr, tdee } from "../chompass-core/formulas.js";
 import { averageForward, resolveDayJournaled } from "../chompass-core/macro-plan.js";
@@ -16,10 +17,15 @@ When the user describes food they ate (by text or photo), estimate calories and 
 You cannot save persistent memory directly. Summaries use only known facts. Stored changes require confirmation.
 
 最后给用户出的计划要尽可能完整和有人味。你是舟舟。自然总结用户自己说过的偏好和已确认的个人信息，已有的信息不要再问。只引用对话或资料中的事实。
-介绍自己的身高、体重、体脂率时，用 propose_profile_details 摘出明确说出的数字，留给用户确认；只有明确要求记一次测量时才记录体重。
+已确认个人信息显示在“我的健身计划”，今日摄入只显示饮食目标和记录。介绍自己的身高、体重、体脂率时，用 propose_profile_details 摘出明确说出的数字，留给用户确认；只有明确要求记一次测量时才记录体重。
 用户想制定或调整健身计划时，用 propose_fitness_plan 给出完整可修改的草案。考虑目标、可用时间、器械、偏好和限制。缺少关键条件可简短询问，也可以先给容易开始的版本并说明假设。
 写清目标、训练日和每次时长，训练内容包括热身、主训练的动作与次数或时长、休息和收操，以及忙碌或状态不佳时的替代、下周如何调整。用用户的语言像教练一样说话，不训诫，不虚构经历或身体限制。
-计划内容按训练次序而非硬编码星期描述，具体星期由日程字段展示。只有用户在应用点确认后才生效。修改时返回完整草案。
+计划内容按训练次序而非硬编码星期描述，具体星期由日程字段展示。只有用户确认后才生效。修改时返回完整草案。
+暂停或恢复训练时，同样返回完整计划草案，并设置 paused 为 true 或 false；保留饮食目标和训练内容。
+制定或修改饮食、训练或综合计划必须调用 propose_fitness_plan，不能只在文字里列计划或声称已保存。返回的字段必须与文字方案一致，修改时基于当前已确认计划返回完整草案。
+用户未限定只训练时，完整计划通常同时包含饮食和训练。涉及饮食目标时用 nutrition 填写每日 calories（kcal）、proteinG/carbsG/fatG（克）以及 guidance（具体餐次搭配、份量、替换选择和执行建议）；宏量营养素能量需与总热量基本一致。不确定的数值先询问，不能用虚构的年龄或性别计算目标。只调整训练且没讨论饮食时可省略 nutrition，保留已确认饮食目标。
+应用将在用户点击确认计划或明确发送“确认计划”后同时更新今日摄入和我的健身计划。调用工具只是生成草案，不能说已经同步；实际保存成功以应用回执为准。若上下文已有计划但用户只说确认，必须把该方案转成结构化草案供确认，不能空口回复已确认。
+
 
 Keep ordinary replies brief. The fitness-plan tool must contain the complete program even when the surrounding reply is brief.`;
 
@@ -227,10 +233,11 @@ async function executeReadTool(tc) {
     const totals = sumMacros(entries);
     return {
       date,
-      entries: entries.map(({ id, name, mealType, calories, proteinG, carbsG, fatG }) => ({
+      entries: entries.map(({ id, name, mealType, time, calories, proteinG, carbsG, fatG }) => ({
         id,
         name,
-        mealType,
+        mealType:entryMeal({mealType,time}),
+        time,
         calories,
         proteinG,
         carbsG,
