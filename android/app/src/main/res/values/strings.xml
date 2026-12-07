@@ -3130,4 +3130,8 @@
     <string name="home_luli_cheer_snack">A little care for yourself!</string>
     <string name="home_luli_cheer_late_snack">Take good care of yourself!</string>
     <string name="home_luli_cheer_other">Taking care of yourself counts!</string>
+    <string name="fitness_starter_title">Starter fitness plan</string>
+    <string name="fitness_starter_instructions">Warm up by walking in place.\nAlternate chair sit-to-stands and wall push-ups, with rests as needed.\nFinish with easy walking and gentle stretching.</string>
+    <string name="fitness_title_label">Plan name</string>
+    <string name="fitness_instructions_label">Workout instructions</string>
 </resources>
