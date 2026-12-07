@@ -31,6 +31,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,7 +64,7 @@ import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.coachGuide
 import app.chompass.data.fitnessCompletedDates
-import app.chompass.data.saveFitnessRhythm
+import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
 import app.chompass.models.FitnessPlan
 import app.chompass.ui.coach.CoachRequests
@@ -226,8 +227,11 @@ fun FitnessPlanScreen(
         ModalBottomSheet(onDismissRequest = { if (!saving) editorPlan = null }) {
             FitnessRhythmEditor(
                 expected.normalized(), saving, error,
-                onSave = { days, minutes ->
-                    save({ container.prefs.saveFitnessRhythm(expected, days, minutes) }, { editorPlan = null })
+                onSave = { days, minutes, title, instructions ->
+                    save(
+                        { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions) },
+                        { editorPlan = null },
+                    )
                 },
                 onEditContent = {
                     editorPlan = null
@@ -411,11 +415,13 @@ private fun FitnessRhythmEditor(
     plan: FitnessPlan,
     saving: Boolean,
     error: Boolean,
-    onSave: (List<Int>, Int) -> Unit,
+    onSave: (List<Int>, Int, String, String) -> Unit,
     onEditContent: () -> Unit,
 ) {
     var days by remember(plan) { mutableStateOf(plan.trainingDays.toSet()) }
     var minutes by remember(plan) { mutableStateOf(plan.sessionMinutes) }
+    var title by remember(plan) { mutableStateOf(plan.title) }
+    var instructions by remember(plan) { mutableStateOf(plan.instructions) }
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -440,9 +446,30 @@ private fun FitnessRhythmEditor(
         }
         Text(stringResource(R.string.fitness_plan_duration_label) + " · " + stringResource(R.string.fitness_plan_minutes, minutes))
         Slider(minutes.toFloat(), { minutes = it.roundToInt() }, valueRange = 10f..180f, enabled = !saving)
+        OutlinedTextField(
+            value = title,
+            onValueChange = { if (it.length <= 100) title = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.fitness_title_label)) },
+            singleLine = true,
+            enabled = !saving,
+        )
+        OutlinedTextField(
+            value = instructions,
+            onValueChange = { if (it.length <= 5000) instructions = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.fitness_instructions_label)) },
+            minLines = 3,
+            maxLines = 6,
+            enabled = !saving,
+        )
         if (error) SaveError()
         TextButton(onClick = onEditContent, enabled = !saving) { Text(stringResource(R.string.fitness_edit_with_luli)) }
-        Button(onClick = { onSave(days.toList(), minutes) }, enabled = !saving && days.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = { onSave(days.toList(), minutes, title, instructions) },
+            enabled = !saving && days.isNotEmpty() && title.length <= 100 && instructions.length <= 5000,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text(stringResource(R.string.action_save))
         }
     }

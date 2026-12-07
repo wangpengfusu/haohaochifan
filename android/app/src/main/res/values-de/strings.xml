@@ -4578,4 +4578,8 @@ für dich ein</string>
     <string name="fitness_view_actions">Übungen ansehen</string>
     <string name="fitness_warmup">Aufwärmen</string>
     <string name="fitness_week_progress">Erledigt %1$d / %2$d</string>
+    <string name="fitness_starter_title">Trainingsplan für den Einstieg</string>
+    <string name="fitness_starter_instructions">Geh zum Aufwärmen locker auf der Stelle.\nWechsle zwischen Aufstehen vom Stuhl und Liegestützen an der Wand. Mach bei Bedarf Pausen.\nLass die Einheit mit lockerem Gehen und sanftem Dehnen ausklingen.</string>
+    <string name="fitness_title_label">Name des Plans</string>
+    <string name="fitness_instructions_label">Trainingsanleitung</string>
 </resources>

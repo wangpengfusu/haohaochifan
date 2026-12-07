@@ -48,17 +48,34 @@ suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolea
     }
 }
 
-suspend fun PreferencesStore.saveFitnessRhythm(
+internal suspend fun PreferencesStore.completeWelcome(defaultPlan: FitnessPlan) {
+    dataStore.edit { data ->
+        if (data[Keys.ONBOARDING_COMPLETED] != true && data[Keys.FITNESS_PLAN] == null) {
+            data[Keys.FITNESS_PLAN] = json.encodeToString(FitnessPlan.serializer(), defaultPlan)
+        }
+        data[Keys.ONBOARDING_COMPLETED] = true
+    }
+}
+
+suspend fun PreferencesStore.updateFitnessPlan(
     expected: FitnessPlan,
     days: List<Int>,
     minutes: Int,
+    title: String,
+    instructions: String,
 ) {
+    require(title.length <= 100 && instructions.length <= 5000)
     require(days.isNotEmpty() && days.distinct().size == days.size && days.all { it in 1..7 })
     require(minutes in 10..180)
     dataStore.edit { data ->
         val saved = data[Keys.FITNESS_PLAN]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
         check(saved == expected)
-        val updated = expected.copy(trainingDays = days.sorted(), sessionMinutes = minutes)
+        val updated = expected.copy(
+            trainingDays = days.sorted(),
+            sessionMinutes = minutes,
+            title = title.trim(),
+            instructions = instructions.trim(),
+        )
         data[Keys.FITNESS_PLAN] = json.encodeToString(FitnessPlan.serializer(), updated)
     }
 }
