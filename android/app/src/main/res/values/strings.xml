@@ -1072,7 +1072,8 @@
     <string name="fitness_plan_duration_label">Time per session</string>
     <string name="fitness_plan_minutes">%1$d min</string>
     <string name="fitness_plan_optional_note">This is optional and can be changed later.</string>
-    <string name="fitness_meal_guidance">Meal guidance</string>
+    <string name="fitness_meal_guidance">Nutrition advice</string>
+    <string name="fitness_guidance_more">See more</string>
     <string name="fitness_day_monday">Mon</string>
     <string name="fitness_day_tuesday">Tue</string>
     <string name="fitness_day_wednesday">Wed</string>

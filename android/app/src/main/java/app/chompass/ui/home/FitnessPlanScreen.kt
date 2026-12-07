@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -54,8 +55,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.coachGuide
@@ -118,8 +121,6 @@ fun FitnessPlanScreen(
     var actionsOpen by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    var nutritionExpanded by rememberSaveable { mutableStateOf(false) }
-    var fullNutritionGuidance by rememberSaveable { mutableStateOf(false) }
     fun discuss(prompt: String) = CoachRequests.open(prompt, onChat)
     fun showEditor() {
         error = false
@@ -181,40 +182,34 @@ fun FitnessPlanScreen(
                     },
                 ) { Text(stringResource(if (plan.paused) R.string.fitness_resume else R.string.fitness_pause)) }
                 plan.nutrition?.guidance?.takeIf { it.isNotBlank() }?.let { guidance ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(horizontal = 12.dp)) {
-                            TextButton(onClick = { nutritionExpanded = !nutritionExpanded }) {
-                                Text(stringResource(R.string.fitness_meal_guidance))
-                                Text(" · " + stringResource(
-                                    if (nutritionExpanded) R.string.home_profile_collapse else R.string.home_profile_expand
-                                ))
-                            }
-                            if (nutritionExpanded) {
-                                val excerpt = mealGuidancePreview(guidance)
-                                Text(
-                                    if (fullNutritionGuidance) guidance else excerpt.text,
-                                    Modifier.padding(start = 12.dp, end = 12.dp),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                if (excerpt.hasMore) {
-                                    TextButton(
-                                        onClick = { fullNutritionGuidance = !fullNutritionGuidance },
-                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                            start = 12.dp, end = 12.dp, top = 0.dp, bottom = 8.dp,
-                                        ),
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (fullNutritionGuidance) R.string.home_profile_collapse
-                                                else R.string.home_profile_expand,
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    }
-                                } else {
-                                    androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-                                }
-                            }
+                    val excerpt = mealGuidancePreview(guidance, sentenceLimit = 4, characterLimit = 80)
+                    Card(Modifier.fillMaxWidth().height(152.dp), shape = RoundedCornerShape(18.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.fitness_meal_guidance),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                excerpt.text,
+                                Modifier.weight(1f),
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            TextButton(
+                                modifier = Modifier.align(Alignment.End),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                                    horizontal = 8.dp, vertical = 0.dp,
+                                ),
+                                onClick = {
+                                    discuss("我想咨询饮食建议，请结合我当前确认的健身计划和每日营养目标给我简单、实用的建议。")
+                                },
+                            ) { Text(stringResource(R.string.fitness_guidance_more), style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                 }
