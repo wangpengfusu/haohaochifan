@@ -5726,6 +5726,7 @@ food-companion{display:flex;align-items:center;gap:12px;min-width:0;flex:1;paddi
 main.view:has(coach-view){max-width:none;width:100%;box-sizing:border-box}
 coach-view{display:flex;flex-direction:column;min-height:calc(100dvh - var(--chrome-bottom) - 5rem)}
 coach-view>.coach-log{flex:1;align-content:start}
+coach-view > food-companion { flex: 0 0 auto; }
 coach-view>.coach-input{left:calc(var(--rail-w) + 1rem);right:1rem}
 .food-companion__origin{position:relative}
 .food-companion__origin:not(:empty):after{content:'AI 食物小知识';display:block;font-size:9px;opacity:.65;margin-top:2px}
