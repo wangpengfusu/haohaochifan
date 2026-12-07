@@ -4540,4 +4540,16 @@ für dich ein</string>
     <string name="ai_key_test_connect">Keine Verbindung zu Bailian möglich. Erlaube dieser App WLAN/Mobilfunk und prüfe Proxy-/VPN-Einstellungen.</string>
     <string name="ai_key_test_network_detail">Verbindung fehlgeschlagen (%1$s). Prüfe den Netzwerkzugriff dieser App und versuche eine andere WLAN- oder Mobilfunkverbindung.</string>
     <string name="ai_key_test_http">Bailian meldet HTTP %1$d: %2$s</string>
+    <string name="home_luli_training_both">Kohlenhydrate liefern Energie fürs Training, Eiweiß unterstützt die Erholung.</string>
+    <string name="home_luli_training_protein">Das Eiweiß dieser Mahlzeit unterstützt deine Erholung nach dem Training.</string>
+    <string name="home_luli_training_carbs">Die Kohlenhydrate liefern Energie für dein heutiges Training.</string>
+    <string name="home_luli_training">Diese Mahlzeit zählt zu deinem heutigen Trainingstag.</string>
+    <string name="home_luli_rest_protein">Auch am Ruhetag unterstützt Eiweiß die Erholung.</string>
+    <string name="home_luli_rest">Regelmäßige Mahlzeiten passen zu deinem Ruhetag.</string>
+    <string name="home_luli_cheer_breakfast">Ein schöner Start in den Tag!</string>
+    <string name="home_luli_cheer_lunch">Schön, dass du dir Zeit fürs Mittagessen nimmst!</string>
+    <string name="home_luli_cheer_dinner">Genieß dein Abendessen. Gut gemacht heute!</string>
+    <string name="home_luli_cheer_snack">Eine kleine Pause für dich!</string>
+    <string name="home_luli_cheer_late_snack">Pass gut auf dich auf!</string>
+    <string name="home_luli_cheer_other">Gut, dass du für dich sorgst!</string>
 </resources>

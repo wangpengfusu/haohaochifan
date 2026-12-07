@@ -225,14 +225,19 @@ private fun NutrientPickerRow(
 }
 
 @Composable
-fun FoodLogMacroChipView(chip: FoodLogMacroChip, value: Double, dense: Boolean = false) {
-    val color = chip.macroKind()?.color() ?: MaterialTheme.colorScheme.primary
-    val glyph = stringResource(chip.glyphRes())
+fun FoodLogMacroChipView(chip: FoodLogMacroChip, value: Double, dense: Boolean = false, fullLabel: Boolean = false) {
+    val dark = isDarkTheme()
+    val color = when {
+        fullLabel && chip == FoodLogMacroChip.CARBS -> if (dark) Color(0xFFD9BA85) else Color(0xFF8B6B3B)
+        fullLabel && chip == FoodLogMacroChip.PROTEIN -> if (dark) Color(0xFFA7C9AA) else Color(0xFF4C7052)
+        else -> chip.macroKind()?.color() ?: MaterialTheme.colorScheme.primary
+    }
+    val glyph = stringResource(if (fullLabel) chip.kindLabelRes() else chip.glyphRes())
     val valueText = MacroValueFormatter.string(value)
     val unit = stringResource(R.string.unit_g)
     Box(
         Modifier
-            .clip(CircleShape)
+            .clip(if (fullLabel) androidx.compose.foundation.shape.RoundedCornerShape(5.dp) else CircleShape)
             .background(color.copy(alpha = 0.12f))
             .padding(
                 horizontal = if (dense) 6.dp else 8.dp,

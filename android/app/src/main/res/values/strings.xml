@@ -3095,4 +3095,16 @@
     <string name="ai_key_test_http">Bailian returned HTTP %1$d: %2$s</string>
     <string name="companion_food_greeting">What did you eat today? Show me!</string>
     <string name="companion_food_loading">Let me take a closer look…</string>
+    <string name="home_luli_training_both">Carbs support training energy and protein supports recovery.</string>
+    <string name="home_luli_training_protein">This meal provides protein to support training recovery.</string>
+    <string name="home_luli_training_carbs">This meal provides carbs for training energy.</string>
+    <string name="home_luli_training">This meal is part of your training-day intake.</string>
+    <string name="home_luli_rest_protein">Protein supports recovery on your rest day.</string>
+    <string name="home_luli_rest">Regular meals support your rest-day routine.</string>
+    <string name="home_luli_cheer_breakfast">A lovely start to the day!</string>
+    <string name="home_luli_cheer_lunch">You took time to nourish yourself!</string>
+    <string name="home_luli_cheer_dinner">Enjoy your dinner. Well done today!</string>
+    <string name="home_luli_cheer_snack">A little care for yourself!</string>
+    <string name="home_luli_cheer_late_snack">Take good care of yourself!</string>
+    <string name="home_luli_cheer_other">Taking care of yourself counts!</string>
 </resources>
