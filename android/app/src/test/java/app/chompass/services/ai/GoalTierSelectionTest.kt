@@ -1,25 +1,19 @@
 package app.chompass.services.ai
 
-import android.app.ActivityManager
 import android.app.Application
-import android.content.Context
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
+import app.chompass.models.Bailian
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.UserProfile
 import app.chompass.models.WeightEntry
 import app.chompass.services.WeightAnalysisService
-import app.chompass.services.ondevice.ModelCatalog
-import app.chompass.services.ondevice.ModelDownloadManager
-import app.chompass.services.ondevice.OnDeviceLlmEngine
 import app.chompass.services.ondevice.OnDeviceLlmGateway
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import androidx.datastore.preferences.core.edit
-import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONArray
@@ -33,22 +27,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/**
- * Per-dispatch tier selection in `calculateGoals` (docs/CALCULATION_METHODS.md
- * § AI-RECALC): cloud legs run the SMART prompt (raw weigh-in series + intake
- * table + model-side judgment), the on-device leg always runs the SAFE prompt
- * (aggregates only, app-side gates + deterministic snap) — including when the
- * on-device leg is a FALLBACK after a cloud primary failure. The result records
- * which provider/model/tier actually answered and whether a fallback fired.
- */
+/** SMART/SAFE goal prompts remain covered; historical provider selections cannot enable fallback. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class GoalTierSelectionTest {
     private lateinit var server: MockWebServer
     private lateinit var prefs: PreferencesStore
+    private lateinit var transport: BailianMockTransport
 
     private val goalJson = """{"calories":1980,"protein":136,"carbs":257,"fat":45,"reason":"test"}"""
 
@@ -94,74 +81,33 @@ class GoalTierSelectionTest {
     ): FoodAnalysisService =
         FoodAnalysisService(
             prefs = prefs,
-            okHttp = OkHttpClient.Builder()
-                .connectTimeout(2, TimeUnit.SECONDS)
-                .readTimeout(2, TimeUnit.SECONDS)
-                .build(),
+            okHttp = transport.client,
+            providerDirectory = { transport.directory },
             onDeviceGateway = onDeviceGateway,
             onDeviceModelDownloaded = onDeviceModelDownloaded,
-            keyLookup = { "test-key" }, // any non-null key satisfies GEMINI's requiresApiKey check
+            keyLookup = { "test-key" },
         )
 
-    /** Fake on-device engine + a gateway that will use it (model file stubbed on disk). */
-    private fun fakeGateway(onGenerate: (String) -> String): Pair<OnDeviceLlmGateway, FakeOnDeviceEngine> {
-        val context = RuntimeEnvironment.getApplication()
-        // The real gateway runs the engine-load memory preflight; give Robolectric
-        // enough availMem that the fake engine is actually reached.
-        val mem = ActivityManager.MemoryInfo().apply {
-            totalMem = 8L * 1024 * 1024 * 1024
-            availMem = 6L * 1024 * 1024 * 1024
-        }
-        shadowOf(context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).setMemoryInfo(mem)
-        val entry = ModelCatalog.forModelId("gemma-4-E2B-it")
-        val modelFile = ModelDownloadManager(context).modelFile(entry)
-        modelFile.parentFile?.mkdirs()
-        if (!modelFile.exists()) modelFile.writeBytes(byteArrayOf(1))
-        val engine = FakeOnDeviceEngine(onGenerate)
-        val gateway = OnDeviceLlmGateway(context, prefs, engineFactory = { _, _, _, _ -> engine })
-        return gateway to engine
-    }
+    private fun completion(text: String): String = JSONObject().put("choices", JSONArray().put(
+        JSONObject().put("message", JSONObject().put("content", text)).put("finish_reason", "stop"),
+    )).toString()
 
-    private fun geminiText(text: String): String =
-        JSONObject()
-            .put(
-                "candidates",
-                JSONArray().put(
-                    JSONObject().put(
-                        "content",
-                        JSONObject().put("parts", JSONArray().put(JSONObject().put("text", text))),
-                    ),
-                ),
-            )
-            .toString()
-
-    @Before
-    fun setUp() {
-        server = MockWebServer()
-        server.start()
+    @Before fun setUp() {
+        server = MockWebServer().apply { start() }
+        transport = BailianMockTransport(server)
         prefs = PreferencesStore(RuntimeEnvironment.getApplication())
-        runBlocking {
-            prefs.setSelectedAIProvider(AIProvider.GEMINI)
-            prefs.setCustomBaseUrl(AIProvider.GEMINI, server.url("/").toString())
-            prefs.setFallbackEnabled(false)
-            // Pin the primary model: debug builds default to flash-lite, which
-            // runs the SAFE goal tier — these tests plumb the SMART prompt.
-            prefs.setSelectedAIModel("gemini-3.8-flash")
-        }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
     }
 
-    @After
-    fun tearDown() {
+    @After fun tearDown() {
         server.shutdown()
-        // The DataStore is a process-wide singleton: restore prefs this class
-        // mutates so later tests/suites see pristine state.
-        runBlocking { prefs.dataStore.edit { it.remove(app.chompass.data.Keys.SELECTED_AI_MODEL) } }
+        runBlocking { prefs.dataStore.edit { it.clear() } }
     }
 
     @Test
     fun cloudPrimary_receivesSmartPromptWithRawSeries_andReportsTier() = runBlocking {
         val service = newService()
-        server.enqueue(MockResponse().setResponseCode(200).setBody(geminiText(goalJson)))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completion(goalJson)))
 
         val result = service.calculateGoals(
             profile(), thinForecast(), heightMetric = true, weightMetric = true,
@@ -177,86 +123,72 @@ class GoalTierSelectionTest {
         assertTrue("implied maintenance must be shown and labeled as an estimate", body.contains("ROUGH estimate"))
         assertTrue("SMART prompt must carry noise guidance", body.contains("NOISE GUIDANCE"))
         assertEquals(GoalRecalcTier.SMART, result.tier)
-        assertEquals(AIProvider.GEMINI, result.provider)
+        assertEquals(AIProvider.CUSTOM_OPENAI, result.provider)
         assertFalse("no fallback fired", result.fallbackFired)
     }
 
     @Test
-    fun onDevicePrimary_receivesSafePromptWithoutRawSeries_andEnforcesSnap() = runBlocking {
-        val (gateway, engine) = fakeGateway { goalJson }
+    fun legacyOnDeviceSelection_stillUsesBailianSmartPrompt() = runBlocking {
         prefs.setSelectedAIProvider(AIProvider.ON_DEVICE)
         prefs.setSelectedAIModel("gemma-4-E2B-it")
-        val service = newService(onDeviceGateway = gateway, onDeviceModelDownloaded = { true })
-
-        val result = service.calculateGoals(
-            profile(), thinForecast(), heightMetric = true, weightMetric = true,
-            weights = weights, foods = foods,
+        server.enqueue(MockResponse().setBody(completion(goalJson)))
+        var downloadChecks = 0
+        val result = newService(onDeviceModelDownloaded = { downloadChecks++; true }).calculateGoals(
+            profile(), thinForecast(), heightMetric = true, weightMetric = true, weights = weights, foods = foods,
         )
-
-        assertTrue("SAFE prompt must carry the observed section", engine.lastPrompt.contains("OBSERVED DATA"))
-        assertTrue("SAFE prompt must say the data is too thin", engine.lastPrompt.contains("too thin"))
-        assertFalse("SAFE prompt must NOT leak the raw series", engine.lastPrompt.contains("RAW WEIGH-INS"))
-        assertFalse("SAFE prompt must NOT leak the intake table", engine.lastPrompt.contains("RAW INTAKE"))
-        assertEquals(GoalRecalcTier.SAFE, result.tier)
-        assertEquals(AIProvider.ON_DEVICE, result.provider)
-        assertEquals("thin data must snap to the formula anchor", profile().dailyCalories, result.calories)
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals(Bailian.DEFAULT_MODEL, body.getString("model"))
+        assertTrue(body.toString().contains("RAW WEIGH-INS"))
+        assertEquals(GoalRecalcTier.SMART, result.tier)
+        assertEquals(AIProvider.CUSTOM_OPENAI, result.provider)
+        assertFalse(result.fallbackFired)
+        assertEquals("on-device readiness is never consulted", 0, downloadChecks)
     }
 
     @Test
-    fun cloudToOnDeviceFallback_onDeviceLegReceivesSafePrompt_andResultReportsFallback() = runBlocking {
-        val (gateway, engine) = fakeGateway { goalJson }
+    fun staleOnDeviceFallback_cannotAnswerAfterBailianFailure() = runBlocking {
         prefs.setFallbackEnabled(true)
         prefs.setSelectedFallbackProvider(AIProvider.ON_DEVICE)
         prefs.setSelectedFallbackModel("gemma-4-E2B-it")
-        // Primary cloud leg fails before any content; the on-device fallback answers.
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"message":"boom"}}"""))
-        val service = newService(onDeviceGateway = gateway, onDeviceModelDownloaded = { true })
-
-        val result = service.calculateGoals(
-            profile(), thinForecast(), heightMetric = true, weightMetric = true,
-            weights = weights, foods = foods,
-        )
-
-        // The cloud PRIMARY leg ran the SMART prompt (raw series).
-        val primaryBody = server.takeRequest().body.readUtf8()
-        assertTrue("cloud primary must run the SMART prompt", primaryBody.contains("RAW WEIGH-INS"))
-        // The on-device FALLBACK leg ran the SAFE prompt.
-        assertFalse("on-device fallback must receive the SAFE prompt, not the raw series", engine.lastPrompt.contains("RAW WEIGH-INS"))
-        assertTrue("on-device fallback prompt must carry the thin-data gate", engine.lastPrompt.contains("too thin"))
-        // The result reports the leg that actually answered + the fallback.
-        assertEquals(GoalRecalcTier.SAFE, result.tier)
-        assertEquals(AIProvider.ON_DEVICE, result.provider)
-        assertTrue("fallback must be reported", result.fallbackFired)
-        assertTrue("primary error must be recorded", result.primaryError?.contains("boom") == true)
+        var downloadChecks = 0
+        val error = runCatching {
+            newService(onDeviceModelDownloaded = { downloadChecks++; true }).calculateGoals(
+                profile(), thinForecast(), heightMetric = true, weightMetric = true, weights = weights, foods = foods,
+            )
+        }.exceptionOrNull()
+        assertTrue("the API failure must propagate: $error", error is AiError.Api)
+        assertEquals(1, server.requestCount)
+        assertEquals(0, downloadChecks)
+        assertTrue(server.takeRequest().body.readUtf8().contains("RAW WEIGH-INS"))
     }
 
     @Test
-    fun smallCloudModel_receivesSafePrompt_andEnforcesSnap() = runBlocking {
-        // gemini-3.5-flash-lite anchors on the nearest maintenance (~BMR) when
-        // handed the raw series (measured 2026-08-22 on-device: 6/19 scenarios
-        // clamped to the BMR floor, measured anchor ignored), so it must run the
-        // SAFE tier like the on-device model.
+    fun unsupportedSmallModel_isNormalizedBeforeGoalTierSelection() = runBlocking {
         prefs.setSelectedAIModel("gemini-3.5-flash-lite")
-        val service = newService()
-        server.enqueue(MockResponse().setResponseCode(200).setBody(geminiText(goalJson)))
-
-        val result = service.calculateGoals(
-            profile(), thinForecast(), heightMetric = true, weightMetric = true,
-            weights = weights, foods = foods,
+        server.enqueue(MockResponse().setBody(completion(goalJson)))
+        val result = newService().calculateGoals(
+            profile(), thinForecast(), heightMetric = true, weightMetric = true, weights = weights, foods = foods,
         )
+        val body = JSONObject(server.takeRequest().body.readUtf8())
+        assertEquals(Bailian.DEFAULT_MODEL, body.getString("model"))
+        assertTrue(body.toString().contains("RAW WEIGH-INS"))
+        assertEquals(GoalRecalcTier.SMART, result.tier)
+        assertFalse(result.fallbackFired)
+    }
 
-        val body = server.takeRequest().body.readUtf8()
-        assertFalse("small cloud models must NOT receive the raw series", body.contains("RAW WEIGH-INS"))
-        assertTrue("small cloud models must carry the thin-data gate", body.contains("too thin"))
-        assertEquals(GoalRecalcTier.SAFE, result.tier)
-        assertEquals("SAFE enforcement must snap thin data to the formula anchor", profile().dailyCalories, result.calories)
+    @Test
+    fun historicalSmallModelClassifier_remainsUsableByProtocolLayer() {
+        assertTrue(isSmallCloudModel("gemini-3.5-flash-lite"))
+        assertFalse(isSmallCloudModel(Bailian.DEFAULT_MODEL))
+        assertFalse(isSmallCloudModel("qwen4-max"))
     }
 
     @Test
     fun forcedSafeTier_cloudLegReceivesSafePrompt_andEnforcesSnap() = runBlocking {
         val service = newService()
         service.goalTierOverrideForTest = GoalRecalcTier.SAFE
-        server.enqueue(MockResponse().setResponseCode(200).setBody(geminiText(goalJson)))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(completion(goalJson)))
 
         val result = service.calculateGoals(
             profile(), thinForecast(), heightMetric = true, weightMetric = true,
@@ -267,21 +199,7 @@ class GoalTierSelectionTest {
         assertFalse("forced SAFE must withhold the raw series", body.contains("RAW WEIGH-INS"))
         assertTrue("forced SAFE must carry the thin-data gate", body.contains("too thin"))
         assertEquals(GoalRecalcTier.SAFE, result.tier)
-        assertEquals(AIProvider.GEMINI, result.provider)
+        assertEquals(AIProvider.CUSTOM_OPENAI, result.provider)
         assertEquals("SAFE enforcement must snap thin data to the formula anchor", profile().dailyCalories, result.calories)
     }
-}
-
-/** Records the last prompt it saw; returns the canned goal JSON. */
-private class FakeOnDeviceEngine(private val onGenerate: (String) -> String) : OnDeviceLlmEngine {
-    var lastPrompt: String = ""
-    override val visionEnabled: Boolean = false
-    override suspend fun ensureLoaded(): Long = 0
-    override suspend fun generate(systemPrompt: String, userPrompt: String): String {
-        lastPrompt = userPrompt
-        return onGenerate(userPrompt)
-    }
-    override suspend fun generateWithImage(userPrompt: String, imageBytes: ByteArray, systemPrompt: String): String =
-        error("goal recalculation never sends images")
-    override fun close() = Unit
 }
