@@ -483,6 +483,7 @@ export const profile = {
  * @property {boolean} [onboardingComplete]
  * @property {{stage:string,weightKg?:number|null,heightCm?:number|null,fatPercent?:number|null}} [coachGuide]
  * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title?:string,instructions?:string,nutrition?:import("./coach-plan.js").PlanNutrition|null}|null} [fitnessPlan]
+ * @property {string[]} [fitnessCompletedDates]
  * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title:string,instructions:string,nutrition?:import("./coach-plan.js").PlanNutrition|null}|null} [coachPlanDraft]
  * @property {"system"|"light"|"dark"} [theme]
  * @property {string} [accent]
@@ -554,6 +555,7 @@ export const profile = {
 export const DEFAULT_PREFS = /** @type {AppPrefs} */ ({
   onboardingComplete: false,
   fitnessPlan: null,
+  fitnessCompletedDates: [],
   theme: "system",
   accent: "green",
   weightUnit: "kg",
@@ -645,6 +647,26 @@ export const prefs = {
       return normalizePrefs(updated);
     }
     return normalizePrefs(row);
+  },
+  /** @param {string} date @param {boolean} completed */
+  async setFitnessCompleted(date, completed) {
+    const row = await (await store("prefs")).update(PREFS_ID, raw => {
+      const current = normalizePrefs(raw);
+      const dates = new Set(current.fitnessCompletedDates);
+      if (completed) dates.add(date);
+      else dates.delete(date);
+      return { id: PREFS_ID, ...current, fitnessCompletedDates: [...dates] };
+    });
+    return normalizePrefs(row).fitnessCompletedDates;
+  },
+  /** @param {AppPrefs["fitnessPlan"]} expected @param {number[]} trainingDays @param {number} sessionMinutes */
+  async saveFitnessRhythm(expected, trainingDays, sessionMinutes) {
+    const row = await (await store("prefs")).update(PREFS_ID, raw => {
+      const current = normalizePrefs(raw);
+      if (!current.fitnessPlan || JSON.stringify(current.fitnessPlan) !== JSON.stringify(expected)) throw new Error("The plan changed. Reopen the editor to try again.");
+      return { id: PREFS_ID, ...current, fitnessPlan: { ...current.fitnessPlan, trainingDays, sessionMinutes } };
+    });
+    return normalizePrefs(row).fitnessPlan;
   },
   /** @param {Partial<AppPrefs>} patch */
   async save(patch) {

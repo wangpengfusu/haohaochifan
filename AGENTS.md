@@ -7,3 +7,7 @@ Update the project memory when a durable architectural decision, major flow, or 
 ## Integration and packaging ownership
 
 The user designated one integration window and one review/test/package agent on 2026-12-07. Other modules hand off committed branches; merge those branches in this window. Run the final regression and APK build only through the designated packaging agent, on frozen source. Preserve existing module worktrees and report every failed or skipped check. Follow [docs/REVIEW_PACKAGING.md](docs/REVIEW_PACKAGING.md).
+
+## User-approved primary navigation
+
+The user approved the [fitness-plan V2 bottom tabs](docs/design/fitness-plan-v2.html) on 2026-12-07. Every new design draft starts from these tabs and interaction styles. Keep the order Luli → 今日摄入 → 健身计划, the centered floating rounded bar, horizontal icon and label, and the light green selected tab. Each tab opens its corresponding primary page. The design draft’s inactive 今日摄入 placeholder is a prototype limitation. Changes to the bottom tabs, including their appearance, placement, order, labels, destinations, or interactions, require explicit user authorization before implementation or inclusion in a new design draft.
