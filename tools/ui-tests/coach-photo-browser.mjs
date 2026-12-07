@@ -1,0 +1,68 @@
+// Local browser regression; all model calls are mocked. No real key or network API.
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
+import {setTimeout as sleep} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+const root=resolve(import.meta.dirname,'../..');
+const dir=await mkdtemp('/tmp/hhf-photo-browser-');
+const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore'});
+const server=spawn('python3',['-m','http.server','19152','--bind','127.0.0.1','--directory',root+'/web/app'],{stdio:'ignore'});
+let socket;
+try {
+ let port;for(let i=0;i<100&&!port;i++){try{port=(await readFile(dir+'/DevToolsActivePort','utf8')).split('\n')[0]}catch{await sleep(100)}}
+ if(!port)throw Error('Chrome startup timed out');
+ const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+ socket=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((res,rej)=>{socket.onopen=res;socket.onerror=rej});
+ let id=0;const pending=new Map();socket.onmessage=e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const [res,rej]=pending.get(m.id);pending.delete(m.id);m.error?rej(m.error):res(m.result)}};
+ const cmd=(method,params={})=>new Promise((res,rej)=>{pending.set(++id,[res,rej]);socket.send(JSON.stringify({id,method,params}))});
+ const js=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value};
+ const wait=async expression=>{for(let i=0;i<100;i++){if(await js(expression))return;await sleep(80)}throw Error('Timeout: '+expression+' '+await js('document.body.innerText.slice(-500)'))};
+ const click=async q=>{await wait(`!!document.querySelector(${JSON.stringify(q)})`);await js(`document.querySelector(${JSON.stringify(q)}).click()`)};
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await cmd('Page.navigate',{url:'http://127.0.0.1:19152/'});await wait('!!document.querySelector("welcome-view button")');await click('welcome-view button');
+ await wait('!!document.querySelector("#coach-text")');
+ await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
+ if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
+ const body=JSON.parse(opts.body);window.calls.push(body);
+ if(window.failNext){window.failNext=false;return new Response('temporary unavailable',{status:400})}
+ while(window.hold)await new Promise(r=>setTimeout(r,20));
+ return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ }`);
+ await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
+ await wait('!!document.querySelector("#coach-photo")');
+ await click('[data-skip]');await click('[data-chat]');
+ const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ assert.equal(await js('document.querySelector("#coach-text").value'),'');
+ assert.equal(await js('document.querySelector(".coach-send").disabled'),false);
+ await js('document.querySelector("coach-view").render()');await wait('!!document.querySelector("[data-attachment] img")');
+ for(const width of [320,390]) {
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+  assert.equal(await js(`(()=>{const c=document.querySelector('.coach-composer').getBoundingClientRect(),b=document.querySelector('.coach-send').getBoundingClientRect();return b.left>=c.left&&b.right<=c.right&&b.bottom<=c.bottom&&b.width>=44&&b.right<=innerWidth})()`),true);
+ }
+ await writeFile('/tmp/hhf-photo-composer.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await js('window.hold=true');await click('.coach-send');await wait('document.querySelector("coach-view").sending');
+ assert.equal(await js('document.querySelector(".coach-send").disabled'),true);
+ await js('window.hold=false');await wait('!document.querySelector("coach-view").sending');
+ assert.equal(await js('!!document.querySelector("[data-attachment]")'),false);
+ assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='image_url'&&c.image_url.url.startsWith('data:image/jpeg;base64,'))`),true);
+ assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='text'&&c.text.includes('这张图片'))`),true);
+ assert.equal(await js('!!document.querySelector(".coach-sent-photo")'),true);
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');await js('window.failNext=true');await click('.coach-send');
+ await wait('document.querySelector("#coach-status").textContent.includes("图片已保留")');
+ const users=await js('document.querySelectorAll(".coach-bubble--user").length');
+ assert.equal(await js('!!document.querySelector("[data-attachment] img")'),true);
+ await click('.coach-send');await wait('!document.querySelector("coach-view").sending');
+ assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),users);
+ await choose(true);await wait('document.querySelector("#coach-status").textContent.includes("读取失败")');
+ assert.equal(await js('document.querySelector(".coach-send").disabled'),true);
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');await click('[data-remove-photo]');
+ assert.equal(await js('!!document.querySelector("[data-attachment]")'),false);
+ await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ await js(`document.querySelector('#coach-text').value='这杯饮料怎么样';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
+ await click('.coach-send');await wait('!document.querySelector("coach-view").sending');
+ assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.text==='这杯饮料怎么样')`),true);
+ console.log('PASS single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. Screenshot /tmp/hhf-photo-composer.png');
+} finally {socket?.close();chrome.kill();server.kill()}

@@ -38,7 +38,7 @@ import { averageForward, resolveDay } from "../chompass-core/macro-plan.js";
 import { typicalForProfile } from "../chompass-core/day-type-active.js";
 
 /** @typedef {import('../chompass-core/models.js').UserProfile} UserProfile */
-/** @typedef {ReturnType<import('../chompass-core/forecast.js').computeWeightForecast>} WeightForecast */
+/** @typedef {ReturnType<typeof import('../chompass-core/forecast.js').computeWeightForecast>} WeightForecast */
 
 /**
  * @typedef {Object} GoalCalculation
