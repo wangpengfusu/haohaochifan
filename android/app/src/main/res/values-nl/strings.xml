@@ -927,7 +927,7 @@
     <string name="coach_confirm_log_food_title">Dit voedsel loggen?</string>
     <string name="coach_confirm_log_water_title">Dit water loggen?</string>
     <string name="coach_confirm_log_weight_title">Dit gewicht loggen?</string>
-    <string name="coach_title">Coach</string>
+    <string name="coach_title">Luli</string>
     <string name="context_note_weight_hint">Heb je de portie gewogen? Voer hier de grammen in. Exact gewicht verbetert de nauwkeurigheid meer dan een naam of ingrediëntenlijst.</string>
     <string name="context_note_weight_placeholder">bijv. 280</string>
     <string name="context_note_weight_section">Totaalgewicht (optioneel)</string>

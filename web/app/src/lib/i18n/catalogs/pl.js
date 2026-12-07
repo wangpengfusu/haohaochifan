@@ -10,7 +10,7 @@ export const pl = Object.freeze({
   // Shell / nav
   "nav.home": "Start",
   "nav.progress": "Postęp",
-  "nav.coach": "Trener",
+  "nav.coach": "Luli",
   "nav.settings": "Ustawienia",
   "nav.primary": "Nawigacja główna",
   "app.title": "好好吃饭",

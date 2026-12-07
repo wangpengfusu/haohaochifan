@@ -10,7 +10,7 @@ export const tr = Object.freeze({
   // Shell / nav
   "nav.home": "Ana Sayfa",
   "nav.progress": "İlerleme",
-  "nav.coach": "Koç",
+  "nav.coach": "Luli",
   "nav.settings": "Ayarlar",
   "nav.primary": "Ana gezinme",
   "app.title": "好好吃饭",

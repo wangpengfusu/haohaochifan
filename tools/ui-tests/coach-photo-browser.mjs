@@ -21,12 +21,19 @@ try {
  const wait=async expression=>{for(let i=0;i<100;i++){if(await js(expression))return;await sleep(80)}throw Error('Timeout: '+expression+' '+await js('document.body.innerText.slice(-500)'))};
  const click=async q=>{await wait(`!!document.querySelector(${JSON.stringify(q)})`);await js(`document.querySelector(${JSON.stringify(q)}).click()`)};
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await cmd('Page.navigate',{url:'http://127.0.0.1:19152/'});await wait('!!document.querySelector("welcome-view button")');await click('welcome-view button');
+ await cmd('Page.navigate',{url:'http://127.0.0.1:19152/'});await wait('!!document.querySelector("welcome-view button")');
+ assert.match(await js('document.querySelector("welcome-view h1").textContent'), /Luli/);
+ await wait('document.querySelector("welcome-view img").naturalWidth > 0 && getComputedStyle(document.querySelector("welcome-view button")).opacity === "1"');
+ await writeFile('/tmp/luli-welcome-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await click('welcome-view button');
  await wait('!!document.querySelector("#coach-text")');
+ assert.equal(await js('!!document.querySelector("food-companion .food-companion__origin p")'),true);
+ assert.equal(await js('document.querySelectorAll("food-companion").length'),1);
+ assert.equal(await js('!!document.querySelector("[data-clear-chat]")'),false);
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
- if(body.messages[0]?.content?.startsWith('识别最新图片'))return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头是一种发酵面食。','具体起源有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ if(body.messages[0]?.content?.startsWith('识别最新图片'))return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头在中国有很长的食用历史哦。','至于最早的起源，还有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
  window.calls.push(body);
  if(window.failNext){window.failNext=false;return new Response('temporary unavailable',{status:400})}
  while(window.hold)await new Promise(r=>setTimeout(r,20));
@@ -64,6 +71,9 @@ try {
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='text'&&c.text.includes('这张图片'))`),true);
  assert.equal(await js('!!document.querySelector(".coach-sent-photo")'),true);
  await wait('!!document.querySelector(".food-companion__hood:not([hidden])")');
+ assert.match(await js('document.querySelector(".food-companion__origin").textContent'),/馒头在中国有很长的食用历史哦。/);
+ assert.equal(await js('!!document.querySelector(".coach-bubble--assistant strong")'),false);
+ await writeFile('/tmp/luli-chat-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
  await choose();await wait('!!document.querySelector("[data-attachment] img")');await js('window.failNext=true');await click('.coach-send');
  await wait('document.querySelector("#coach-status").textContent.includes("图片已保留")');
  const users=await js('document.querySelectorAll(".coach-bubble--user").length');
@@ -135,5 +145,11 @@ try {
  assert.equal(await js('(async()=>{const {foodEntries}=await import("./src/lib/db.js");return (await foodEntries.all()).filter(e=>e.name==="图片饮料").length})()'),1);
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-text")');
  assert.equal(await js('!!document.querySelector("[data-confirm]")'),false);
- console.log('PASS single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
+ const beforeReload = await js('document.querySelectorAll(".coach-bubble--user").length');
+ await cmd('Page.reload',{ignoreCache:true});
+ await wait('!!document.querySelector("welcome-view button")');
+ await click('welcome-view button');
+ await wait('!!document.querySelector("#coach-photo")');
+ assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeReload);
+ console.log('PASS returning launch welcome, Luli artwork and speech module, removed reset/assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

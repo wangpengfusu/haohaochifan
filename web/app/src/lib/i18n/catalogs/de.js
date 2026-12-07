@@ -3,7 +3,7 @@
 export const de = Object.freeze({
   "nav.home": "Start",
   "nav.progress": "Fortschritt",
-  "nav.coach": "Coach",
+  "nav.coach": "Luli",
   "nav.settings": "Einstellungen",
   "nav.primary": "Hauptnavigation",
   "app.title": "好好吃饭",
@@ -576,7 +576,7 @@ export const de = Object.freeze({
   "coach.proposal_log_water": "Wasser loggen: {ml} ml",
   "coach.proposal_log_weight": "Gewicht loggen: {kg} kg",
   "coach.review_save": "Prüfen & speichern",
-  "coach.role_coach": "Coach",
+  "coach.role_coach": "Luli",
   "coach.role_you": "Du",
   "coach.thinking": "Denkt nach…",
   "coach.voice": "Sprache",

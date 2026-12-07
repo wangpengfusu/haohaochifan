@@ -22,9 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,36 +188,12 @@ internal fun MessageBubble(msg: ChatMessage) {
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
         if (!isUser) {
-            AssistantBadge()
-            Spacer(Modifier.width(8.dp))
             Bubble(content = msg.content, isUser = false)
             Spacer(Modifier.width(48.dp))
         } else {
             Spacer(Modifier.width(48.dp))
             Bubble(content = msg.content, isUser = true, attachmentImageBase64 = msg.attachmentImageBase64)
         }
-    }
-}
-
-/** 26dp translucent disc with gradient sparkles icon. Verbatim port of `assistantBadge`. */
-@Composable
-private fun AssistantBadge() {
-    val isDark = isDarkTheme()
-    Box(
-        Modifier
-            .padding(top = 8.dp)
-            .size(26.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            Icons.Filled.AutoAwesome,
-            contentDescription = null,
-            modifier = Modifier.size(11.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
     }
 }
 

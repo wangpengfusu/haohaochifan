@@ -266,7 +266,7 @@
     <string name="nav_home">Home</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_coach">Coach</string>
-    <string name="nav_zhouzhou">Zhouzhou</string>
+    <string name="nav_zhouzhou">Luli</string>
     <string name="nav_today_intake">Today’s intake</string>
     <string name="nav_fitness_plan">My fitness plan</string>
     <string name="nav_settings">Settings</string>
@@ -1013,11 +1013,11 @@
     <string name="nutrition_stale_reestimate">Re-estimate</string>
 
     <!-- Coach -->
-    <string name="coach_title">Zhouzhou</string>
+    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">Reset chat</string>
     <string name="coach_send_a11y">Send</string>
     <string name="coach_input_voice_a11y">Voice input</string>
-    <string name="coach_input_placeholder">Talk to Zhouzhou…</string>
+    <string name="coach_input_placeholder">Talk to Luli…</string>
     <string name="coach_empty_title">I’m here with you</string>
     <string name="coach_empty_subtitle">What would you like to talk about today?</string>
     <string name="coach_reset_dialog_title">Reset Chat</string>
@@ -1026,14 +1026,14 @@
     <string name="coach_no_profile_error">No profile yet. Finish onboarding first.</string>
     <string name="coach_chat_failed">Chat failed</string>
 
-    <string name="welcome_title">Zhouzhou wishes you could</string>
+    <string name="welcome_title">Luli wishes you could</string>
     <string name="welcome_wish_food">Eat well</string>
     <string name="welcome_wish_sleep">Sleep well</string>
     <string name="fitness_paused">Paused</string>
     <string name="fitness_pause">Pause</string>
     <string name="fitness_resume">Resume</string>
     <string name="fitness_frequency">%1$d × / week</string>
-    <string name="fitness_chat">Discuss my routine with Zhouzhou</string>
+    <string name="fitness_chat">Discuss my routine with Luli</string>
     <string name="welcome_greet">Say hello</string>
     <string name="fitness_plan_eyebrow">Move at your pace</string>
     <string name="fitness_plan_subtitle">A weekly rhythm you can change whenever you need.</string>
@@ -3093,4 +3093,6 @@
     <string name="ai_key_test_connect">Cannot connect to Bailian. Allow this app to use Wi-Fi/mobile data and check proxy/VPN settings.</string>
     <string name="ai_key_test_network_detail">Connection failed (%1$s). Check this app’s network access and try another Wi-Fi/mobile connection.</string>
     <string name="ai_key_test_http">Bailian returned HTTP %1$d: %2$s</string>
+    <string name="companion_food_greeting">What did you eat today? Show me!</string>
+    <string name="companion_food_loading">Let me take a closer look…</string>
 </resources>

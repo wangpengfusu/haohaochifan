@@ -126,7 +126,7 @@
     <string name="nav_home">主页</string>
     <string name="nav_progress">进度</string>
     <string name="nav_coach">教练</string>
-    <string name="nav_zhouzhou">舟舟</string>
+    <string name="nav_zhouzhou">Luli</string>
     <string name="nav_today_intake">今日摄入</string>
     <string name="nav_fitness_plan">我的健身计划</string>
     <string name="nav_settings">我的</string>
@@ -419,11 +419,11 @@
     <string name="nutrition_label_potassium">钾</string>
 
     <!-- Coach -->
-    <string name="coach_title">舟舟</string>
+    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">重置聊天</string>
     <string name="coach_send_a11y">发送</string>
     <string name="coach_input_voice_a11y">语音输入</string>
-    <string name="coach_input_placeholder">跟舟舟说说话…</string>
+    <string name="coach_input_placeholder">跟Luli说说话…</string>
     <string name="coach_empty_title">我在这里陪你</string>
     <string name="coach_empty_subtitle">今天想聊些什么？</string>
     <string name="coach_reset_dialog_title">重置聊天</string>
@@ -432,14 +432,14 @@
     <string name="coach_no_profile_error">尚无个人资料。请先完成引导设置。</string>
     <string name="coach_chat_failed">聊天失败</string>
 
-    <string name="welcome_title">舟舟只希望你</string>
+    <string name="welcome_title">Luli只希望你</string>
     <string name="welcome_wish_food">好好吃饭</string>
     <string name="welcome_wish_sleep">好好睡觉</string>
     <string name="fitness_paused">计划已暂停</string>
     <string name="fitness_pause">暂停计划</string>
     <string name="fitness_resume">恢复计划</string>
     <string name="fitness_frequency">每周 %1$d 次</string>
-    <string name="fitness_chat">和舟舟聊聊运动安排</string>
+    <string name="fitness_chat">和Luli聊聊运动安排</string>
     <string name="welcome_greet">打个招呼</string>
     <string name="fitness_plan_eyebrow">按自己的节奏动起来</string>
     <string name="fitness_plan_subtitle">为自己安排每周节奏，需要时随时调整。</string>
@@ -2946,4 +2946,6 @@
     <string name="ai_key_test_connect">无法连接百炼服务器。请允许本应用使用 Wi-Fi／移动数据，并检查代理／VPN 设置。</string>
     <string name="ai_key_test_network_detail">连接失败（%1$s）。请检查本应用联网权限，或换用其他 Wi-Fi／移动数据后重试。</string>
     <string name="ai_key_test_http">百炼返回 HTTP %1$d：%2$s</string>
+    <string name="companion_food_greeting">今天吃了什么呀？给我看看吧！</string>
+    <string name="companion_food_loading">让我看看这是什么好吃的…</string>
 </resources>

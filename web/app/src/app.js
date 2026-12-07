@@ -27,7 +27,7 @@ const navLinks = () => document.querySelectorAll(".bottom-nav a");
 function applyNavLabels() {
   const labels = {
     home: getActiveLocale() === "en" ? "Daily intake" : t("nav.home"),
-    coach: getActiveLocale().startsWith("zh") ? "舟舟" : t("nav.coach"),
+    coach: getActiveLocale().startsWith("zh") ? "Luli" : t("nav.coach"),
     fitness: getActiveLocale().startsWith("zh") ? "我的健身计划" : "Fitness plan",
   };
   navLinks().forEach((a) => {
@@ -92,20 +92,22 @@ async function applyThemeAndLocale() {
   if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim() || "#170e16");
 }
 
+// A welcome greeting belongs to this page launch; persisted onboarding remains
+// available for the existing profile and direct-entry flows.
+let greetedThisLaunch = false;
+const ordinaryStart = ["coach", "home", "diary", "fitness", "onboarding"].includes(currentRoute()) && !location.hash.includes("?");
+window.addEventListener("chompass-welcome-greeted", () => { greetedThisLaunch = true; });
+
 async function ensureOnboarding() {
   const p = await prefs.load();
   const route = currentRoute();
-  let complete = p.onboardingComplete;
-  if (!complete && await profile.load()) {
-    await prefs.save({ onboardingComplete: true });
-    complete = true;
-  }
-  if (!complete && route !== "onboarding") {
+  if (route === "onboarding") return true;
+  if ((!greetedThisLaunch && ordinaryStart) || !p.onboardingComplete) {
+    if (!ordinaryStart && await profile.load()) {
+      await prefs.save({ onboardingComplete: true });
+      return true;
+    }
     location.replace("#/onboarding");
-    return false;
-  }
-  if (complete && route === "onboarding") {
-    location.replace("#/coach");
     return false;
   }
   return true;

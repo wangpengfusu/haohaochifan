@@ -6,7 +6,7 @@ export const ko = Object.freeze({
   "settings.goals.full_credit_hint": "오늘 측정된 소모를 전체 목표 위에 더해요. 기본은 꺼져 있어요. 측정된 소모는 Android 전용이에요. 여기서는 예산이 전체 목표에 직접 기록한 소모가 더해진 그대로예요.",
   "nav.home": "홈",
   "nav.progress": "진행",
-  "nav.coach": "코치",
+  "nav.coach": "Luli",
   "nav.settings": "설정",
   "nav.primary": "기본",
   "app.title": "好好吃饭",

@@ -6,7 +6,7 @@ export const hi = Object.freeze({
   "settings.goals.full_credit_hint": "आज की मापी गई कैलोरी को आपके पूरे लक्ष्य के ऊपर जोड़ता है। डिफ़ॉल्ट रूप से बंद। मापी गई कैलोरी केवल Android पर है; यहाँ बजट पूरा लक्ष्य और मैन्युअल बर्न के साथ रहता है।",
   "nav.home": "होम",
   "nav.progress": "प्रगति",
-  "nav.coach": "कोच",
+  "nav.coach": "Luli",
   "nav.settings": "सेटिंग्स",
   "nav.primary": "मुख्य",
   "app.title": "好好吃饭",
