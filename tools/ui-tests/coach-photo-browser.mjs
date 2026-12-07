@@ -130,7 +130,7 @@ try {
  })()`), true);
  await click('[data-confirm-plan]');await wait('!document.querySelector("coach-view").planDraft');
  assert.match(await js('document.querySelector("#coach-status").textContent'),/今日摄入/);
- await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector("[data-coach-nutrition]")');
+ await click('#bottom-nav a[href="#/home"]');await wait('!!document.querySelector(".calorie-ring__sub") && !document.querySelector("[data-coach-nutrition]")');
  assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
  await click('#bottom-nav a[href="#/fitness"]');await wait('!!document.querySelector("fitness-plan-view")');
  await wait('document.querySelector("fitness-plan-view").textContent.includes("一起好好吃饭")');

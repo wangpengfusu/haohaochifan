@@ -440,7 +440,7 @@ class HomeCalorieDisplayTest {
     }
 
     @Test
-    fun foodLogMacroChips_defaultsToPcf() {
+    fun foodLogMacroChips_defaultsToCarbsAndProtein() {
         assertEquals(FoodLogMacroChip.DefaultSelection, FoodLogMacroChip.fromStorage(null))
     }
 

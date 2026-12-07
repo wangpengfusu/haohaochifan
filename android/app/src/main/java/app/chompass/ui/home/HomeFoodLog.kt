@@ -58,6 +58,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import app.chompass.models.FitnessPlan
+import java.time.LocalDate
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -661,14 +664,7 @@ internal fun FoodRow(
                     Spacer(Modifier.weight(1f))
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                DiaryMealTiming.encouragement(entry.name, entry.protein).forEach { label ->
-                    Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clip(RoundedCornerShape(5.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.07f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp))
-                }
-            }
+            FoodLogMacroChipLine(macroChips, entry, 4.dp)
         }
     }
 }
@@ -686,7 +682,7 @@ private fun FoodLogMacroChipLine(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         chips.forEach { chip ->
-            FoodLogMacroChipView(chip, chip.valueFrom(entry), dense = chips.size > 3)
+            FoodLogMacroChipView(chip, chip.valueFrom(entry), dense = true, fullLabel = true)
         }
     }
 }
@@ -736,6 +732,73 @@ private fun SwipeRevealRow(
         SwipeBackground(offsetPx = offsetPx, isFavorite = isFavorite, rowShape = rowShape)
         Box(Modifier.offset { IntOffset(offsetPx.roundToInt(), 0) }) {
             FoodRow(entry = entry, isFavorite = isFavorite, rowShape = rowShape)
+        }
+    }
+}
+
+
+internal fun mealPlanSupport(
+    plan: FitnessPlan?,
+    date: LocalDate,
+    today: LocalDate,
+    entries: List<FoodEntry>,
+): Int? {
+    if (plan == null || plan.paused || date != today || plan.trainingDays.isEmpty() || entries.isEmpty()) return null
+    if (plan.nutrition?.effectiveFrom?.let { date.toString() < it } == true) return null
+    val protein = entries.sumOf { it.protein }
+    val carbs = entries.sumOf { it.carbs }
+    return when {
+        date.dayOfWeek.value !in plan.trainingDays ->
+            if (protein >= 10) R.string.home_luli_rest_protein else R.string.home_luli_rest
+        protein >= 10 && carbs >= 10 -> R.string.home_luli_training_both
+        protein >= 10 -> R.string.home_luli_training_protein
+        carbs >= 10 -> R.string.home_luli_training_carbs
+        else -> R.string.home_luli_training
+    }
+}
+
+@Composable
+internal fun MealLuliNote(group: FoodLogMealGroup, plan: FitnessPlan?, date: LocalDate, today: LocalDate) {
+    val logged = group.entries.filterNot { it.planned }
+    if (logged.isEmpty()) return
+    val support = mealPlanSupport(plan, date, today, logged)
+    val cheer = when (group.meal) {
+        "breakfast" -> R.string.home_luli_cheer_breakfast
+        "lunch" -> R.string.home_luli_cheer_lunch
+        "dinner" -> R.string.home_luli_cheer_dinner
+        "snack" -> R.string.home_luli_cheer_snack
+        "late_snack" -> R.string.home_luli_cheer_late_snack
+        else -> R.string.home_luli_cheer_other
+    }
+    SectionCardWrapper(isFirst = false, isLast = true) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 6.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f))
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            androidx.compose.foundation.Image(
+                painter = painterResource(R.drawable.luli_mascot),
+                contentDescription = null,
+                modifier = Modifier.size(34.dp, 28.dp),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val firstLine = stringResource(support ?: cheer)
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Luli ") }
+                        append(firstLine)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (support != null) {
+                    Text(stringResource(cheer), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }

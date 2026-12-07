@@ -122,7 +122,7 @@ export const MAX_CUSTOM_GOAL_BY_KEY = /** @type {Record<string, number>} */ ({
 });
 
 export const DEFAULT_HOME_TOP = ["proteinG", "carbsG", "fatG", "fiberG"];
-export const DEFAULT_FOOD_CHIPS = ["proteinG", "carbsG", "fatG"];
+export const DEFAULT_FOOD_CHIPS = ["carbsG", "proteinG"];
 export const MIN_NUTRIENT_CARD_COUNT = 1;
 export const MAX_NUTRIENT_CARD_COUNT = 4;
 export const DEFAULT_NUTRIENT_CARD_COUNT = 4;
@@ -426,16 +426,18 @@ export function formatFoodChips(entry, chipKeys) {
  * value with unit) on a 12% tint of the macro color.
  * @param {FoodEntry} entry
  * @param {string[]} chipKeys
+ * @param {boolean} [fullLabel]
  */
-export function formatFoodPills(entry, chipKeys) {
+export function formatFoodPills(entry, chipKeys, fullLabel = false) {
   const keys = chipsForFoodLogDisplay(chipKeys);
   return keys
     .map((k) => {
       const def = nutrientDef(k);
       const css = CHIP_CSS[k] || "protein";
       const unit = def?.unit ?? "g";
-      const value = Math.round(entryNutrientValue(entry, k));
-      return `<span class="macro-pill macro-pill--${css}">${chipGlyph(k)} ${value}${unit}</span>`;
+      const value = fullLabel ? Math.round(entryNutrientValue(entry, k) * 10) / 10 : Math.round(entryNutrientValue(entry, k));
+      const label = fullLabel ? t("diary.food_macro." + css) : chipGlyph(k);
+      return `<span class="macro-pill macro-pill--${css}">${label} ${value}${unit}</span>`;
     })
     .join("");
 }

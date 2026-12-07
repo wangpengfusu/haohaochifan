@@ -4,6 +4,8 @@ import app.chompass.models.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalTime
+import java.time.LocalDate
+import app.chompass.R
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.TimeZone
@@ -44,5 +46,17 @@ class DiaryMealTimingTest {
         assertTrue(DiaryMealTiming.encouragement("燕麦",5.0).contains("优质碳水"))
         assertFalse(DiaryMealTiming.encouragement("燕麦饼干",5.0).contains("优质碳水"))
         assertEquals(listOf("认真吃饭了"),DiaryMealTiming.encouragement("不明食物",0.0))
+    }
+    @Test fun mealSupportUsesCurrentConfirmedScheduleAndRecordedNutrients() {
+        val today = LocalDate.parse("2026-12-07")
+        val plan = FitnessPlan(trainingDays = listOf(1), sessionMinutes = 45)
+        val food = FoodEntry(name = "Lunch", calories = 250, protein = 15.0, carbs = 25.0, fat = 5.0,
+            timestamp = Instant.parse("2026-12-07T12:00:00Z"), source = FoodSource.MANUAL)
+        assertEquals(R.string.home_luli_training_both, mealPlanSupport(plan, today, today, listOf(food)))
+        assertEquals(R.string.home_luli_training_carbs, mealPlanSupport(plan, today, today, listOf(food.copy(protein = 0.0))))
+        assertEquals(R.string.home_luli_rest_protein, mealPlanSupport(plan.copy(trainingDays = listOf(2)), today, today, listOf(food)))
+        assertNull(mealPlanSupport(plan.copy(paused = true), today, today, listOf(food)))
+        assertNull(mealPlanSupport(plan, today.minusDays(1), today, listOf(food)))
+        assertNull(mealPlanSupport(null, today, today, listOf(food)))
     }
 }

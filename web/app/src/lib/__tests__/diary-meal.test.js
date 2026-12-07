@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, encouragement } from "../diary-meal.js";
+import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, encouragement, mealPlanSupport } from "../diary-meal.js";
 test("each meal window has deterministic minute boundaries including midnight",()=>{
  for(const [time,kind] of Object.entries({"00:00":"late_snack","04:59":"late_snack","05:00":"breakfast","10:59":"breakfast","11:00":"lunch","13:59":"lunch","14:00":"snack","16:59":"snack","17:00":"dinner","20:59":"dinner","21:00":"late_snack","23:59":"late_snack"})) {
   assert.equal(classifyMeal(time),kind,time);assert.equal(classifyMeal(time,true),"snack");
@@ -23,4 +23,16 @@ test("automatic afternoon snack moves to dinner after a clock edit",()=>{
  const stored=mealForStorage("15:00");assert.equal(stored,"other");
  assert.equal(entryMeal({time:"18:00",mealType:stored}),"dinner");
  assert.equal(mealForStorage("18:00",true),"snack");
+});
+
+test("meal support uses recorded nutrients and the confirmed current-day training schedule", () => {
+  const today = "2026-12-07";
+  const foods = [{proteinG: 15, carbsG: 25}];
+  const plan = {trainingDays: [1], paused: false};
+  assert.equal(mealPlanSupport(plan, today, today, foods), "training_both");
+  assert.equal(mealPlanSupport(plan, today, today, [{proteinG: 0, carbsG: 25}]), "training_carbs");
+  assert.equal(mealPlanSupport({...plan, trainingDays: [2]}, today, today, foods), "rest_protein");
+  assert.equal(mealPlanSupport({...plan, paused: true}, today, today, foods), null);
+  assert.equal(mealPlanSupport(plan, "2026-12-06", today, foods), null);
+  assert.equal(mealPlanSupport(null, today, today, foods), null);
 });

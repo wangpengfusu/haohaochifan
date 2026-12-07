@@ -5657,12 +5657,34 @@ fitness-plan-view { display: block; }
 .meal-card__title-line { display: flex; align-items: baseline; gap: 9px; flex-wrap: wrap; }
 .meal-card__title { font-size: 15px; line-height: 1.35; margin: 0; }
 .meal-card__time { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); }
-.meal-card__summary { margin: 3px 0 0; font-size: 11px; }
+.meal-card__summary { margin: 0 0 0 auto; align-self: center; font-size: 14px; text-align: end; }
 .food-item { padding: 8px 12px; }
 .food-item__name { font-size: 14px; line-height: 1.45; }
 .food-item__meta-time, .food-item__cals, .food-item__serving { font-size: 11px; }
-.food-item__encouragement { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.encouragement-tag { font-size: 10px; line-height: 1.5; color: #37755d; background: #edf5ef; padding: 2px 6px; border-radius: 5px; }
+.meal-card__luli {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 5px;
+  padding: 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #bda477 12%, var(--surface));
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.meal-card__luli img { width: 34px; height: auto; flex: none; }
+.meal-card__luli p { margin: 0; }
+.meal-card__luli p + p { margin-top: 2px; }
+.meal-card__luli b { color: var(--text); font-weight: 650; }
+.meal-card .food-item__kcalrow { flex-wrap: wrap; }
+.meal-card .food-item__pills { gap: 4px; margin-inline-end: auto; }
+.meal-card .macro-pill { border-radius: 5px; padding: 2px 5px; font-size: 11px; font-weight: 500; }
+.meal-card .macro-pill--carbs { --pill-color: #a17a3c; }
+.meal-card .macro-pill--protein { --pill-color: #598366; }
+:root[data-theme="dark"] .meal-card .macro-pill--carbs { --pill-color: #d9ba85; }
+:root[data-theme="dark"] .meal-card .macro-pill--protein { --pill-color: #a7c9aa; }
+
 .food-item__menu { min-width: 44px; min-height: 44px; font-size: 18px; }
 .fitness-plan-view { padding: 14px 16px calc(var(--bottom-nav-h, 76px) + 22px); gap: 12px; }
 .fitness-plan-view__header h1 { font-size: 24px; margin: 6px 0; }

@@ -2948,4 +2948,16 @@
     <string name="ai_key_test_http">百炼返回 HTTP %1$d：%2$s</string>
     <string name="companion_food_greeting">今天吃了什么呀？给我看看吧！</string>
     <string name="companion_food_loading">让我看看这是什么好吃的…</string>
+    <string name="home_luli_training_both">这餐的碳水为训练补充能量，蛋白质支持恢复。</string>
+    <string name="home_luli_training_protein">这餐补充了蛋白质，支持训练恢复。</string>
+    <string name="home_luli_training_carbs">这餐的碳水为今天的训练补充能量。</string>
+    <string name="home_luli_training">这餐已计入今天的训练日摄入。</string>
+    <string name="home_luli_rest_protein">休息日的蛋白质摄入也支持恢复。</string>
+    <string name="home_luli_rest">规律吃饭，支持今天的休息安排。</string>
+    <string name="home_luli_cheer_breakfast">好好吃了早餐，开了个好头！</string>
+    <string name="home_luli_cheer_lunch">好好吃了午餐，继续加油！</string>
+    <string name="home_luli_cheer_dinner">好好吃晚饭，今天辛苦啦！</string>
+    <string name="home_luli_cheer_snack">给自己加点能量，真不错！</string>
+    <string name="home_luli_cheer_late_snack">照顾好自己，辛苦啦！</string>
+    <string name="home_luli_cheer_other">认真吃饭，做得不错！</string>
 </resources>
