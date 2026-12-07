@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * #97: the reasoning-effort lever also drives Custom OpenAI-compatible and
- * Ollama hosts, as a flat `reasoning_effort` field. AUTO (and providers
+ * Bailian (the historical CUSTOM_OPENAI enum) always disables thinking.
+ * The retained Ollama protocol still uses flat reasoning_effort. AUTO (and providers
  * without the lever) omit the field, so existing requests stay
  * byte-identical. A server that 400s over the unknown field gets one retry
  * without it.
@@ -64,32 +64,36 @@ class OpenAICompatibleFlatReasoningEffortTest {
         )
     }
 
-    private fun requestBody(index: Int = 0): JSONObject =
+    private fun requestBody(): JSONObject =
         JSONObject(server.takeRequest().body.readUtf8())
 
     @Test
-    fun customOpenAI_explicitEffort_sendsFlatField() {
+    fun bailian_legacyExplicitEffort_keepsThinkingDisabled() {
         server.enqueue(MockResponse().setBody(completion()))
         assertEquals("ok", analyze(AIProvider.CUSTOM_OPENAI, OpenRouterReasoningEffort.LOW))
         val body = requestBody()
-        assertEquals("low", body.getString("reasoning_effort"))
-        assertFalse(body.has("reasoning"))
-    }
-
-    @Test
-    fun customOpenAI_auto_omitsFieldEntirely() {
-        server.enqueue(MockResponse().setBody(completion()))
-        analyze(AIProvider.CUSTOM_OPENAI, OpenRouterReasoningEffort.AUTO)
-        val body = requestBody()
+        assertFalse(body.getBoolean("enable_thinking"))
         assertFalse(body.has("reasoning_effort"))
         assertFalse(body.has("reasoning"))
     }
 
     @Test
-    fun customOpenAI_disabled_sendsNone() {
+    fun bailian_auto_disablesThinkingWithoutReasoningFields() {
+        server.enqueue(MockResponse().setBody(completion()))
+        analyze(AIProvider.CUSTOM_OPENAI, OpenRouterReasoningEffort.AUTO)
+        val body = requestBody()
+        assertFalse(body.getBoolean("enable_thinking"))
+        assertFalse(body.has("reasoning_effort"))
+        assertFalse(body.has("reasoning"))
+    }
+
+    @Test
+    fun bailian_disabled_sendsEnableThinkingFalse() {
         server.enqueue(MockResponse().setBody(completion()))
         analyze(AIProvider.CUSTOM_OPENAI, OpenRouterReasoningEffort.DISABLED)
-        assertEquals("none", requestBody().getString("reasoning_effort"))
+        val body = requestBody()
+        assertFalse(body.getBoolean("enable_thinking"))
+        assertFalse(body.has("reasoning_effort"))
     }
 
     @Test
@@ -114,7 +118,7 @@ class OpenAICompatibleFlatReasoningEffortTest {
     fun reasoningRejected400_retriesOnceWithoutTheField() {
         server.enqueue(rejected400("Unknown parameter: reasoning_effort"))
         server.enqueue(MockResponse().setBody(completion()))
-        assertEquals("ok", analyze(AIProvider.CUSTOM_OPENAI, OpenRouterReasoningEffort.MEDIUM))
+        assertEquals("ok", analyze(AIProvider.OLLAMA, OpenRouterReasoningEffort.MEDIUM))
         assertEquals(2, server.requestCount)
         val first = requestBody()
         val second = requestBody()
