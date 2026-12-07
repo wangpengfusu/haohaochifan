@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -141,8 +142,10 @@ class RetryPolicyBodyReadTest {
             }.exceptionOrNull()
             assertTrue("expected AiError.Network, got $error", error is AiError.Network)
             assertTrue(
-                "expected timeout cause in ${error?.message}",
-                error?.message?.contains("timeout") == true,
+                // SocketTimeoutException and Okio's timeout both extend this
+                // type; platform wording varies between "timeout" and "Read timed out".
+                "expected timeout cause, got ${error?.cause}",
+                error?.cause is InterruptedIOException,
             )
         } finally {
             server.shutdown()
