@@ -117,6 +117,7 @@ fun FitnessPlanScreen(
     var actionsOpen by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
+    var nutritionExpanded by rememberSaveable { mutableStateOf(false) }
     fun discuss(prompt: String) = CoachRequests.open(prompt, onChat)
     fun showEditor() {
         error = false
@@ -177,6 +178,21 @@ fun FitnessPlanScreen(
                         else "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。")
                     },
                 ) { Text(stringResource(if (plan.paused) R.string.fitness_resume else R.string.fitness_pause)) }
+                plan.nutrition?.guidance?.takeIf { it.isNotBlank() }?.let { guidance ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 12.dp)) {
+                            TextButton(onClick = { nutritionExpanded = !nutritionExpanded }) {
+                                Text(stringResource(R.string.fitness_meal_guidance))
+                                Text(" · " + stringResource(
+                                    if (nutritionExpanded) R.string.home_profile_collapse else R.string.home_profile_expand
+                                ))
+                            }
+                            if (nutritionExpanded) {
+                                Text(guidance, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
+                            }
+                        }
+                    }
+                }
             }
             PersonalInfoSummary(
                 basicFacts = guide.facts(), profile = profile, heightMetric = heightUnit == "cm", weightMetric = weightUnit == "kg",

@@ -165,17 +165,6 @@
       ]
     },
     {
-      "key": "coach_title",
-      "locales": [
-        "de",
-        "es",
-        "fr",
-        "it",
-        "nl",
-        "pt-BR"
-      ]
-    },
-    {
       "key": "confirm_tape_source_navy",
       "locales": [
         "nl",

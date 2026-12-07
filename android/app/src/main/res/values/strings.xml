@@ -1013,7 +1013,6 @@
     <string name="nutrition_stale_reestimate">Re-estimate</string>
 
     <!-- Coach -->
-    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">Reset chat</string>
     <string name="coach_send_a11y">Send</string>
     <string name="coach_input_voice_a11y">Voice input</string>
@@ -1073,6 +1072,7 @@
     <string name="fitness_plan_duration_label">Time per session</string>
     <string name="fitness_plan_minutes">%1$d min</string>
     <string name="fitness_plan_optional_note">This is optional and can be changed later.</string>
+    <string name="fitness_meal_guidance">Meal guidance</string>
     <string name="fitness_day_monday">Mon</string>
     <string name="fitness_day_tuesday">Tue</string>
     <string name="fitness_day_wednesday">Wed</string>

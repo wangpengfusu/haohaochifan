@@ -126,7 +126,6 @@
     <string name="nav_home">主页</string>
     <string name="nav_progress">进度</string>
     <string name="nav_coach">教练</string>
-    <string name="nav_zhouzhou">Luli</string>
     <string name="nav_today_intake">今日摄入</string>
     <string name="nav_fitness_plan">健身计划</string>
     <string name="nav_settings">我的</string>
@@ -419,7 +418,6 @@
     <string name="nutrition_label_potassium">钾</string>
 
     <!-- Coach -->
-    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">重置聊天</string>
     <string name="coach_send_a11y">发送</string>
     <string name="coach_input_voice_a11y">语音输入</string>
@@ -2983,4 +2981,5 @@
     <string name="home_luli_cheer_snack">给自己加点能量，真不错！</string>
     <string name="home_luli_cheer_late_snack">照顾好自己，辛苦啦！</string>
     <string name="home_luli_cheer_other">认真吃饭，做得不错！</string>
+    <string name="fitness_meal_guidance">饮食安排</string>
 </resources>

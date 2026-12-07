@@ -394,7 +394,6 @@
     <string name="nutrition_label_potassium">칼륨</string>
 
     <!-- Coach -->
-    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">채팅 초기화</string>
     <string name="coach_send_a11y">보내기</string>
     <string name="coach_input_voice_a11y">음성 입력</string>

@@ -372,7 +372,6 @@
     <string name="nutrition_label_potassium">Potasiu</string>
 
     <!-- Coach -->
-    <string name="coach_title">Luli</string>
     <string name="coach_reset_chat_a11y">Resetează chatul</string>
     <string name="coach_send_a11y">Trimite</string>
     <string name="coach_input_voice_a11y">Introducere vocală</string>
