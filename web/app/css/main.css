@@ -5606,7 +5606,26 @@ fitness-plan-view { display: block; }
 .fitness-plan-view__pause { justify-self: end; font-size: 12px; padding: 5px; }
 .fitness-plan-view .home-profile-summary { margin: 0; }
 .fitness-plan-view .home-profile-summary small { display: block; margin-top: 3px; color: var(--muted); font-weight: 400; }
-.fitness-meal-guidance .home-profile-summary__body,
+.fitness-meal-guidance {
+  height: 152px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.fitness-meal-guidance h2 { margin: 0; font-size: 14px; line-height: 1.35; }
+.fitness-meal-guidance .meal-guidance-copy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  white-space: normal;
+}
+.fitness-meal-guidance > a { min-height: 32px; align-self: end; justify-self: end; font-size: 12px; line-height: 1.4; }
 .meal-guidance-details { font-size: 12px; line-height: 1.55; }
 .meal-guidance-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meal-guidance-full > summary,

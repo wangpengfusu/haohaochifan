@@ -2981,5 +2981,6 @@
     <string name="home_luli_cheer_snack">给自己加点能量，真不错！</string>
     <string name="home_luli_cheer_late_snack">照顾好自己，辛苦啦！</string>
     <string name="home_luli_cheer_other">认真吃饭，做得不错！</string>
-    <string name="fitness_meal_guidance">饮食安排</string>
+    <string name="fitness_meal_guidance">饮食建议</string>
+    <string name="fitness_guidance_more">查看更多</string>
 </resources>
