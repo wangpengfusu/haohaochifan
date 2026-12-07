@@ -190,11 +190,11 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             if (imageBytes == null && isPlanConfirmation(trimmed) && pendingPlan != null) {
                 container.prefs.confirmCoachPlan(pendingPlan, pendingPlan)
                 val receipt = planConfirmationReceipt(pendingPlan)
-                _ui.value = _ui.value.copy(sending = false, savedNotice = receipt)
                 runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT,
                     content = receipt, memoryContextKey = contextKey)) }
                 retryMessage = null
                 retryImage = null
+                _ui.value = _ui.value.copy(sending = false, savedNotice = receipt)
                 onComplete(true)
                 return@launch
             }
@@ -271,76 +271,77 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
 
     fun confirmPendingFood() {
         val entry = _ui.value.pendingFood ?: return
-        viewModelScope.launch {
+        confirmPending({ it.copy(pendingFood = null) }) {
             val unique = entry.copy(
                 name = disambiguateFoodName(
                     entry.name,
                     container.foodRepository.existingFoodIdentityKeys(),
                 )
             )
-            container.foodRepository.addEntry(unique)
             val unit = EnergyUnit.fromStorage(container.prefs.energyUnit.first())
             val ctx = container.appContext
             val unitLabel = ctx.getString(if (unit == EnergyUnit.KJ) R.string.unit_kj else R.string.unit_kcal)
-            container.chatRepository.append(
-                ChatMessage(
-                    role = ChatMessage.Role.ASSISTANT,
-                    content = ctx.getString(
-                        R.string.coach_logged_food,
-                        unique.name,
-                        EnergyFormat.quantity(unique.calories, unit).toString(),
-                        unitLabel,
-                    ),
-                )
+            val receipt = ctx.getString(
+                R.string.coach_logged_food,
+                unique.name,
+                EnergyFormat.quantity(unique.calories, unit).toString(),
+                unitLabel,
             )
-            _ui.value = _ui.value.copy(pendingFood = null)
+            container.foodRepository.addEntry(unique)
+            receipt
         }
     }
 
     fun confirmPendingWeight() {
         val entry = _ui.value.pendingWeight ?: return
-        viewModelScope.launch {
-            container.weightRepository.addEntry(entry)
-            container.chatRepository.append(
-                ChatMessage(
-                    role = ChatMessage.Role.ASSISTANT,
-                    content = container.appContext.getString(
-                        R.string.coach_logged_weight,
-                        LocaleFormat.decimal(entry.weightKg, 1),
-                    ),
-                )
+        confirmPending({ it.copy(pendingWeight = null) }) {
+            val receipt = container.appContext.getString(
+                R.string.coach_logged_weight,
+                LocaleFormat.decimal(entry.weightKg, 1),
             )
-            _ui.value = _ui.value.copy(pendingWeight = null)
+            container.weightRepository.addEntry(entry)
+            receipt
         }
     }
 
     fun confirmPendingWater() {
         val entry = _ui.value.pendingWater ?: return
-        viewModelScope.launch {
+        confirmPending({ it.copy(pendingWater = null) }) {
+            val receipt = container.appContext.getString(R.string.coach_logged_water, entry.milliliters)
             container.waterRepository.add(entry)
-            container.chatRepository.append(
-                ChatMessage(
-                    role = ChatMessage.Role.ASSISTANT,
-                    content = container.appContext.getString(
-                        R.string.coach_logged_water,
-                        entry.milliliters,
-                    ),
-                )
-            )
-            _ui.value = _ui.value.copy(pendingWater = null)
+            receipt
+        }
+    }
+
+    private fun confirmPending(clear: (CoachUiState) -> CoachUiState, commit: suspend () -> String) {
+        if (_ui.value.sending) return
+        _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
+        viewModelScope.launch {
+            try {
+                val receipt = commit()
+                _ui.value = clear(_ui.value)
+                runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt)) }
+            } catch (e: Exception) {
+                ensureActive()
+                logFailure(e)
+                _ui.value = _ui.value.copy(error = "保存失败，请重试。")
+            } finally {
+                _ui.value = _ui.value.copy(sending = false)
+            }
         }
     }
 
     /** Discards whichever pending proposal is currently set. */
     fun discardPending() {
+        if (_ui.value.sending || (_ui.value.pendingFood == null && _ui.value.pendingWeight == null && _ui.value.pendingWater == null)) return
+        _ui.value = _ui.value.copy(pendingFood = null, pendingWeight = null, pendingWater = null)
         viewModelScope.launch {
-            container.chatRepository.append(
+            runCatching { container.chatRepository.append(
                 ChatMessage(
                     role = ChatMessage.Role.ASSISTANT,
                     content = container.appContext.getString(R.string.coach_logged_discard),
                 )
-            )
-            _ui.value = _ui.value.copy(pendingFood = null, pendingWeight = null, pendingWater = null)
+            ) }
         }
     }
 
@@ -377,10 +378,27 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun resetConversation() {
-        retryMessage = null
-        retryImage = null
-        composer.sent()
-        viewModelScope.launch { container.chatRepository.clear(); container.prefs.storeCoachPlanDraft(null); _ui.value = _ui.value.copy(pendingDetails = null, savedNotice = null) }
+        if (_ui.value.sending || composer.loading) return
+        _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
+        viewModelScope.launch {
+            try {
+                container.chatRepository.clear()
+                container.prefs.storeCoachPlanDraft(null)
+                retryMessage = null
+                retryImage = null
+                composer.sent()
+                _ui.value = _ui.value.copy(
+                    pendingDetails = null, pendingFood = null, pendingWeight = null, pendingWater = null,
+                    memorySources = emptyList(), savedNotice = null,
+                )
+            } catch (e: Exception) {
+                ensureActive()
+                logFailure(e)
+                _ui.value = _ui.value.copy(error = "清除失败，请重试。")
+            } finally {
+                _ui.value = _ui.value.copy(sending = false)
+            }
+        }
     }
 
     fun clearMemorySources() { _ui.value = _ui.value.copy(memorySources = emptyList()) }
