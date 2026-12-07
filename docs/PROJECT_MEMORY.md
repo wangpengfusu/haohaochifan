@@ -108,3 +108,22 @@ Android DataStore / Web IndexedDB 在一次事务内写正式计划、更新已�
 餐食卡片使用更紧凑的缩略图、时间与热量排版，原宏量数字标签替换为最多两个轻量鼓励标签。优质碳水、补充蛋白质、吃到蔬菜啦等依据食品名称及营养值生成，不能从名称可靠判断时使用「认真吃饭了」。详情中的营养数据保持可查。
 
 所有制定、修改、暂停和恢复训练计划的入口统一携带意图转入舟舟，移除独立计划编辑器；未连接百炼时先保留意图，连接后继续。舟舟生成包含完整计划的确认草案，用户确认后原子更新正式计划，今日摄入和我的健身计划订阅同一份正式数据。暂停只暂停训练并保留饮食目标；`paused` 仅接受布尔值。Android 使用进程内 CoachRequests，Web 使用会话内待处理请求，不新增云同步或自动应用未确认草案。实现见 [CoachRequests.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachRequests.kt)、[FitnessPlanScreen.kt](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。验证与回滚见 [本次审查](MEAL_CHAT_REVIEW_2026-12-07.md)。
+
+## Zhouzhou food companion (2026-12-07, feature branch)
+
+The approved big-ear/star character supersedes the pear mascot. Android welcome,
+launch splash and chat, and PWA welcome/chat use source-controlled vector art.
+Chat shows a compact 68 × 59 companion at upper left; the remaining screen is
+conversation. The old chat title and oversized empty-state mascot are removed.
+Photo submission in chat or food analysis triggers an independent vision request
+through the existing configured provider. AI returns only validated food name,
+shape (bun/bowl/round/leaf/slice), hex color and exactly two origin sentences.
+Each sentence is limited to 24 Unicode code points including punctuation (48 total).
+This is procedural headgear generated from AI parameters, not raster image generation.
+No model-produced HTML/SVG is executed. Uncertain origins must be labeled as such;
+these snippets are AI knowledge, not independently researched citations.
+Latest photo wins; previous pending results are cancelled/superseded. Failure or
+non-food input restores the base character and cannot block chat or food logging.
+Companion state is process/session-local and stores no photos. It resets on reload.
+Implementation: web/app/src/lib/ai/food-companion.js and
+android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
