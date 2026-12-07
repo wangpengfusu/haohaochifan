@@ -146,7 +146,6 @@ internal fun InputBar(
     onSend: () -> Unit
 ) {
     val busy = sending || imageLoading
-    val busy = sending || imageLoading
     val canSend = !busy && (value.isNotBlank() || attachedImageBytes != null)
     val shape = RoundedCornerShape(20.dp)
     Column(

@@ -342,6 +342,7 @@ export class CoachView extends HTMLElement {
     this.draftText = text;
     if (!text && !image) return;
     if (!this.activeProvider || /sk-/i.test(text)) {
+      this.draftText = "";
       textInput.value = "";
       if (!bailianKey.test(text)) {
         this.querySelector("#coach-status").textContent = "请单独发我百炼 Key。";
@@ -368,6 +369,7 @@ export class CoachView extends HTMLElement {
     }
 
     if (!image && this.planDraft && isPlanConfirmation(text)) {
+      this.draftText = "";
       textInput.value = "";
       await this.acceptPlan(text);
       return;
