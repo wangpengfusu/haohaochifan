@@ -22,6 +22,7 @@ function copy() {
     emptyProfile: "添加身高、体重等资料", noActions: "可以和 Luli 补充这次训练的动作安排。",
     tip: "先用轻负荷把动作做稳，每组之间留一点休息时间。",
     restTip: "想动一动的话，可以轻松散步或做几下舒展。",
+    name: "计划名称", instructions: "训练内容",
     failed: "保存失败，请刷新后重试。", editWithLuli: "和 Luli 修改完整计划", stages: phaseLabels, close: "关闭",
     nutrition: "饮食建议", moreAdvice: "查看更多",
   } : {
@@ -34,6 +35,7 @@ function copy() {
     emptyProfile: "Add your body measurements", noActions: "Ask Luli to add exercises for this session.",
     tip: "Start with a light load and leave time to rest between sets.",
     restTip: "A light walk or a little stretching is an option if you feel like moving.",
+    name: "Plan name", instructions: "Workout instructions",
     failed: "Could not save. Refresh and try again.", editWithLuli: "Edit the full plan with Luli", stages: ["Warm-up", "Strength", "Cool-down"], close: "Close",
     nutrition: "Nutrition advice", moreAdvice: "Ask Luli",
   };
@@ -223,6 +225,12 @@ export class FitnessPlanView extends HTMLElement {
         <label class="fitness-duration">${c.duration} <output for="fitness-minutes">${minutes}</output> ${c.minutes}
           <input id="fitness-minutes" type="range" name="minutes" min="10" max="180" value="${minutes}">
         </label>
+        <label class="fitness-editor-text">${c.name}
+          <input type="text" name="title" maxlength="100" value="${escapeHtml(expected?.title ?? "")}">
+        </label>
+        <label class="fitness-editor-text">${c.instructions}
+          <textarea name="instructions" rows="4" maxlength="5000">${escapeHtml(expected?.instructions ?? "")}</textarea>
+        </label>
         <a href="#/coach?request=edit-plan">${c.editWithLuli}</a>
         <button class="btn btn--primary" type="submit">${t("action.save")}</button>
       </form>`);
@@ -241,7 +249,12 @@ export class FitnessPlanView extends HTMLElement {
       update();
       try {
         const values = new FormData(form);
-        this.plan = await prefs.saveFitnessRhythm(expected, values.getAll("day").map(Number), Number(values.get("minutes")));
+        this.plan = await prefs.updateFitnessPlan(expected, {
+          trainingDays: values.getAll("day").map(Number),
+          sessionMinutes: Number(values.get("minutes")),
+          title: String(values.get("title") ?? ""),
+          instructions: String(values.get("instructions") ?? ""),
+        });
         dialog.close();
         this.render();
         /** @type {HTMLElement} */ (this.querySelector(focusDuration ? "[data-duration]" : "[data-edit]"))?.focus({ preventScroll: true });

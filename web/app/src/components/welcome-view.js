@@ -33,7 +33,15 @@ export class WelcomeView extends HTMLElement {
       const button = /** @type {HTMLButtonElement|null} */ (this.querySelector(".welcome-view__cta"));
       if (button) button.disabled = true;
       try {
-        await prefs.save({ onboardingComplete: true });
+        const chinese = getActiveLocale().startsWith("zh");
+        await prefs.completeWelcome({
+          trainingDays: [1, 3, 5],
+          sessionMinutes: 20,
+          title: chinese ? "入门健身计划" : "Starter fitness plan",
+          instructions: chinese
+            ? "热身：原地轻松走。\n徒手训练：交替做椅子坐站和靠墙俯卧撑，累了就休息。\n放松：慢走和轻柔拉伸。"
+            : "Warm up by walking in place.\nAlternate chair sit-to-stands and wall push-ups, with rests as needed.\nFinish with easy walking and gentle stretching.",
+        });
         window.dispatchEvent(new Event("chompass-welcome-greeted"));
         location.replace("#/coach");
       } catch {

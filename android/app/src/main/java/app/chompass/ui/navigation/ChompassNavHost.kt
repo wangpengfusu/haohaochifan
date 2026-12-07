@@ -40,6 +40,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.chompass.AppContainer
+import app.chompass.R
+import app.chompass.data.completeWelcome
+import app.chompass.models.FitnessPlan
 import app.chompass.models.EnergyUnit
 import app.chompass.ui.components.AmbientBackground
 import app.chompass.ui.components.AmbientTouchState
@@ -284,9 +287,16 @@ fun ChompassNavHost(
             ) {
                 composable(ChompassRoutes.ONBOARDING) {
                     val scope = rememberCoroutineScope()
+                    val starterTitle = stringResource(R.string.fitness_starter_title)
+                    val starterInstructions = stringResource(R.string.fitness_starter_instructions)
                     WelcomeScreen(onGreet = {
                         scope.launch {
-                            container.prefs.setOnboardingCompleted(true)
+                            container.prefs.completeWelcome(FitnessPlan(
+                                trainingDays = listOf(1, 3, 5),
+                                sessionMinutes = 20,
+                                title = starterTitle,
+                                instructions = starterInstructions,
+                            ))
                             nav.navigate(ChompassRoutes.COACH) {
                                 popUpTo(ChompassRoutes.ONBOARDING) { inclusive = true }
                                 launchSingleTop = true

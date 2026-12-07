@@ -32,7 +32,9 @@ try {
  assert.equal(await js('!!document.querySelector("[data-clear-chat]")'),false);
  assert.equal(await js(`(async()=>{
    const {chat,foodEntries,prefs}=await import("./src/lib/db.js");
-   return (await chat.load()).length === 0 && (await foodEntries.all()).length === 0 && !(await prefs.load()).fitnessPlan;
+   const plan = (await prefs.load()).fitnessPlan;
+   return (await chat.load()).length === 0 && (await foodEntries.all()).length === 0 &&
+     plan?.sessionMinutes === 20 && plan.trainingDays.join(",") === "1,3,5";
  })()`), true);
  await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
@@ -46,14 +48,16 @@ try {
  }`);
  await js(`document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
  await wait('!!document.querySelector("#coach-photo")');
- await click('[data-skip]');await wait('!!document.querySelector("[data-plan]")');
+ await click('[data-skip]');await wait('!document.querySelector("[data-body]")');
+ assert.equal(await js('!!document.querySelector("[data-plan]")'),false);
  const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await choose();await wait('!!document.querySelector("[data-attachment] img")');
  await js(`document.querySelector('#coach-text').value='稍后再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  const beforePlan = await js('window.calls.length');
- await click('[data-plan]');
- await wait(`window.calls.length > ${beforePlan} && !document.querySelector("coach-view").sending`);
- assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /健身计划草案/);
+ await click('#bottom-nav a[href="#/fitness"]');await click('[data-edit]');
+ await click('[data-rhythm] a[href="#/coach?request=edit-plan"]');
+ await wait(`window.calls.length > ${beforePlan} && document.querySelector("coach-view") && !document.querySelector("coach-view").sending`);
+ assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /调整当前饮食与训练计划/);
  assert.equal(await js('document.querySelector("#coach-text").value'), '稍后再问这张图');
  assert.equal(await js('!!document.querySelector("[data-attachment] img")'), true);
  await click('[data-remove-photo]');
@@ -138,8 +142,7 @@ try {
  assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
  await click('#bottom-nav a[href="#/fitness"]');await wait('!!document.querySelector("fitness-plan-view")');
  await wait('document.querySelector("fitness-plan-view").textContent.includes("一起好好吃饭")');
- await click('[data-fitness-nutrition] summary');
- assert.match(await js('document.querySelector("[data-fitness-nutrition][open]").textContent'),/早餐燕麦和鸡蛋/);
+ assert.match(await js('document.querySelector(".fitness-meal-guidance").textContent'),/早餐燕麦和鸡蛋/);
  await click('[data-edit]');
  await js(`const minutes=document.querySelector('#fitness-minutes');minutes.value='45';minutes.dispatchEvent(new Event('input'))`);
  await click('[data-rhythm] button[type="submit"]');
