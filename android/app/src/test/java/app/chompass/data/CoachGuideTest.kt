@@ -43,6 +43,12 @@ class CoachGuideTest {
             title = "My plan", instructions = "Chair exercises")
         assertEquals(edited, prefs.fitnessPlan.first())
         assertEquals(setOf("2026-12-07"), prefs.fitnessCompletedDates.first())
+        assertTrue(runCatching {
+            prefs.updateFitnessPlan(edited, listOf(2, 4), 30, "  ", "Still has instructions")
+        }.isFailure)
+        assertTrue(runCatching {
+            prefs.updateFitnessPlan(edited, listOf(2, 4), 30, "Still has a title", "\t \n")
+        }.isFailure)
         assertTrue(runCatching { prefs.updateFitnessPlan(starter, listOf(1), 10, "", "") }.isFailure)
         assertEquals(edited, prefs.fitnessPlan.first())
     }

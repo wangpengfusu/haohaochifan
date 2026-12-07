@@ -467,7 +467,8 @@ private fun FitnessRhythmEditor(
         TextButton(onClick = onEditContent, enabled = !saving) { Text(stringResource(R.string.fitness_edit_with_luli)) }
         Button(
             onClick = { onSave(days.toList(), minutes, title, instructions) },
-            enabled = !saving && days.isNotEmpty() && title.length <= 100 && instructions.length <= 5000,
+            enabled = !saving && days.isNotEmpty() && title.isNotBlank() && instructions.isNotBlank() &&
+                title.length <= 100 && instructions.length <= 5000,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.action_save))

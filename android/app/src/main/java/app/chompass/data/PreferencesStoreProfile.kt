@@ -64,6 +64,8 @@ suspend fun PreferencesStore.updateFitnessPlan(
     title: String,
     instructions: String,
 ) {
+    require(title.isNotBlank()) { "计划名称不能为空" }
+    require(instructions.isNotBlank()) { "训练内容不能为空" }
     require(title.length <= 100 && instructions.length <= 5000)
     require(days.isNotEmpty() && days.distinct().size == days.size && days.all { it in 1..7 })
     require(minutes in 10..180)

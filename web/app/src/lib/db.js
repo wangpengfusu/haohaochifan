@@ -679,6 +679,7 @@ export const prefs = {
     if (!trainingDays.length || new Set(trainingDays).size !== trainingDays.length ||
         trainingDays.some(day => !Number.isInteger(day) || day < 1 || day > 7) ||
         !Number.isInteger(sessionMinutes) || sessionMinutes < 10 || sessionMinutes > 180 ||
+        !title.trim() || !instructions.trim() ||
         title.length > 100 || instructions.length > 5000) throw new Error("Invalid fitness plan");
     const row = await (await store("prefs")).update(PREFS_ID, raw => {
       const current = normalizePrefs(raw);

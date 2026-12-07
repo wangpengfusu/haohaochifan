@@ -236,10 +236,13 @@ export class FitnessPlanView extends HTMLElement {
       </form>`);
     const form = /** @type {HTMLFormElement} */ (dialog.querySelector("[data-rhythm]"));
     const range = /** @type {HTMLInputElement} */ (form.elements.namedItem("minutes"));
+    const titleInput = /** @type {HTMLInputElement} */ (form.elements.namedItem("title"));
+    const instructionsInput = /** @type {HTMLTextAreaElement} */ (form.elements.namedItem("instructions"));
     const save = /** @type {HTMLButtonElement} */ (form.querySelector('button[type="submit"]'));
     const update = () => {
       form.querySelector("output").value = range.value;
-      save.disabled = this.saving || !form.querySelector('input[type="checkbox"]:checked');
+      save.disabled = this.saving || !form.querySelector('input[type="checkbox"]:checked') ||
+        !titleInput.value.trim() || !instructionsInput.value.trim();
     };
     form.addEventListener("input", update);
     form.addEventListener("submit", async event => {
