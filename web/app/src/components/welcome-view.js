@@ -9,7 +9,7 @@ function copy() {
 }
 
 export function luliMascot() {
-  return '<img src="./icons/luli.png" alt="Luli" width="240" height="186">';
+  return '<img src="./icons/luli.png" alt="Luli" width="240" height="186" loading="eager" decoding="async" fetchpriority="high">';
 }
 
 export class WelcomeView extends HTMLElement {
@@ -22,7 +22,10 @@ export class WelcomeView extends HTMLElement {
     this.innerHTML = `
       <main class="welcome-view" aria-labelledby="welcome-title">
         <div class="welcome-view__copy">
-          <h1 id="welcome-title"><span>${text.title}</span>${text.wishes.map(wish => `<span>${wish}</span>`).join("")}</h1>
+          <h1 id="welcome-title">
+            <span class="welcome-view__line welcome-view__line--title">${text.title}</span>
+            ${text.wishes.map(wish => `<span class="welcome-view__line">${wish}</span>`).join("")}
+          </h1>
           <div class="welcome-view__mascot">${luliMascot()}</div>
           <button class="btn btn--primary welcome-view__cta" type="button">${text.greet}</button>
           <span role="status"></span>

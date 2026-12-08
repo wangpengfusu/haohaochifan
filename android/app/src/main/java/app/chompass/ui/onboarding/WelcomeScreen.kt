@@ -1,18 +1,19 @@
 package app.chompass.ui.onboarding
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,12 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,25 +37,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.R
+import app.chompass.ui.theme.AppMotion
 import kotlinx.coroutines.delay
 
 @Composable
 fun WelcomeScreen(onGreet: () -> Unit) {
     var showTitle by remember { mutableStateOf(false) }
-    var lineCount by remember { mutableStateOf(0) }
+    var showFoodWish by remember { mutableStateOf(false) }
+    var showSleepWish by remember { mutableStateOf(false) }
     var showMascot by remember { mutableStateOf(false) }
     var showAction by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(220)
         showTitle = true
-        delay(260)
-        lineCount = 1
-        delay(260)
-        lineCount = 2
-        delay(160)
+        delay(300)
+        showFoodWish = true
+        delay(280)
+        showSleepWish = true
+        delay(280)
         showMascot = true
-        delay(450)
+        delay(360)
         showAction = true
     }
 
@@ -72,10 +68,7 @@ fun WelcomeScreen(onGreet: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        AnimatedVisibility(
-            visible = showTitle,
-            enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 5 },
-        ) {
+        WelcomeReveal(showTitle) {
             Text(
                 stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -84,29 +77,39 @@ fun WelcomeScreen(onGreet: () -> Unit) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
-        listOf(R.string.welcome_wish_food, R.string.welcome_wish_sleep).forEachIndexed { index, label ->
-            AnimatedVisibility(visible = lineCount > index, enter = fadeIn(tween(450)) + slideInVertically { it / 4 }) {
-                Text(stringResource(label), style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-            }
+        WelcomeReveal(showFoodWish) {
+            Text(
+                stringResource(R.string.welcome_wish_food),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
-        AnimatedVisibility(
+        WelcomeReveal(showSleepWish) {
+            Text(
+                stringResource(R.string.welcome_wish_sleep),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        WelcomeReveal(
             visible = showMascot,
-            enter = fadeIn(tween(700)) + slideInVertically(tween(700)) { it / 6 },
+            modifier = Modifier.padding(top = 14.dp).size(228.dp),
         ) {
             LuliMascot(
                 modifier = Modifier
-                    .padding(top = 14.dp)
-                    .size(228.dp)
+                    .fillMaxSize()
                     .semantics { contentDescription = "Luli" },
+                animate = showMascot,
             )
         }
         Spacer(Modifier.height(14.dp))
-        AnimatedVisibility(
+        WelcomeReveal(
             visible = showAction,
-            enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 4 },
+            modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp),
         ) {
-            Button(onClick = onGreet, modifier = Modifier.padding(horizontal = 20.dp)) {
+            Button(onClick = onGreet, enabled = showAction, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     stringResource(R.string.welcome_greet),
                     modifier = Modifier.padding(horizontal = 32.dp, vertical = 5.dp),
@@ -118,11 +121,46 @@ fun WelcomeScreen(onGreet: () -> Unit) {
     }
 }
 
+/**
+ * Keeps every welcome row measured from the first frame. Only alpha and an
+ * offset animate, so revealing a row never reflows the rows below it.
+ */
 @Composable
-internal fun LuliMascot(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "zhouzhou-sway")
-    val degrees by transition.animateFloat(-2f, 2f,
-        infiniteRepeatable(tween(2000), androidx.compose.animation.core.RepeatMode.Reverse), label = "sway")
+private fun WelcomeReveal(
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(260, easing = AppMotion.EasingDecelerate),
+        label = "welcome-alpha",
+    )
+    val offsetY by animateDpAsState(
+        targetValue = if (visible) 0.dp else 10.dp,
+        animationSpec = tween(260, easing = AppMotion.EasingDecelerate),
+        label = "welcome-offset",
+    )
+    Box(modifier.offset(y = offsetY).alpha(alpha)) {
+        content()
+    }
+}
+
+@Composable
+internal fun LuliMascot(modifier: Modifier = Modifier, animate: Boolean = true) {
+    val degrees = if (animate) {
+        val transition = rememberInfiniteTransition(label = "zhouzhou-sway")
+        val sway by transition.animateFloat(-2f, 2f,
+            infiniteRepeatable(
+                tween(3600, easing = AppMotion.EasingStandard),
+                androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "sway",
+        )
+        sway
+    } else {
+        0f
+    }
     androidx.compose.foundation.Image(
         painter = androidx.compose.ui.res.painterResource(R.drawable.luli_mascot),
         contentDescription = "Luli",

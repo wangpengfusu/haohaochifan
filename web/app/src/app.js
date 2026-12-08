@@ -80,6 +80,7 @@ async function applyThemeAndLocale() {
   // a cream page (or a stale teal one) is the mismatch users see first.
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--bg").trim() || "#170e16");
+  return p;
 }
 
 // A welcome greeting belongs to this page launch; persisted onboarding remains
@@ -88,8 +89,7 @@ let greetedThisLaunch = false;
 const ordinaryStart = ["coach", "home", "diary", "fitness", "onboarding"].includes(currentRoute()) && !location.hash.includes("?");
 window.addEventListener("chompass-welcome-greeted", () => { greetedThisLaunch = true; });
 
-async function ensureOnboarding() {
-  const p = await prefs.load();
+async function ensureOnboarding(p) {
   const route = currentRoute();
   if (route === "onboarding") return true;
   if ((!greetedThisLaunch && ordinaryStart) || !p.onboardingComplete) {
@@ -104,8 +104,8 @@ async function ensureOnboarding() {
 }
 
 async function render() {
-  await applyThemeAndLocale();
-  const ok = await ensureOnboarding();
+  const p = await applyThemeAndLocale();
+  const ok = await ensureOnboarding(p);
   if (!ok) return;
 
   const route = currentRoute();
@@ -135,10 +135,10 @@ window.addEventListener("hashchange", () => {
   render();
 });
 window.addEventListener("chompass-prefs-changed", () => {
-  applyThemeAndLocale().then(() => {
-    // Re-render so localized templates pick up the new locale.
-    render();
-  });
+  // Re-render so localized templates pick up the new locale. render() already
+  // loads and applies the latest preference snapshot, avoiding a duplicate
+  // IndexedDB read on every preference change.
+  render();
 });
 
 maybeSeedFromUrl()
