@@ -90,6 +90,7 @@ fun WelcomeScreen(onGreet: () -> Unit) {
                     fontSize = 20.sp,
                     lineHeight = 28.sp,
                     fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Left,
                 ),
             )
             Spacer(Modifier.height(18.dp))
@@ -97,6 +98,7 @@ fun WelcomeScreen(onGreet: () -> Unit) {
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
             )
             WelcomeLine(foodWish, foodCharacters, elapsed.value - foodStart, MaterialTheme.colorScheme.primary, wishStyle)
             Spacer(Modifier.height(12.dp))
@@ -148,5 +150,5 @@ private fun WelcomeLine(text: String, characters: List<IntRange>, elapsed: Float
             addStyle(SpanStyle(color = color.copy(alpha = alpha)), character.first, character.last + 1)
         }
     }
-    Text(line, color = color, style = style, textAlign = TextAlign.Center)
+    Text(line, modifier = Modifier.fillMaxWidth(), color = color, style = style)
 }
