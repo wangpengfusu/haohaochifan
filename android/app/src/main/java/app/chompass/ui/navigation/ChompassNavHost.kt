@@ -136,6 +136,8 @@ fun ChompassNavHost(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val showingWelcome = (currentRoute == null && startOnboarding) ||
+        currentRoute == ChompassRoutes.ONBOARDING
     // Hide the bar while a food analysis is in flight so the AnalyzingOverlay
     // is the only thing on screen — matches iOS, where the analyzing sheet
     // covers the tab bar.
@@ -261,13 +263,19 @@ fun ChompassNavHost(
                 .fillMaxSize()
                 .ambientTouchObserver(ambientTouch)
         ) {
-            AmbientBackground(
-                Modifier
-                    .fillMaxSize()
-                    .hazeSource(backdropHaze),
-                panFraction = waxPanFraction,
-                touch = ambientTouch,
-            )
+            // The welcome page is the first painted surface on a normal launch.
+            // Keep it static while it enters so the full-screen metaball shader
+            // cannot compete with the mascot and text animations for the first
+            // few frames. It returns with the conversation after the greeting.
+            if (!showingWelcome) {
+                AmbientBackground(
+                    Modifier
+                        .fillMaxSize()
+                        .hazeSource(backdropHaze),
+                    panFraction = waxPanFraction,
+                    touch = ambientTouch,
+                )
+            }
             NavHost(
                 navController = nav,
                 startDestination = if (startOnboarding) ChompassRoutes.ONBOARDING else ChompassRoutes.COACH,
