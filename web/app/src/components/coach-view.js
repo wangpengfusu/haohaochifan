@@ -5,7 +5,7 @@ import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
 import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
 import { loadMemory } from "../lib/memory/store.js";
-import { activeMemories, contextKey, memoryPrompt } from "../lib/memory/core.js";
+import { contextKey, memoryPrompt, selectRelevantMemories } from "../lib/memory/core.js";
 import { captureRerender } from "../lib/ui/rerender.js";
 import { runCoachTurn, applyProposal } from "../lib/ai/coach.js";
 import { listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
@@ -40,6 +40,7 @@ export class CoachView extends HTMLElement {
     this.composerError = retainedDraft?.error ?? "";
     this.sending = false;
     this.pendingProposals = retainedDraft?.proposals ?? [];
+    this.memorySources = [];
     this.providers = await listConfiguredProviders();
     this._energyUnit = energyUnitFromPrefs(await prefs.load());
     const appPrefs = await prefs.load();
@@ -134,6 +135,7 @@ export class CoachView extends HTMLElement {
         ${!askDetails && !askPlan && !this.history.length ? renderBubble({role:"assistant",text:"今天想聊点什么？"}) : ""}
         ${this.planDraft ? renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
         ${this.pendingProposals.map((p, i) => renderProposalCard(p, i, this._energyUnit)).join("")}
+        ${this.memorySources.length ? `<details class="card"><summary>最近一次请求提供给Luli的记忆（${this.memorySources.length}）</summary><p>这表示已加入模型上下文，不代表模型逐条引用。</p><ul>${this.memorySources.map(row=>`<li><strong>${escapeHtml(row.key)}</strong>：${escapeHtml(row.value)}</li>`).join("")}</ul></details>` : ""}
       </div>
       <form class="coach-input coach-composer" id="coach-form">
         ${this.photo || this.photoLoading ? `<div class="coach-attachment" data-attachment>
@@ -355,11 +357,13 @@ export class CoachView extends HTMLElement {
     const memory = await loadMemory().catch(() => null);
     if (!this.isConnected) return;
     if (!memory) { this.sending = false; this.composerError = "无法读取记忆，请重试。"; this.render(); return; }
-    const key = contextKey(memory, Date.now());
     const status = this.querySelector("#coach-status");
     status.textContent = t("coach.thinking");
     this.composerError = "";
     const userText = text || "请看看这张图片，告诉我你看到了什么，以及相关的饮食建议。";
+    const memoryContextAt = Date.now();
+    const key = contextKey(memory, memoryContextAt);
+    const memorySelection = selectRelevantMemories(memory, userText, memoryContextAt);
     const previous = this.failedTurn;
     if (!previous || previous.text !== text || previous.image !== image || previous.key !== key || this.history.at(-1)?.id !== previous.message.id) {
       const message = {id:crypto.randomUUID(), role:"user", text:userText, memoryContextKey:key, image:image?.thumbnail ?? image};
@@ -380,7 +384,7 @@ export class CoachView extends HTMLElement {
         providerId: this.activeProvider,
         config,
         history: this.history.slice(0, -1).filter(m=>(m.memoryContextKey??"")===key).map(m=>({role:m.role,text:m.text})),
-        memoryData: [memoryPrompt(memory, Date.now()), bodyFacts(this.guide)].filter(Boolean).join("\n"),
+        memoryData: [memoryPrompt(memory, memoryContextAt, userText), bodyFacts(this.guide)].filter(Boolean).join("\n"),
         signal: this.connection.signal,
         assertContext: async () => {
           this.connection.signal.throwIfAborted();
@@ -393,7 +397,7 @@ export class CoachView extends HTMLElement {
       });
       this.connection.signal.throwIfAborted();
       const assistant = {...result.messages[result.messages.length-1], memoryContextKey:key};
-      this.memorySources = activeMemories(memory, Date.now());
+      this.memorySources = memorySelection;
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
       if (draft) {

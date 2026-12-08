@@ -183,9 +183,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         }
     }
 
-    LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails) {
+    LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails, ui.memorySources) {
         if (ui.messages.isNotEmpty()) {
-            val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null
+            val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty()
             val last = ui.messages.lastIndex + (if (showGuide) 1 else 0) + (if (ui.error != null) 1 else 0)
             listState.animateScrollToItem(last)
         }
@@ -238,7 +238,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                         modifier = Modifier.fillMaxSize(),
                         guide = when {
                             !ui.connected -> ({ MessageBubble(keyPrompt) })
-                            draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null -> ({
+                            draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty() -> ({
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     ui.pendingDetails?.let { details ->
                                         CoachGuideCard(details.copy(stage = CoachGuide.Stage.PROFILE), vm::confirmDetails, {}, ui.sending,
@@ -251,6 +251,15 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                                     ui.savedNotice?.let { notice ->
                                         Text(notice, Modifier.padding(horizontal = 16.dp))
                                         if (plan != null) TextButton(onClick = onPlan) { Text("查看我的健身计划") }
+                                    }
+                                    if (ui.memorySources.isNotEmpty()) {
+                                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text("最近一次请求提供给 Luli 的记忆", style = MaterialTheme.typography.titleSmall)
+                                            Text("这表示已加入模型上下文，不代表模型逐条引用。", style = MaterialTheme.typography.bodySmall)
+                                            ui.memorySources.forEach { memory ->
+                                                Text("${memory.key}：${memory.value}", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
                                     }
                                 }
                             })

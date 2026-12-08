@@ -4,9 +4,10 @@ All notable changes to 好好吃饭 are documented here.
 
 Style: entries follow the release-text style guide (maintainer-local, not published; user-visible first, no internals). The version section is pasted verbatim onto the Codeberg release.
 
-## Unreleased local changes — 2026-12-06
+## Unreleased local changes — 2026-12-09
 
 - Coach now has a local editor for confirmed preferences and dated arrangements, including correction, pause and forgetting, on Android and PWA. Changes start a fresh model context while keeping chat history visible.
+- Coach memory retrieval is query-aware on Android and PWA, with food, fitness, routine, and general domains; unrelated and incompatible-domain memories are excluded before model context assembly.
 - Connect a personal Bailian key from Coach using a small text verification request; Android can chat before a body profile is filled in. [Implementation and validation limits](COACH_MEMORY_IMPLEMENTATION.md).
 
 ## [6.3.1] - 2026-12-02
