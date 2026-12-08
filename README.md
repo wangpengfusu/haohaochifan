@@ -1,198 +1,59 @@
-<div align="center">
+# 好好吃饭
 
-<img src="website/static/img/banner.svg" alt="好好吃饭 — private calorie tracking" width="600" />
+<img src="web/app/icons/luli.png" alt="Luli，大耳朵星星伙伴" width="144" />
 
-**Private calorie tracking for Android and the browser**
+Luli 是一个陪你记录饮食、安排运动和聊聊生活节奏的 AI 伙伴。第一次打开 App，点「打个招呼」就能进入对话。你可以先用默认健身计划，也可以以后再补体重等资料。
 
-Bring your own AI key. On Android you can also run Gemma 4 on-device. No ads, no analytics, no account. Free software under GPL-3.0.
+[下载 Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases) · [浏览器版开发指南](web/README.md) · [隐私说明](docs/PRIVACY.md)
 
-[Website](https://chompass.app/) · [Download](https://chompass.app/download/) · [Web app](https://chompass.app/app/) · [Privacy](docs/PRIVACY.md)
+## 日常使用
 
-[![Latest release](https://img.shields.io/gitea/v/release/fitguy/chompass?gitea_url=https://codeberg.org&style=flat-square&label=release&color=127059)](https://codeberg.org/fitguy/chompass/releases)
-[![F-Droid](https://img.shields.io/f-droid/v/app.chompass?style=flat-square&label=F-Droid&logo=F-Droid&logoColor=white&color=127059)](https://f-droid.org/packages/app.chompass/)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)
-[![Privacy](https://img.shields.io/badge/Tracking-None-blue?style=flat-square)](docs/PRIVACY.md)
+- **Luli** 可以用文字或照片聊天，讨论今天吃什么、如何安排训练。涉及身体资料、记餐或正式计划的建议，先提供确认界面。
+- **今日摄入** 提供饮食日记和当日营养汇总。可以从照片识别开始，也可以手动记录，保存前可调整份量。
+- **健身计划** 显示每周训练日、时长、计划内容和测量趋势。可以调整安排、记录完成情况，或在忙碌时暂停计划。
 
-</div>
+Android 体验版使用调试签名，要求 Android 8.0 或更高版本。饮食记录和健身计划可在本机使用。AI 对话与拍照识别使用你在 App 内连接的阿里云百炼北京地域 API Key，用量计入自己的账号。
 
-Log food with a photo, voice, barcode, or typed note. The [PWA](https://chompass.app/app/) and the Android app share the same diary and body-metrics JSON. There is no cloud sync between clients.
+## Luli 的 Agent 记忆架构
 
-## Install
+「今晚先休息」「出差这周只能在酒店活动」「我平时喜欢饭后散步」可能同时影响建议。Luli 按信息来源、用途和有效期组织上下文，避免把临时安排写成长期习惯。
 
-### Web app (PWA)
+```mermaid
+flowchart TB
+    U["这次的问题"] --> R["按主题和分类筛选"]
+    B["业务事实：饮食日记、身体资料、正式计划"] --> C["本轮上下文"]
+    W["短期工作记忆：可用的对话历史和待确认动作"] --> C
+    P["阶段记忆：有截止日期的安排"] --> R
+    L["长期记忆：手动确认的稳定偏好"] --> R
+    E["经验记忆：建议、执行和反馈（规划）"]
+    R --> D["派生上下文：相关记忆与版本标识"]
+    D --> C
+    C --> M["百炼模型"]
+    M --> A["回复或待用户确认的提议"]
+    A -->|"用户确认后写入"| B
+    classDef planned fill:#f2f3f0,color:#343c36,stroke:#87958b,stroke-dasharray:5 4
+    class E planned
+```
 
-Open [chompass.app/app/](https://chompass.app/app/) in any modern browser (phone, tablet, or desktop). You can install it to the home screen or dock. Diary, progress, AI entry and Coach with your own key, and shared JSON export/import with the Android app.
+| 层级 | 当前实现与例子 |
+| --- | --- |
+| **业务事实** | 档案、饮食日记、身体测量和正式健身计划由各自的业务模块保存。用户确认后，记餐或计划草案才会写入正式记录。 |
+| **短期工作记忆** | 当前对话历史与待确认动作帮助理解「第二个方案」之类的指代。对话历史按记忆上下文版本筛选，旧消息可留在本机回看。 |
+| **阶段记忆** | 用户可以手动确认带截止日期的安排。例如出差期间只能做徒手训练。规则按主题和分类选择生效的阶段安排，结束后重新考虑仍有效的长期偏好。 |
+| **长期记忆** | 保存用户手动确认的稳定偏好。例如「晚饭后有时间散步」。可以修改、暂停引用或忘记同分类下的主题。 |
+| **经验记忆** | 设计目标是关联建议、是否执行和执行后的反馈。当前独立经验记忆仍在规划中。 |
+| **派生上下文** | 每轮从本地数据和当前问题生成模型请求上下文。用记忆版本和当时生效的条目标识隔离旧上下文，丢弃基于过期上下文返回的回复。 |
 
-Works in Firefox, Safari, and other engines. **Chromium-based browsers** (Chrome, Edge, Brave, Cromite) generally have the smoothest install prompt, camera barcode, and Web Speech support.
+### 一条记忆如何进入对话
 
-Step-by-step install: [Download → How to install](https://chompass.app/download/#how-to-install). Inside the PWA: **Settings → Install app**.
+1. 在「资料与记忆」填写主题、内容、分类和有效期并确认。Android 使用 DataStore，PWA 使用 IndexedDB。旧条目缺少分类时按「通用」处理。
+2. 发起请求时先检查引用开关、暂停状态和有效期，再处理阶段安排与长期偏好的优先关系。餐饮、训练或作息类问题会限制可进入候选集的分类，符合条件的通用条目也可参加匹配。
+3. 检索使用主题匹配、中文相邻双字、英文词和少量预设别名，例如「香菜／芫荽」。以命中程度排序，同分按固定顺序排列。每轮最多选 6 条，主题和正文合计最多 2,400 字符。完全换一种说法时可能匹配不到。
+4. 请求中将选中的记忆作为参考资料发送给百炼。最近一次成功请求可查看送入模型上下文的条目。模型是否采用其中某条资料，要看具体回复。
+5. 当记忆范围、版本或有效期变化时，客户端重新核对在途请求。忘记记忆会清除该主题在所选分类下保存的记忆内容。独立的业务记录和已有本地聊天由各自的管理入口处理。
 
-### Android app
+当前版本由用户主动确认长期偏好和阶段安排。自动从对话提取记忆、语义向量检索、经验反馈库和跨设备记忆同步仍在规划中。双端检索使用同一组测试样例。[检索实现与测试用例](docs/COACH_MEMORY_RETRIEVAL_V2.md) · [存储和版本约定](docs/COACH_MEMORY_IMPLEMENTATION.md)
 
-Install from **F-Droid**, Obtainium, or Codeberg Releases.
+## 开发
 
-<div align="center">
-
-[![Web app](https://img.shields.io/badge/Web%20app-Open%20the%20PWA-127059?style=for-the-badge&logo=pwa&logoColor=white)](https://chompass.app/app/)&nbsp;&nbsp;[![Get it on F-Droid](https://img.shields.io/badge/Get%20it%20on%20F--Droid-1976D2?style=for-the-badge&logo=F-Droid&logoColor=white)](https://f-droid.org/packages/app.chompass/)&nbsp;&nbsp;[![Get it on Obtainium](https://img.shields.io/badge/Get%20it%20on%20Obtainium-1976D2?style=for-the-badge&logo=obtainium&logoColor=white)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fcodeberg.org%2Ffitguy%2Fchompass)
-
-[![Codeberg Releases](https://img.shields.io/badge/Download-APK%20on%20Codeberg-127059?style=for-the-badge&logo=android&logoColor=white)](https://codeberg.org/fitguy/chompass/releases)&nbsp;&nbsp;[![Obtainium Beta](https://img.shields.io/badge/Obtainium-Beta-F57C00?style=for-the-badge&logo=obtainium&logoColor=white)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22app.chompass%22%2C%22url%22%3A%22https%3A%2F%2Fcodeberg.org%2Ffitguy%2Fchompass%22%2C%22author%22%3A%22fitguy%22%2C%22name%22%3A%22chompass%20Beta%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22-beta%5C%5C%5C%5C.%5C%22%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Echompass-beta-%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22appName%5C%22%3A%5C%22chompass%20Beta%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22about%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D)
-
-</div>
-
-- **F-Droid**: [app.chompass](https://f-droid.org/packages/app.chompass/). Install and auto-update from the F-Droid client.
-- **Obtainium**: tap the badge above, then confirm. Or paste `https://codeberg.org/fitguy/chompass` into **Add App**.
-- **Beta channel**: tap the orange **Obtainium Beta** badge for the prerelease track or enable prerelease in Obtainium.
-
-## Screenshots
-
-Material 3 dark theme (light theme also available). Full captures live in [`docs/screenshots/`](docs/screenshots/).
-
-<p align="center">
-  <img src="docs/screenshots/features/hero.png" width="620" alt="好好吃饭 Home, Add Food and Progress on three phones" />
-</p>
-
-<details>
-<summary><b>Feature screenshots</b></summary>
-
-<p align="center"><img src="docs/screenshots/features/ai-analysis.png" width="280" alt="AI analysis streaming nutrition fields" /></p>
-
-<p align="center"><b>AI food logging</b>: photo, voice, text or barcode; fields stream in, you review before saving</p>
-
-<p align="center"><img src="docs/screenshots/features/meal-components.png" width="280" alt="Meal components editing" /></p>
-
-<p align="center"><b>Every ingredient, editable</b>: grams, servings and per-item detail</p>
-
-<p align="center"><img src="docs/screenshots/features/recipes.png" width="280" alt="Recipes and saved meals" /></p>
-
-<p align="center"><b>Recipes and saved meals</b>: log the whole plate in one tap</p>
-
-<p align="center"><img src="docs/screenshots/features/progress-plots.png" width="280" alt="Body measurement trend plots" /></p>
-
-<p align="center"><b>Trends for everything</b>: weight, body fat, measurements and scale metrics</p>
-
-<p align="center"><img src="docs/screenshots/features/coach.png" width="280" alt="AI Coach chat" /></p>
-
-<p align="center"><b>Coach</b>: chat that knows your day, on your own key</p>
-
-<p align="center"><img src="docs/screenshots/features/settings.png" width="280" alt="Settings hub" /></p>
-
-<p align="center"><b>Your keys, your data</b>: bring any AI provider, stored on device only</p>
-
-</details>
-
-## Features
-
-On both the [PWA](https://chompass.app/app/) and the Android app unless noted:
-
-### Logging
-
-- **Food logging**: photo (up to 10), voice, barcode, text, manual entry, meal components, recipes, saved meals, draft recovery. Android also accepts a share into the app.
-- **Barcode**: [Open Food Facts](https://world.openfoodfacts.org/) lookup; recent scans stay cached on-device, and optional offline barcode packs (USDA GTIN, Open Food Facts Germany) download in Settings. Reads EAN, QR, and Data Matrix. FOSS [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp) on Android; browser scanner on the PWA.
-- **Food search** (Android): live Open Food Facts search plus offline USDA and Swiss Food Composition indexes.
-
-### AI
-
-- **AI**: your own cloud key (a free [Google AI Studio](https://aistudio.google.com/apikey) key is enough for casual use). Progress steps and a live field preview. Coach chat on both clients. You can turn all AI features off; barcode, search, and manual logging stay on.
-- **On-device AI** (Android): optional Gemma 4. See below.
-
-### Progress and trackers
-
-- **Progress**: weight, body fat, measurements, forecast. Keto and other diet modes. Water tracking.
-- **Optional trackers**: water, nicotine, caffeine, fasting timer, and daily notes.
-  
-### Data, export and sync
-
-- **Export and sync**: diary export (JSON / Markdown / CSV), weight and body-metrics import/export, bulk JSON import, meal share links. Optional user-hosted **WebDAV** sync (your server; no 好好吃饭 backend).
-
-### Languages and platforms
-
-- **Languages**: 18.
-  
-### Android only
-
-- **Live calorie budget**: in Add Active mode the home ring grows the daily goal with the day's burn (Health Connect, a manual entry, or an estimate from your history).
-- **Health Connect**: steps, exercise, sleep, heart rate, hydration. Two-way with Gadgetbridge, openScale, and other Health Connect apps.
-- **Widgets and notifications**
-- **Size**: ~21.5 MiB universal APK. No ads, analytics, or workout library.
-
-## On-device AI
-
-On Android, open **Settings → AI & Speech** and choose **On-Device (Private)**. Food logging AI then runs on the phone. No API key, and nothing is sent to a cloud provider for text or photo analysis.
-
-- **Models**: [Gemma 4 Edge](https://developers.google.com/edge/litert-lm/android) (E2B ~2.4 GB or E4B ~3.4 GB), downloaded once from Hugging Face
-- **What stays local**: food text and photo analysis
-- **Requirements**: arm64, 6 GB+ RAM (hidden on unsupported devices)
-- **Accuracy**: on-device models are much smaller than cloud AI and often misread portions, brands, and photos. Cloud AI is the better default.
-- **Fallback**: enable **Fallback Provider** so a cloud model retries when on-device inference fails
-
-Coach chat still needs a cloud provider.
-
-## Health Connect
-
-Android. No vendor SDKs and no extra account. Apps that write to Health Connect can feed 好好吃饭:
-
-| Companion                                                          | What it brings                                    | Notes                                                            |
-| ------------------------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------- |
-| [Gadgetbridge](https://gadgetbridge.org/)                          | Steps, exercise, weight from wearables            | FOSS; enable _Settings → External Integrations → Health Connect_ |
-| [openScale](https://f-droid.org/en/packages/com.health.openscale/) | Weight and body composition from Bluetooth scales | FOSS, on F-Droid                                                 |
-| Samsung Health, Fitbit, Withings, etc.                             | Weight, activity, energy burn                     | Via each app's Health Connect sync                               |
-
-| Direction | Data                                                                                         |
-| --------- | -------------------------------------------------------------------------------------------- |
-| **In**    | Weight and body fat, meals from other apps, steps and exercise, sleep, resting HR, hydration, energy burn |
-| **Out**   | Every meal, plus weight, body fat, and height                                                |
-
-Optional **background sync** (Settings → Health & Data, off by default) reads Health Connect every few hours while the app is closed, on devices that support it.
-
-On Android 14 and later, Health Connect is a system module. Some de-Googled builds show it in Settings but apps cannot use it. Use file export/import or WebDAV in that case. Huawei Health Kit is not supported; pair the wearable with [Gadgetbridge](https://gadgetbridge.org/) instead or use a Health Sync. 
-
-## How accurate is the AI?
-
-Accuracy depends on the model you pick. The app does not claim a single number. We benchmark against labeled datasets and publish the results.
-
-| Entry                              | Best result      | Within ±20% |
-| ---------------------------------- | ---------------- | ----------- |
-| Typed entry with a stated portion  | **5.7% WMAPE**   | 90%         |
-| Photo (best paid model we tested)  | **32.3% WMAPE**  | 50%         |
-
-Full numbers: [`docs/ACCURACY.md`](docs/ACCURACY.md).
-
-
-## Documentation
-
-- [Settings guide](https://chompass.app/settings/): every setting on Android and the PWA
-- [`docs/ACCURACY.md`](docs/ACCURACY.md): what the AI numbers mean
-- [`docs/PRIVACY.md`](docs/PRIVACY.md): no ads, no analytics, local-first
-- [`docs/AI_POLICY.md`](docs/AI_POLICY.md): how AI is used, in development and in the app
-- [`docs/CALCULATION_METHODS.md`](docs/CALCULATION_METHODS.md): BMR, TDEE, goals, water
-- [`docs/README.md`](docs/README.md): full docs index
-
-## Migrate from Fud AI
-
-好好吃饭 is based on [Fud AI](https://github.com/apoorvdarshan/fud-ai). Diary JSON from Fud AI imports here.
-
-| Path                  | Steps                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| **File export**       | In Fud AI, export your food diary as JSON. In 好好吃饭, open **Settings → Import Food Diary JSON**     |
-| **Health Connect**    | Enable Health Connect in both apps and grant read permissions (Android)                                |
-
-**Settings → Import Weight & Body Data** also accepts 好好吃饭 JSON/CSV, [openScale](https://f-droid.org/en/packages/com.health.openscale/) CSV, and common weight CSVs. Body-circumference sites have no Health Connect record type, so use file transfer for those.
-
-## Privacy
-
-No ads, analytics, or tracking SDKs. Food logs, body metrics, and Coach chat stay on the device unless you export them, sync through Health Connect, or use WebDAV. Cloud AI requests go only to the provider you configure. API keys are encrypted at rest and are not sent to a 好好吃饭 server. **On-Device (Private)** keeps food analysis on the phone.
-
-Full policy: [PRIVACY.md](docs/PRIVACY.md). Docs index: [`docs/README.md`](docs/README.md). Building from source: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-## Support
-
-好好吃饭 is free, ad-free, and open source. If you'd like to say thanks, you can [buy fitguy a yogurt](https://ko-fi.com/fitguy) on Ko-fi.
-
-## Attribution & license
-
-好好吃饭 is based on [Fud AI](https://github.com/apoorvdarshan/fud-ai).
-
-- Copyright (c) 2026 Apoorv Darshan (upstream portions, previously MIT) (see [NOTICE](docs/NOTICE.md))
-- Modifications Copyright (c) 2026 fitguy, [GPL-3.0-or-later](LICENSE)
-
-See also [NOTICE](docs/NOTICE.md) and [ASSET_CREDITS.md](docs/ASSET_CREDITS.md). Credits with the full library list: https://chompass.app/credits/.
+Android 使用 Kotlin 和 Jetpack Compose。浏览器版运行原生 Web Components 和 ES 模块。两端的部分数据格式和计算通过共享契约及测试样例核对。[项目架构](docs/PROJECT_MEMORY.md) · [客户端功能对照](docs/PARITY.md) · [GPL-3.0 许可](LICENSE)

@@ -15,7 +15,7 @@ For each Coach turn:
 
 1. Read a single local memory snapshot and capture its revision/time context key.
 2. Reject memory context when the global memory switch is off. Exclude paused, non-active, and expired records; apply phase-over-baseline precedence within the request's eligible domains.
-3. Infer zero or more broad request domains from a deterministic bilingual keyword list. When the query has an explicit domain, exclude incompatible domain records while keeping `general` records eligible.
+3. Infer zero or more broad request domains from a deterministic domain keyword list. When the query has an explicit domain, exclude incompatible domain records while keeping `general` records eligible.
 4. Match the user query against the user-authored topic only. Use normalized exact-topic matches, CJK bigrams, ASCII tokens, and a small explicit alias list for common nutrition terms (for example breakfast/早饭 and coriander/芫荽). Record body text is not used to create accidental broad matches.
 5. Rank by exact-topic boost, then topic-token overlap, then stable record ID. Select at most six entries and at most 2,400 combined topic/value characters. The limits are deterministic and do not depend on a model call.
 6. Serialize only selected entries as data, with topic, value, kind, domain, expiry, and source. Production Android and PWA turns use the same query and captured time for selection and prompt assembly. Existing revision guards still reject stale in-flight replies.
@@ -28,7 +28,7 @@ This is lexical retrieval, not semantic search. A paraphrase with no shared topi
 
 Shared fixture: `testdata/parity/coach_memory/retrieval-evaluation.json`.
 
-- **Normal (9):** topic hit, alias hit, food/fitness domain selection, unrelated query, disabled memory, expired and paused rows, and phase expiry restoring the baseline.
+- **Normal (10):** topic hit, alias hit, food/fitness domain selection, unrelated query, disabled memory, expired and paused rows, phase expiry restoring the baseline, and an English word match inside a longer query.
 - **Challenge (6):** semantic-only paraphrase, cross-domain leakage pressure with a general fallback, multi-domain requests retaining uncovered general context, deterministic entry cap, character budget, and an instruction-like value containing JSON control characters.
 - Android and JavaScript tests read the same fixture and assert selected IDs in order. No real account data, provider credentials, network request, or model output is involved.
 - Additional tests cover legacy records with no domain and independent replacement/forgetting across domains.
@@ -39,7 +39,7 @@ This slice does not add confidence/provenance references to source messages, per
 
 ## Validation
 
-- PWA memory suite: 12 Node tests passed, including all 15 shared retrieval cases; changed JavaScript files pass `node --check`.
+- PWA memory suite: 12 Node tests passed, including the original 15 shared retrieval cases; changed JavaScript files pass `node --check`.
 - Android targeted unit suite: 10 tests passed across `CoachMemoryTest`, `CoachMemoryRetrievalTest`, and `CoachMemoryContextTest`.
 - Shared schema and evaluation JSON parse successfully; `git diff --check` passes.
 - PWA TypeScript check was unavailable because `tsc` and `devenv` are not installed in this environment. No full-app regression, visual/device review, or APK build was run; those remain with the designated packaging/review agent.
