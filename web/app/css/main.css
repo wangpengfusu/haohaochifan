@@ -5479,6 +5479,7 @@ fitness-plan-view { display: block; }
 .welcome-view__copy {
   width: min(100%, 22rem);
   padding: 2rem 1.5rem;
+  contain: layout paint;
 }
 
 .fitness-plan-view__eyebrow,
@@ -5498,19 +5499,25 @@ fitness-plan-view { display: block; }
   font-size: clamp(2rem, 8vw, 2.75rem);
   font-weight: 700;
   letter-spacing: -.045em;
-  animation: welcome-rise .7s .12s both;
 }
 
-.welcome-view h1 span { display: block; }
-.welcome-view h1 span + span { color: var(--accent-text); animation: welcome-rise .55s .32s both; }
-.welcome-view h1 span:nth-child(3) { animation-delay: .58s; }
-@media (prefers-reduced-motion: reduce) { .welcome-view h1 span + span { animation: none; } }
+.welcome-view h1 span {
+  display: block;
+  opacity: 0;
+  transform: translateY(10px);
+  will-change: opacity, transform;
+  animation: welcome-line-in .26s ease-out both;
+}
+.welcome-view h1 span:nth-child(1) { animation-delay: .04s; }
+.welcome-view h1 span:nth-child(2) { color: var(--accent-text); animation-delay: .34s; }
+.welcome-view h1 span:nth-child(3) { color: var(--accent-text); animation-delay: .64s; }
 
 .welcome-view__mascot {
   width: min(15rem, 72vw);
   margin: .75rem auto 1rem;
   opacity: 0;
-  animation: welcome-rise .7s .45s both;
+  will-change: opacity, transform;
+  animation: welcome-line-in .42s .94s ease-out both;
 }
 
 .welcome-view__mascot svg,
@@ -5526,10 +5533,11 @@ fitness-plan-view { display: block; }
   min-width: 12rem;
   min-height: 3.2rem;
   opacity: 0;
-  animation: welcome-rise .55s .72s both;
+  will-change: opacity, transform;
+  animation: welcome-line-in .34s 1.4s ease-out both;
 }
 
-@keyframes welcome-rise {
+@keyframes welcome-line-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -5642,7 +5650,7 @@ fitness-plan-view { display: block; }
 .home-profile-summary__values span { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-view h1,
+  .welcome-view h1 span,
   .welcome-view__mascot,
   .welcome-view__wave,
   .welcome-view__cta { animation: none; opacity: 1; transform: none; }

@@ -448,16 +448,6 @@ open class MainActivity : ComponentActivity() {
             }
             initialAppearance = snap.appearanceMode
             initialThemeColorKey = snap.appThemeColor
-            // Binder work (WallpaperManager theme read + up to 8
-            // PackageManager alias probes/writes) — keep it off the
-            // splash-pinned Main thread. apply() touches no UI state.
-            withContext(Dispatchers.Default) {
-                AndroidAppIconManager.apply(
-                    this@MainActivity,
-                    AppThemeColor.fromKey(initialThemeColorKey),
-                    snap.fixedLauncherIcon,
-                )
-            }
             appliedAppLanguage = snap.appLanguage
             // Blank pref = follow the system: do not touch setApplicationLocales here or a
             // per-app language chosen in system settings is wiped on every cold start.
@@ -465,6 +455,17 @@ open class MainActivity : ComponentActivity() {
             startOnboarding = !snap.onboarded ||
                 (ordinaryLaunch && savedInstanceState == null && !debugActions.writesOnboarded &&
                     container.shortcutEntryInbox.value == null && container.launchDestinationInbox.value == null)
+            // Launcher alias work is unrelated to the first frame. Start the
+            // welcome page as soon as its small preference snapshot is ready,
+            // then update the launcher in the background without extending the
+            // system splash window.
+            lifecycleScope.launch(Dispatchers.Default) {
+                AndroidAppIconManager.apply(
+                    this@MainActivity,
+                    AppThemeColor.fromKey(initialThemeColorKey),
+                    snap.fixedLauncherIcon,
+                )
+            }
             if (PerfLog.enabled) {
                 val ms = (System.nanoTime() - splashAt) / 1_000_000
                 PerfLog.event("op=coldStart phase=splashReady ms=$ms")
