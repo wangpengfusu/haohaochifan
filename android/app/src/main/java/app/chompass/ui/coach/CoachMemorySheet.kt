@@ -1,6 +1,7 @@
 package app.chompass.ui.coach
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -27,6 +28,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
     var topic by remember { mutableStateOf("") }
     var value by remember { mutableStateOf("") }
     var phase by remember { mutableStateOf(false) }
+    var domain by remember { mutableStateOf("food") }
     var endDay by remember { mutableStateOf("") }
     var editRevision by remember { mutableStateOf(0) }
     var pending by remember { mutableStateOf<CoachMemoryCommand?>(null) }
@@ -49,7 +51,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
                 repo.commit(command)
                 val next = repo.current()
                 state = next
-                editing = null; topic = ""; value = ""; phase = false; endDay = ""; editRevision = next.revision
+                editing = null; topic = ""; value = ""; phase = false; domain = "food"; endDay = ""; editRevision = next.revision
                 error = "已保存，后续对话将使用最新信息。"
                 pending = null
             } catch (e: Exception) { error = e.message ?: "保存失败，请重试。"; pending = null }
@@ -84,11 +86,11 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
                                     current.active(System.currentTimeMillis()).any { it.id == row.id } -> "可引用"
                                     else -> "当前未引用"
                                 }
-                                Text("${if (row.kind == "phase") "近期安排" else "长期偏好"} · $status", style = MaterialTheme.typography.bodySmall)
+                                Text("${domainLabel(row.domain)} · ${if (row.kind == "phase") "近期安排" else "长期偏好"} · $status", style = MaterialTheme.typography.bodySmall)
                                 Text("来源：${row.source} · ${Instant.ofEpochMilli(row.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate()}", style = MaterialTheme.typography.bodySmall)
                                 row.until?.let { Text("适用至：${Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate()}") }
                                 Row {
-                                    TextButton(enabled = !busy, onClick = { editing = row; topic = row.key; value = row.value; phase = row.kind == "phase"; endDay = row.until?.let { Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate().toString() } ?: ""; editRevision = current.revision }) { Text("修改") }
+                                    TextButton(enabled = !busy, onClick = { editing = row; topic = row.key; value = row.value; phase = row.kind == "phase"; domain = row.domain; endDay = row.until?.let { Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate().toString() } ?: ""; editRevision = current.revision }) { Text("修改") }
                                     TextButton(enabled = !busy, onClick = { submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "pause", id = row.id, paused = !row.paused)) }) { Text(if(row.paused) "恢复" else "暂停") }
                                     TextButton(enabled = !busy, onClick = {
                                         preview = "忘记主题「${row.key}」的长期、近期及旧版本内容。停止发送此前聊天，历史仍可回看；独立档案和业务数据不会删除。"
@@ -105,20 +107,26 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
                         Checkbox(phase, { phase = it }, enabled = !busy && editing == null)
                         Text("近期安排（不选则为长期偏好）")
                     }
+                    Text("分类", style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("food" to "饮食", "fitness" to "运动", "routine" to "作息", "general" to "通用").forEach { (key, label) ->
+                            FilterChip(selected = domain == key, onClick = { domain = key }, enabled = !busy && editing == null, label = { Text(label) })
+                        }
+                    }
                     OutlinedTextField(value, { value = it.take(400) }, label = { Text("内容，最多400字") }, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     if(phase) OutlinedTextField(endDay, { endDay = it }, label = { Text("最后一天：YYYY-MM-DD") }, enabled = !busy, modifier = Modifier.fillMaxWidth())
                     Text("同主题近期安排临时覆盖长期偏好；同主题同类型的新内容替代原值。健康限制请在核心资料中核对。", style = MaterialTheme.typography.bodySmall)
                     Button(enabled = !busy && topic.isNotBlank() && value.isNotBlank(), onClick = {
                         try {
                             val until = if(phase) LocalDate.parse(endDay).plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() else null
-                            val cmd = CoachMemoryCommand(UUID.randomUUID().toString(), editRevision, "save", id = editing?.id, key = topic, value = value, kind = if(phase) "phase" else "preference", until = until)
+                            val cmd = CoachMemoryCommand(UUID.randomUUID().toString(), editRevision, "save", id = editing?.id, key = topic, value = value, kind = if(phase) "phase" else "preference", until = until, domain = domain)
                             current.apply(cmd, System.currentTimeMillis()) // Validate before showing confirmation.
-                            val old = rows.find { it.key == topic.trim().lowercase(java.util.Locale.ROOT) && it.kind == cmd.kind }
-                            preview = "主题：$topic\n${old?.let { "原内容：${it.value}\n" } ?: ""}新内容：$value\n${if(phase) "适用至 $endDay" else "长期有效，可随时修改"}\n确认后用于后续相关对话。"
+                            val old = rows.find { it.key == topic.trim().lowercase(java.util.Locale.ROOT) && it.kind == cmd.kind && it.domain == domain }
+                            preview = "主题：$topic\n分类：${domainLabel(domain)}\n${old?.let { "原内容：${it.value}\n" } ?: ""}新内容：$value\n${if(phase) "适用至 $endDay" else "长期有效，可随时修改"}\n确认后用于后续相关对话。"
                             pending = cmd
                         } catch(e: Exception) { error = if(e is java.time.format.DateTimeParseException) "请输入有效日期，例如 2026-12-13。" else e.message ?: "请检查输入。" }
                     }) { Text(if(busy) "保存中…" else "预览并确认") }
-                    TextButton(enabled = !busy, onClick = { editing = null; topic = ""; value = ""; phase = false; endDay = ""; editRevision = current.revision; error = "" }) { Text("清空草稿 / 读取最新版本") }
+                    TextButton(enabled = !busy, onClick = { editing = null; topic = ""; value = ""; phase = false; domain = "food"; endDay = ""; editRevision = current.revision; error = "" }) { Text("清空草稿 / 读取最新版本") }
                 }
                 if(error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.primary)
                 TextButton(onClick = onDismiss, enabled = !busy) { Text("完成") }
@@ -128,4 +136,11 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
     pending?.let { command ->
         AlertDialog(onDismissRequest = { if(!busy) pending = null }, title = { Text(if(command.action == "forget") "确认忘记" else "确认保存") }, text = { Text(preview) }, confirmButton = { TextButton(enabled = !busy, onClick = { submit(command) }) { Text(if(busy) "保存中…" else "确认") } }, dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) { Text("返回") } })
     }
+}
+
+private fun domainLabel(domain: String) = when (domain) {
+    "food" -> "饮食"
+    "fitness" -> "运动"
+    "routine" -> "作息"
+    else -> "通用"
 }

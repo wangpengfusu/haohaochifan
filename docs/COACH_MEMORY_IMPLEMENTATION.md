@@ -1,6 +1,6 @@
 # 教练记忆第一版实现与验证
 
-日期：2026-12-06。这是首个可运行实现的交付记录；完整设计仍见 COACH_MEMORY_FRONTEND_SPEC.md。不能将设计中的所有功能视为已实现。
+日期：2026-12-06。这是首个可运行实现的历史交付记录；当前检索增量见 [COACH_MEMORY_RETRIEVAL_V2.md](COACH_MEMORY_RETRIEVAL_V2.md)，完整设计仍见 COACH_MEMORY_FRONTEND_SPEC.md。不能将设计中的所有功能视为已实现。
 
 ## 已实现
 

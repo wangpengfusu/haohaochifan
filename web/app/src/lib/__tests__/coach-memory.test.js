@@ -27,6 +27,14 @@ test('pause phase resumes only the valid corrected baseline; disabling removes a
  const disabled=applyMemoryCommand(paused,{operationId:'off',expectedRevision:4,action:'enabled',enabled:false},1500);
  assert.equal(memoryPrompt(disabled,1500),'');assert.notEqual(contextKey(disabled,1500),contextKey(paused,1500));
 });
+test('domains keep same-topic records independent during replacement and forgetting',()=>{
+ let state=emptyMemory();
+ state=applyMemoryCommand(state,{operationId:'food',expectedRevision:0,action:'save',key:'routine',value:'Eat breakfast',kind:'preference',domain:'food'},1000);
+ state=applyMemoryCommand(state,{operationId:'fitness',expectedRevision:1,action:'save',key:'routine',value:'Train in the morning',kind:'preference',domain:'fitness'},1000);
+ assert.deepEqual(activeMemories(state,1000).map(row=>row.id),['food','fitness']);
+ const forgotten=applyMemoryCommand(state,{operationId:'forget-food',expectedRevision:2,action:'forget',id:'food'},1000);
+ assert.deepEqual(activeMemories(forgotten,1000).map(row=>row.id),['fitness']);
+});
 test('reject invalid phase, secrets and topic renaming; user data is serialized rather than treated as instructions',()=>{
  for(const patch of [{kind:'phase',until:1000},{value:'sk-1234567890123456'},{value:''},{key:'x'.repeat(61)}]) assert.throws(()=>applyMemoryCommand(emptyMemory(),{...fixture.commands[0],...patch},1000));
  assert.throws(()=>applyMemoryCommand(build(),{...fixture.commands[2],operationId:'rename',expectedRevision:3,id:'long-2',key:'other'},1000));

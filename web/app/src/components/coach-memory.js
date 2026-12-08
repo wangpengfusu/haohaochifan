@@ -23,11 +23,12 @@ export async function openCoachMemory() {
       <label><input type="checkbox" data-enabled ${state.enabled?'checked':''}> 在对话中引用已保存记忆</label>
       <p>关闭后不再提供这里的记忆；个人档案和业务数据仍按原教练功能引用。</p>
       <button type="button" class="chip" data-refresh>重新读取最新资料</button>
-      <div>${rows.length?rows.map(r=>`<article class="card"><strong>${esc(r.key)}</strong><p>${esc(r.value)}</p><small>${r.kind==='phase'?'近期安排':'长期偏好'} · ${r.paused?'暂停引用':r.until&&r.until<=Date.now()?'已到期':active.some(a=>a.id===r.id)?'可引用':'当前未引用'}${r.until?' · 结束于 '+esc(new Date(r.until).toLocaleString()):''}<br>来源：${esc(r.source)} · ${esc(new Date(r.updatedAt).toLocaleString())}</small><div class="btn-row"><button type="button" class="chip" data-edit="${esc(r.id)}">修改</button><button type="button" class="chip" data-pause="${esc(r.id)}">${r.paused?'恢复引用':'暂停引用'}</button><button type="button" class="chip" data-forget="${esc(r.id)}">忘记这个主题</button></div></article>`).join(''):'<p>还没有保存记忆。先告诉Luli你的饮食偏好或近期安排。</p>'}</div>
+      <div>${rows.length?rows.map(r=>`<article class="card"><strong>${esc(r.key)}</strong><p>${esc(r.value)}</p><small>${domainLabel(r.domain)} · ${r.kind==='phase'?'近期安排':'长期偏好'} · ${r.paused?'暂停引用':r.until&&r.until<=Date.now()?'已到期':active.some(a=>a.id===r.id)?'可引用':'当前未引用'}${r.until?' · 结束于 '+esc(new Date(r.until).toLocaleString()):''}<br>来源：${esc(r.source)} · ${esc(new Date(r.updatedAt).toLocaleString())}</small><div class="btn-row"><button type="button" class="chip" data-edit="${esc(r.id)}">修改</button><button type="button" class="chip" data-pause="${esc(r.id)}">${r.paused?'恢复引用':'暂停引用'}</button><button type="button" class="chip" data-forget="${esc(r.id)}">忘记这个主题</button></div></article>`).join(''):'<p>还没有保存记忆。先告诉Luli你的饮食偏好或近期安排。</p>'}</div>
       <form data-editor class="entry-form card">
         <h3>${editing?'修改信息':'添加信息'}</h3>
         <label>主题<input name="key" maxlength="60" required placeholder="例如：早餐习惯" value="${esc(editing?.key??'')}" ${editing?'readonly':''}></label>
         <label>类型<select name="kind" ${editing?'disabled':''}><option value="preference" ${editing?.kind==='preference'?'selected':''}>长期偏好</option><option value="phase" ${editing?.kind==='phase'?'selected':''}>近期安排</option></select></label>
+        <label>分类<select name="domain" ${editing?'disabled':''}><option value="food" ${(!editing||(editing.domain??'general')==='food')?'selected':''}>饮食</option><option value="fitness" ${editing?.domain==='fitness'?'selected':''}>运动</option><option value="routine" ${editing?.domain==='routine'?'selected':''}>作息</option><option value="general" ${editing&&(editing.domain??'general')==='general'?'selected':''}>通用</option></select></label>
         <label>内容<textarea name="value" maxlength="400" required placeholder="例如：工作日早餐希望不用开火">${esc(editing?.value??'')}</textarea></label>
         <label>安排的最后一天（近期安排必填）<input type="date" name="until" value="${editing?.until?localDay(new Date(editing.until-1)):''}"></label>
         <p>同主题的近期安排临时覆盖长期偏好；修改同主题同类型会替代原值。健康限制请在核心资料中核对，不填入普通偏好。</p>
@@ -57,9 +58,10 @@ export async function openCoachMemory() {
       const date=String(fd.get('until')??'');
       const end=date?new Date(`${date}T00:00:00`):null;
       if(end)end.setDate(end.getDate()+1);
-      const cmd={action:'save',id:editing?.id,key:String(fd.get('key')),value:String(fd.get('value')),kind,until:kind==='phase'?(end?.getTime()??null):null};
-      const existing=rows.find(r=>r.key===cmd.key.trim().toLowerCase()&&r.kind===kind);
-      const ok=await openConfirm({title:existing?'确认替代原记录':'确认保存',message:`${cmd.key}\n${existing?'原内容：'+existing.value+'\n':''}新内容：${cmd.value}\n${kind==='phase'?'适用至：'+date:'长期有效，可随时修改'}\n保存后用于后续相关对话。`,confirmLabel:'确认保存',cancelLabel:'返回修改'});
+      const domain=editing?(editing.domain??'general'):String(fd.get('domain')??'food');
+      const cmd={action:'save',id:editing?.id,key:String(fd.get('key')),value:String(fd.get('value')),kind,domain,until:kind==='phase'?(end?.getTime()??null):null};
+      const existing=rows.find(r=>r.key===cmd.key.trim().toLowerCase()&&r.kind===kind&&(r.domain??'general')===domain);
+      const ok=await openConfirm({title:existing?'确认替代原记录':'确认保存',message:`${cmd.key}\n分类：${domainLabel(domain)}\n${existing?'原内容：'+existing.value+'\n':''}新内容：${cmd.value}\n${kind==='phase'?'适用至：'+date:'长期有效，可随时修改'}\n保存后用于后续相关对话。`,confirmLabel:'确认保存',cancelLabel:'返回修改'});
       if(ok)await execute(cmd);
     });
   }
@@ -77,3 +79,4 @@ export async function openCoachMemory() {
   render();
 }
 function localDay(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function domainLabel(domain){return ({food:'饮食',fitness:'运动',routine:'作息',general:'通用'})[domain]??'通用';}
