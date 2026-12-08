@@ -7,16 +7,18 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,62 +62,70 @@ fun WelcomeScreen(onGreet: () -> Unit) {
         showAction = true
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    Box(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        contentAlignment = Alignment.Center,
     ) {
-        WelcomeReveal(showTitle) {
-            Text(
-                stringResource(R.string.welcome_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1.2).sp,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-        }
-        WelcomeReveal(showFoodWish) {
-            Text(
-                stringResource(R.string.welcome_wish_food),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        WelcomeReveal(showSleepWish) {
-            Text(
-                stringResource(R.string.welcome_wish_sleep),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        WelcomeReveal(
-            visible = showMascot,
-            modifier = Modifier.padding(top = 14.dp).size(228.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            LuliMascot(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .semantics { contentDescription = "Luli" },
-                animate = showMascot,
-            )
-        }
-        Spacer(Modifier.height(14.dp))
-        WelcomeReveal(
-            visible = showAction,
-            modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 20.dp),
-        ) {
-            Button(onClick = onGreet, enabled = showAction, modifier = Modifier.fillMaxWidth()) {
+            WelcomeReveal(showTitle) {
                 Text(
-                    stringResource(R.string.welcome_greet),
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 5.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    stringResource(R.string.welcome_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1.2).sp,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
+            }
+            WelcomeReveal(showFoodWish) {
+                Text(
+                    stringResource(R.string.welcome_wish_food),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            WelcomeReveal(showSleepWish) {
+                Text(
+                    stringResource(R.string.welcome_wish_sleep),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            WelcomeReveal(
+                visible = showMascot,
+                modifier = Modifier.padding(top = 14.dp).size(228.dp),
+            ) {
+                LuliMascot(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { contentDescription = "Luli" },
+                    animate = showMascot,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            WelcomeReveal(
+                visible = showAction,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            ) {
+                Button(
+                    onClick = onGreet,
+                    enabled = showAction,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.welcome_greet),
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

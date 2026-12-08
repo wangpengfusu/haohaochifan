@@ -330,8 +330,7 @@ open class MainActivity : ComponentActivity() {
         // disabling the alias the current task was launched through makes some launchers
         // (MIUI, One UI) tear the task down or force-stop the app (#13, #21). Swap only
         // when leaving for real (skip config-change recreation) and off the main thread,
-        // so the icon is already updated when the user looks at the launcher. If the
-        // process dies before the swap lands, the next cold start applies it anyway.
+        // so the icon is already updated when the user looks at the launcher.
         if (!isChangingConfigurations) {
             lifecycleScope.launch(Dispatchers.IO) {
                 val container = (application as ChompassApp).container
@@ -455,17 +454,6 @@ open class MainActivity : ComponentActivity() {
             startOnboarding = !snap.onboarded ||
                 (ordinaryLaunch && savedInstanceState == null && !debugActions.writesOnboarded &&
                     container.shortcutEntryInbox.value == null && container.launchDestinationInbox.value == null)
-            // Launcher alias work is unrelated to the first frame. Start the
-            // welcome page as soon as its small preference snapshot is ready,
-            // then update the launcher in the background without extending the
-            // system splash window.
-            lifecycleScope.launch(Dispatchers.Default) {
-                AndroidAppIconManager.apply(
-                    this@MainActivity,
-                    AppThemeColor.fromKey(initialThemeColorKey),
-                    snap.fixedLauncherIcon,
-                )
-            }
             if (PerfLog.enabled) {
                 val ms = (System.nanoTime() - splashAt) / 1_000_000
                 PerfLog.event("op=coldStart phase=splashReady ms=$ms")
