@@ -1,11 +1,11 @@
 // @ts-check
 import { escapeHtml } from "../lib/ui/html.js";
 import { showToast } from "../lib/ui/toast.js";
-import { prefs, profile } from "../lib/db.js";
+import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { mealGuidancePreview } from "../lib/coach-plan.js";
-import { bodyFacts } from "../lib/coach-guide.js";
+import { dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
 
 /** @typedef {import("../lib/db.js").AppPrefs["fitnessPlan"]} Plan */
 const weekdays = [1, 2, 3, 4, 5, 6, 7];
@@ -18,8 +18,8 @@ function copy() {
     count: "已完成", trained: "已练不欠", today: "今日", done: "已完成", training: "训练日", rest: "恢复日",
     view: "查看动作", empty: "这一周还没有安排", create: "和 Luli 制定计划",
     paused: "训练计划已暂停", pause: "暂停训练", resume: "恢复训练",
-    complete: "标记完成", undo: "撤销完成", profile: "个人信息", editProfile: "和 Luli 更新信息",
-    emptyProfile: "添加身高、体重等资料", noActions: "可以和 Luli 补充这次训练的动作安排。",
+    complete: "标记完成", undo: "撤销完成",
+    noActions: "可以和 Luli 补充这次训练的动作安排。",
     tip: "先用轻负荷把动作做稳，每组之间留一点休息时间。",
     restTip: "想动一动的话，可以轻松散步或做几下舒展。",
     name: "计划名称", instructions: "训练内容",
@@ -31,8 +31,8 @@ function copy() {
     count: "Completed", trained: "Done", today: "Today", done: "Done", training: "Training", rest: "Recovery",
     view: "View workout", empty: "Your week is open", create: "Create a plan with Luli",
     paused: "Training paused", pause: "Pause training", resume: "Resume training",
-    complete: "Mark complete", undo: "Undo completion", profile: "Personal information", editProfile: "Update with Luli",
-    emptyProfile: "Add your body measurements", noActions: "Ask Luli to add exercises for this session.",
+    complete: "Mark complete", undo: "Undo completion",
+    noActions: "Ask Luli to add exercises for this session.",
     tip: "Start with a light load and leave time to rest between sets.",
     restTip: "A light walk or a little stretching is an option if you feel like moving.",
     name: "Plan name", instructions: "Workout instructions",
@@ -76,16 +76,25 @@ export class FitnessPlanView extends HTMLElement {
     this.today = todayIso();
     this.selected = this.today;
     this.week = weekStart(this.today);
+    this.profileWeek = this.week;
+    this.profileMetric = "weight";
     this.saving = false;
   }
 
   async connectedCallback() {
-    const [state, user] = await Promise.all([prefs.load(), profile.load()]);
+    const [state, user, weight, fat] = await Promise.all([prefs.load(), profile.load(), weights.all(), bodyFat.all()]);
     if (!this.isConnected) return;
     this.plan = state.fitnessPlan;
     this.completed = new Set(state.fitnessCompletedDates);
-    this.facts = user ? [user.age ? getActiveLocale().startsWith("zh") ? `${user.age} 岁` : `${user.age} yr` : "",
-      user.heightCm ? `${user.heightCm} cm` : "", user.weightKg ? `${user.weightKg} kg` : ""].filter(Boolean).join(" · ") : bodyFacts(state.coachGuide);
+    this.bodyData = {
+      user, guide: state.coachGuide,
+      weightUnit: state.weightUnit === "lb" ? "lb" : "kg",
+      heightUnit: state.heightUnit === "in" ? "in" : "cm",
+      weight: dailyFitnessReadings(weight.map(entry => ({ date: entry.date, value: entry.weightKg })), this.today),
+      fat: dailyFitnessReadings(fat.map(entry => ({
+        date: entry.date, value: entry.bodyFatPercent > 1 ? entry.bodyFatPercent : entry.bodyFatPercent * 100,
+      })), this.today),
+    };
     this.render();
   }
 
@@ -109,21 +118,28 @@ export class FitnessPlanView extends HTMLElement {
             <button type="button" data-calendar><strong>${days.length} <small>${c.days}</small></strong>${c.frequency}<span aria-hidden="true">›</span></button>
             <button type="button" data-duration><strong>${minutes} <small>${c.minutes}</small></strong>${c.duration}<span aria-hidden="true">›</span></button>
           </div>
-        </section>${this.renderWeek(days, minutes)}
-        <a class="fitness-plan-view__pause" href="#/coach?request=${plan.paused ? "resume-plan" : "pause-plan"}">${plan.paused ? c.resume : c.pause}</a>`
+        </section>${this.renderWeek(days, minutes)}`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
         ${mealGuidance && guidancePreview ? `<section class="fitness-meal-guidance" aria-labelledby="fitness-meal-title">
           <h2 id="fitness-meal-title">${c.nutrition}</h2>
           <p class="meal-guidance-copy" aria-label="${c.nutrition}">${escapeHtml(guidancePreview.text)}</p>
           <a href="#/coach?request=meal-advice">${c.moreAdvice}<span aria-hidden="true"> ›</span></a>
         </section>` : ""}
-        <details class="home-profile-summary">
-          <summary><span>${c.profile}<small>${escapeHtml(this.facts || c.emptyProfile)}</small></span><span aria-hidden="true">⌄</span></summary>
-          <div class="home-profile-summary__body">
-            <a href="#/coach?request=profile">${c.editProfile}</a><a href="#/progress">${t("nav.progress")}</a><a href="#/settings">${t("nav.settings")}</a>
-          </div>
-        </details>
+        ${renderFitnessProfile({
+          ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
+        })}
       </section>`;
+    this.querySelectorAll("button[data-body-metric], button[data-body-week]").forEach(/** @param {HTMLButtonElement} button */ button => {
+      button.addEventListener("click", () => {
+        const { bodyMetric, bodyWeek } = button.dataset;
+        if (bodyMetric) this.profileMetric = bodyMetric;
+        if (bodyWeek) this.profileWeek = shiftDate(this.profileWeek, Number(bodyWeek));
+        this.render();
+        const selector = bodyMetric ? `[data-body-metric="${bodyMetric}"]`
+          : `[data-body-week="${this.profileWeek === weekStart(this.today) ? "-7" : bodyWeek}"]`;
+        /** @type {HTMLElement} */ (this.querySelector(selector))?.focus({ preventScroll: true });
+      });
+    });
     this.querySelector("[data-edit]")?.addEventListener("click", () => this.openEditor(days, minutes));
     this.querySelector("[data-duration]")?.addEventListener("click", () => this.openEditor(days, minutes, true));
     this.querySelector("[data-calendar]")?.addEventListener("click", () => {
@@ -189,6 +205,7 @@ export class FitnessPlanView extends HTMLElement {
         ${training ? `<button type="button" class="btn btn--primary" data-view-workout>${c.view} <span aria-hidden="true">›</span></button>` : ""}
         <p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(training ? session?.sections["提示"] || c.tip : c.restTip)}</p>
       </div>
+      <a class="fitness-plan-view__pause" href="#/coach?request=${this.plan.paused ? "resume-plan" : "pause-plan"}">${this.plan.paused ? c.resume : c.pause}</a>
     </article>`;
   }
 

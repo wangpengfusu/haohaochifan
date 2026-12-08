@@ -6,12 +6,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -62,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.AppContainer
 import app.chompass.R
-import app.chompass.data.coachGuide
 import app.chompass.data.fitnessCompletedDates
 import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
@@ -107,10 +111,6 @@ fun FitnessPlanScreen(
 ) {
     val savedPlan by container.prefs.fitnessPlan.collectAsState(initial = null)
     val completed by container.prefs.fitnessCompletedDates.collectAsState(initial = emptySet())
-    val profile by container.profileRepository.profile.collectAsState(initial = null)
-    val guide by container.prefs.coachGuide.collectAsState(initial = app.chompass.models.CoachGuide())
-    val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
-    val weightUnit by container.prefs.weightUnit.collectAsState(initial = "kg")
     val scope = rememberCoroutineScope()
     val calendar = remember { BringIntoViewRequester() }
     val today = LocalDate.now()
@@ -152,10 +152,13 @@ fun FitnessPlanScreen(
     val plan = savedPlan?.normalized()
     val workout = plan?.instructions?.workout((plan.trainingDays.indexOf(selected.dayOfWeek.value) + 1))
     val selectedDone = selectedKey in completed
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             Modifier.widthIn(max = 650.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp).padding(bottom = BottomNavScrollPadding),
+                .padding(horizontal = 14.dp).padding(top = 14.dp, bottom = BottomNavScrollPadding),
             verticalArrangement = Arrangement.spacedBy(11.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,15 +176,13 @@ fun FitnessPlanScreen(
                     plan = plan, monday = monday, thisMonday = thisMonday, today = today, selected = selected,
                     completed = completed, workout = workout, onSelect = { selectedKey = it.toString() },
                     onPrevious = { selectWeek(-1) }, onNext = { selectWeek(1) },
-                    onOpen = { error = false; actionsOpen = true }, modifier = Modifier.bringIntoViewRequester(calendar),
-                )
-                TextButton(
-                    modifier = Modifier.align(Alignment.End),
-                    onClick = {
+                    onOpen = { error = false; actionsOpen = true },
+                    onPause = {
                         discuss(if (plan.paused) "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。"
                         else "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。")
                     },
-                ) { Text(stringResource(if (plan.paused) R.string.fitness_resume else R.string.fitness_pause)) }
+                    modifier = Modifier.bringIntoViewRequester(calendar),
+                )
                 plan.nutrition?.guidance?.takeIf { it.isNotBlank() }?.let { guidance ->
                     val excerpt = mealGuidancePreview(guidance, sentenceLimit = 4, characterLimit = 80)
                     Card(Modifier.fillMaxWidth().height(152.dp), shape = RoundedCornerShape(18.dp)) {
@@ -215,10 +216,10 @@ fun FitnessPlanScreen(
                     }
                 }
             }
-            PersonalInfoSummary(
-                basicFacts = guide.facts(), profile = profile, heightMetric = heightUnit == "cm", weightMetric = weightUnit == "kg",
-                onOpenProfile = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
-                onOpenProgress = onProgress, onOpenSettings = onSettings, modifier = Modifier.fillMaxWidth(),
+            FitnessProfileCard(
+                container, today, thisMonday,
+                onUpdate = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
+                onProgress = onProgress, onSettings = onSettings,
             )
         }
     }
@@ -263,13 +264,13 @@ private fun PlanOverview(plan: FitnessPlan, onCalendar: () -> Unit, onDuration: 
             .background(Brush.horizontalGradient(listOf(Color(0xFF20392F), Color(0xFF355743))))
             .padding(14.dp),
     ) {
-        Image(painterResource(R.drawable.luli_mascot), null, Modifier.align(Alignment.TopEnd).size(118.dp, 88.dp))
+        Image(painterResource(R.drawable.luli_mascot), null, Modifier.align(Alignment.TopEnd).size(91.dp, 70.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.fitness_current_plan), color = Color(0xFFF0D097), style = MaterialTheme.typography.labelMedium)
             Text(
                 plan.title.ifBlank { stringResource(R.string.fitness_page_title) }, color = planCream,
-                modifier = Modifier.fillMaxWidth(.63f).heightIn(min = 56.dp),
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(.72f).heightIn(min = 32.dp),
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
             )
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(Color(0xD91B322A)),
@@ -314,6 +315,7 @@ private fun TrainingWeek(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onOpen: () -> Unit,
+    onPause: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val dates = weekdays.map { monday.plusDays((it - 1).toLong()) }
@@ -405,6 +407,9 @@ private fun TrainingWeek(
                     LuliTip(if (training) workout?.sections?.get("提示").orEmpty().ifBlank { stringResource(R.string.fitness_training_tip) }
                         else stringResource(R.string.fitness_rest_tip))
                 }
+            }
+            TextButton(onClick = onPause, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(if (plan.paused) R.string.fitness_resume else R.string.fitness_pause))
             }
         }
     }
