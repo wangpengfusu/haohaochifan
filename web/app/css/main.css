@@ -5468,7 +5468,8 @@ fitness-plan-view { display: block; }
 .welcome-view {
   min-height: calc(100dvh - 2rem - env(safe-area-inset-top));
   display: grid;
-  place-items: center;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 2fr);
+  justify-items: center;
   text-align: center;
   background:
     radial-gradient(ellipse at 84% 16%, rgba(247, 231, 218, .72), transparent 34%),
@@ -5477,6 +5478,7 @@ fitness-plan-view { display: block; }
 }
 
 .welcome-view__copy {
+  grid-row: 2;
   width: min(100%, 22rem);
   padding: 2rem 1.5rem;
   contain: layout paint;
@@ -5496,18 +5498,27 @@ fitness-plan-view { display: block; }
   margin: 0;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: clamp(2rem, 8vw, 2.75rem);
+  font-size: 2rem;
+  line-height: 1.2;
   font-weight: 700;
   letter-spacing: -.045em;
 }
 
 .welcome-view__line { display: block; }
+.welcome-view__line:first-child {
+  margin-bottom: 1.125rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
 .welcome-view__line + .welcome-view__line { color: var(--accent-text); }
+.welcome-view__line:nth-child(3) { margin-top: .75rem; }
 .welcome-view__glyph { animation: welcome-fade-in 240ms linear var(--welcome-delay) both; }
 
 .welcome-view__mascot {
-  width: min(15rem, 72vw);
-  margin: .75rem auto 1rem;
+  width: min(14.25rem, 100%);
+  margin: 1.625rem auto 1.5rem;
 }
 
 .welcome-view__mascot svg,

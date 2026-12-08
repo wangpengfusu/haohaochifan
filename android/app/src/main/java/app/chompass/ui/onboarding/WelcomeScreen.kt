@@ -9,13 +9,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.R
@@ -71,42 +74,51 @@ fun WelcomeScreen(onGreet: () -> Unit) {
 
     Box(
         modifier = Modifier.fillMaxSize().safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
+        contentAlignment = BiasAlignment(horizontalBias = 0f, verticalBias = -.34f),
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 352.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             WelcomeLine(
                 title, titleCharacters, elapsed.value, MaterialTheme.colorScheme.onBackground,
-                MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.2).sp,
+                MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 20.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.Medium,
                 ),
             )
-            val wishStyle = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(18.dp))
+            val wishStyle = MaterialTheme.typography.headlineMedium.copy(
+                fontSize = 32.sp,
+                lineHeight = 38.sp,
+                fontWeight = FontWeight.Bold,
+            )
             WelcomeLine(foodWish, foodCharacters, elapsed.value - foodStart, MaterialTheme.colorScheme.primary, wishStyle)
+            Spacer(Modifier.height(12.dp))
             WelcomeLine(sleepWish, sleepCharacters, elapsed.value - sleepStart, MaterialTheme.colorScheme.primary, wishStyle)
+            Spacer(Modifier.height(26.dp))
             Image(
                 painter = painterResource(R.drawable.luli_mascot),
                 contentDescription = "Luli",
-                modifier = Modifier.padding(top = 14.dp).size(228.dp),
+                modifier = Modifier.widthIn(max = 228.dp).fillMaxWidth().aspectRatio(900f / 697f),
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(24.dp))
             Button(
                 onClick = onGreet,
                 enabled = showAction,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
+                modifier = Modifier.widthIn(min = 192.dp)
                     .heightIn(min = 52.dp).graphicsLayer { alpha = buttonAlpha },
             ) {
                 Text(
                     stringResource(R.string.welcome_greet),
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
@@ -136,5 +148,5 @@ private fun WelcomeLine(text: String, characters: List<IntRange>, elapsed: Float
             addStyle(SpanStyle(color = color.copy(alpha = alpha)), character.first, character.last + 1)
         }
     }
-    Text(line, color = color, style = style)
+    Text(line, color = color, style = style, textAlign = TextAlign.Center)
 }
