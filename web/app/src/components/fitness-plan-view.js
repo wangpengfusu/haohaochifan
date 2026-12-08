@@ -5,7 +5,7 @@ import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { mealGuidancePreview } from "../lib/coach-plan.js";
-import { dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
+import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
 
 /** @typedef {import("../lib/db.js").AppPrefs["fitnessPlan"]} Plan */
 const weekdays = [1, 2, 3, 4, 5, 6, 7];
@@ -129,9 +129,12 @@ export class FitnessPlanView extends HTMLElement {
           ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
         })}
       </section>`;
+    const bodyWeek = this.querySelector(".fitness-body-week");
+    if (bodyWeek) bindFitnessTrend(bodyWeek);
     this.querySelectorAll("button[data-body-metric], button[data-body-week]").forEach(/** @param {HTMLButtonElement} button */ button => {
       button.addEventListener("click", () => {
         const { bodyMetric, bodyWeek } = button.dataset;
+        if (bodyMetric === this.profileMetric) return;
         if (bodyMetric) this.profileMetric = bodyMetric;
         if (bodyWeek) this.profileWeek = shiftDate(this.profileWeek, Number(bodyWeek));
         this.render();

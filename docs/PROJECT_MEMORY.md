@@ -172,6 +172,8 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 
 底部个人信息卡展示体重、体脂率、身高与年龄，可切换体重/体脂率曲线、翻阅过去的自然周。以设备本地日期合并同日测量，采用最后一次读数。周差值使用所选周和前一周各自最后一次读数，只有两周都存在测量才展示差值。档案与 Luli 已确认资料可补充指标卡，曲线只使用有日期的测量记录。参见 [Android 个人信息卡](../android/app/src/main/java/app/chompass/ui/home/FitnessProfileCard.kt) 和 [PWA 个人信息卡](../web/app/src/components/fitness-profile.js)。
 
+体重和体脂率各有迷你曲线与周差值，点击切换下方周趋势。切换周或指标后默认定位该周最后一次测量。拖动曲线或点击有记录的日期会联动游标与读数，身高、年龄收在趋势下方。游标交互参考 [Vico](https://github.com/patrykandpatrick/vico)，使用两端现有绘图接口实现。
+
 ## 新用户入门健身计划（2026-12-08）
 
 首次完成欢迎流程时，Android 与 PWA 在欢迎状态的同一笔本地事务中保存默认健身计划。默认周一、三、五，每次 20 分钟，包含轻量徒手训练，无预设营养目标。已有计划在欢迎流程中继续使用。健身页的编辑表单可直接修改当前计划的名称、训练内容、日期和时长，并保留饮食安排和完成记录。实现见 [Android 偏好存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 与 [PWA 偏好存储](../web/app/src/lib/db.js)。
