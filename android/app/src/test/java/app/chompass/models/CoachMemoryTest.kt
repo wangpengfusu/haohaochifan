@@ -38,6 +38,15 @@ class CoachMemoryTest {
         assertEquals(listOf("long-2"),state.active(1500).map{it.id})
         assertEquals("",state.apply(CoachMemoryCommand("off",4,"enabled",enabled=false),1500).prompt(1500))
     }
+    @Test fun domainsKeepSameTopicIndependent() {
+        val food=CoachMemoryCommand("food",0,"save",key="routine",value="Eat breakfast",domain="food")
+        val state=CoachMemoryState().apply(food,1000).apply(
+            CoachMemoryCommand("fitness",1,"save",key="routine",value="Train in the morning",domain="fitness"),1000,
+        )
+        assertEquals(listOf("food","fitness"),state.active(1000).map { it.id })
+        val forgotten=state.apply(CoachMemoryCommand("forget-food",2,"forget",id="food"),1000)
+        assertEquals(listOf("fitness"),forgotten.active(1000).map { it.id })
+    }
     @Test fun invalidPhaseAndSecret() {
         assertThrows(IllegalArgumentException::class.java) { CoachMemoryState().apply(commands().first().copy(kind="phase",until=1000),1000) }
         assertThrows(IllegalArgumentException::class.java) { CoachMemoryState().apply(commands().first().copy(value="sk-1234567890123456"),1000) }

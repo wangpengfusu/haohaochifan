@@ -172,7 +172,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
           try {
             val memory = container.coachMemoryRepository.current()
-            val contextKey = memory.contextKey(System.currentTimeMillis())
+            val memoryContextAt = System.currentTimeMillis()
+            val contextKey = memory.contextKey(memoryContextAt)
+            val memorySelection = memory.selectForContext(text, memoryContextAt)
             val userMsg = ChatMessage(
                 role = ChatMessage.Role.USER,
                 content = text,
@@ -219,7 +221,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     heightMetric = heightMetric,
                     weightMetric = weightMetric,
                     imageBytes = imageBytes,
-                    memoryData = listOf(memory.prompt(System.currentTimeMillis()),
+                    memoryData = listOf(memory.prompt(text, memoryContextAt),
                         container.prefs.coachGuide.first().facts(),
                         "Current fitness plan DATA: " + container.prefs.fitnessPlan.first().toString(),
                         "Current fitness draft DATA: " + container.prefs.coachPlanDraft.first().toString()
@@ -230,7 +232,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = contextKey))
                 _ui.value = _ui.value.copy(
                     sending = false,
-                    memorySources = memory.active(System.currentTimeMillis()),
+                    memorySources = memorySelection,
                     pendingDetails = result.proposedDetails,
                     pendingFood = result.proposedFood,
                     pendingWeight = result.proposedWeight,
