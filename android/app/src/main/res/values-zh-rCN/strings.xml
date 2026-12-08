@@ -2985,6 +2985,20 @@
     <string name="fitness_starter_instructions">热身：原地轻松走。\n徒手训练：交替做椅子坐站和靠墙俯卧撑，累了就休息。\n放松：慢走和轻柔拉伸。</string>
     <string name="fitness_title_label">计划名称</string>
     <string name="fitness_instructions_label">训练内容</string>
+    <string name="fitness_profile_weight">体重</string>
+    <string name="fitness_profile_fat">体脂率</string>
+    <string name="fitness_profile_height">身高</string>
+    <string name="fitness_profile_age">年龄</string>
+    <string name="fitness_profile_years">岁</string>
+    <string name="fitness_profile_weekly">每周变化 · %1$s</string>
+    <string name="fitness_profile_previous">上一周身体数据</string>
+    <string name="fitness_profile_next">下一周身体数据</string>
+    <string name="fitness_profile_no_readings">本周暂无测量记录</string>
+    <string name="fitness_profile_no_comparison">缺少两周对比记录</string>
+    <string name="fitness_profile_delta">较上周末次 %1$s %2$s</string>
+    <string name="fitness_profile_percentage_points">个百分点</string>
+    <string name="fitness_profile_update">更新资料</string>
+    <string name="fitness_profile_progress">身体趋势</string>
     <string name="fitness_meal_guidance">饮食建议</string>
     <string name="fitness_guidance_more">查看更多</string>
 </resources>
