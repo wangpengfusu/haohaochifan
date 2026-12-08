@@ -65,7 +65,7 @@ data class CoachMemoryState(
                 index = end
             } else index++
         }
-        Regex("[a-z0-9]{2,}").findAll(normalized).forEach { terms += it.value }
+        Regex("[a-z0-9]{2,}").findAll(value.lowercase(Locale.ROOT)).forEach { terms += it.value }
         aliases.forEach { group -> if (group.drop(1).any { normalize(it).let(normalized::contains) }) terms += group.first() }
         return terms
     }

@@ -31,7 +31,7 @@ function textTerms(value) {
       index=end;
     }else index++;
   }
-  for(const match of normalized.matchAll(/[a-z0-9]{2,}/g))result.add(match[0]);
+  for(const match of String(value??'').toLowerCase().matchAll(/[a-z0-9]{2,}/g))result.add(match[0]);
   for(const [canonical,...words] of aliases)if(words.some(word=>normalized.includes(norm(word))))result.add(canonical);
   return result;
 }
