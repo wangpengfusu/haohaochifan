@@ -18,8 +18,8 @@
   />
   <title>好好吃饭</title>
   <meta name="description" content="Ad-free calorie tracker. Installable PWA for any modern browser (Chromium works best)." />
-  <!-- Default (dark) plum ground; app.js re-syncs this from --bg on every theme change. -->
-  <meta name="theme-color" content="#170e16" />
+  <!-- Match the default app ground before the theme preference loads. -->
+  <meta name="theme-color" content="#132019" />
 
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icons/icon-192.png" />
@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./css/main.css" />
 </head>
-<body>
+<body class="hide-nav">
   <!-- Brand mark gradients (docs/brand/logo-system.html). CSS picks one through
        --mark-ring, so the same mark markup renders on cream and on plum. -->
   <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">

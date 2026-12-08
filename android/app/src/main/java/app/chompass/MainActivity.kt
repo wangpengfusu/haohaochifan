@@ -407,10 +407,8 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Must run before super.onCreate so the system swaps the splash theme
-        // back to Theme.Chompass before the first frame, preventing a white flash
-        // on cold start. The splash uses a transparent foreground mark over
-        // the app's light/dark splash background.
+        // The system launch window supplies the background until Compose can
+        // draw the welcome screen. Luli is drawn by the welcome screen itself.
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -451,9 +449,13 @@ open class MainActivity : ComponentActivity() {
             // Blank pref = follow the system: do not touch setApplicationLocales here or a
             // per-app language chosen in system settings is wiped on every cold start.
             if (snap.appLanguage.isNotBlank()) LocaleHelper.apply(this@MainActivity, snap.appLanguage)
-            startOnboarding = !snap.onboarded ||
+            val showWelcome = !snap.onboarded ||
                 (ordinaryLaunch && savedInstanceState == null && !debugActions.writesOnboarded &&
                     container.shortcutEntryInbox.value == null && container.launchDestinationInbox.value == null)
+            if (showWelcome) {
+                splashScreen.setOnExitAnimationListener { it.remove() }
+            }
+            startOnboarding = showWelcome
             if (PerfLog.enabled) {
                 val ms = (System.nanoTime() - splashAt) / 1_000_000
                 PerfLog.event("op=coldStart phase=splashReady ms=$ms")
