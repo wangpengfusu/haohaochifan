@@ -164,6 +164,10 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 健身页的确认饮食安排以固定高度的「饮食建议」卡片呈现，最多显示四句短建议。「查看更多」直接进入 Luli 对话并携带饮食咨询意图，训练和营养计划上下文由对话读取。Android 使用 CoachRequests，PWA 使用 request=meal-advice。
 
 
+## 健身计划个人数据与周趋势（2026-12-09）
+
+底部个人信息卡展示体重、体脂率、身高与年龄，可切换体重/体脂率曲线、翻阅过去的自然周。以设备本地日期合并同日测量，采用最后一次读数。周差值使用所选周和前一周各自最后一次读数，只有两周都存在测量才展示差值。档案与 Luli 已确认资料可补充指标卡，曲线只使用有日期的测量记录。参见 [Android 个人信息卡](../android/app/src/main/java/app/chompass/ui/home/FitnessProfileCard.kt) 和 [PWA 个人信息卡](../web/app/src/components/fitness-profile.js)。
+
 ## 新用户入门健身计划（2026-12-08）
 
 首次完成欢迎流程时，Android 与 PWA 在欢迎状态的同一笔本地事务中保存默认健身计划。默认周一、三、五，每次 20 分钟，包含轻量徒手训练，无预设营养目标。已有计划在欢迎流程中继续使用。健身页的编辑表单可直接修改当前计划的名称、训练内容、日期和时长，并保留饮食安排和完成记录。实现见 [Android 偏好存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 与 [PWA 偏好存储](../web/app/src/lib/db.js)。

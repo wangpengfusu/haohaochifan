@@ -38,6 +38,7 @@ const SHELL_ASSETS = [
   "./src/components/onboarding-view.js",
   "./src/components/welcome-view.js",
   "./src/components/fitness-plan-view.js",
+  "./src/components/fitness-profile.js",
   "./src/components/measurements-view.js",
   "./src/components/add-meal-view.js",
   "./src/lib/db.js",
