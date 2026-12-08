@@ -110,7 +110,6 @@ import app.chompass.R
 import app.chompass.models.FoodEntry
 import app.chompass.models.LocaleFormat
 import app.chompass.models.MacroPlanResolver
-import app.chompass.models.UnitFormat
 import app.chompass.services.grounding.FoodSuggestion
 import app.chompass.models.CurrentMealCatalog
 import app.chompass.models.FoodSource
@@ -156,94 +155,6 @@ import app.chompass.ui.theme.nutrientAccentColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PersonalInfoSummary(
-    basicFacts: String,
-    profile: app.chompass.models.UserProfile?,
-    heightMetric: Boolean,
-    weightMetric: Boolean,
-    onOpenProfile: (() -> Unit)?,
-    onOpenProgress: (() -> Unit)?,
-    onOpenSettings: (() -> Unit)?,
-    modifier: Modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val height = profile?.let {
-        if (heightMetric) "${LocaleFormat.decimal(it.heightCm, 0)} cm"
-        else "${UnitFormat.cmToInchesRounded(it.heightCm.toInt())} in"
-    }
-    val weight = profile?.let {
-        if (weightMetric) "${LocaleFormat.decimal(it.weightKg, 1)} kg"
-        else "${LocaleFormat.decimal(UnitFormat.kgToLbs(it.weightKg), 1)} lb"
-    }
-
-    Card(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.home_profile_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        if (profile == null) basicFacts.ifBlank { stringResource(R.string.home_profile_empty) }
-                        else stringResource(
-                            R.string.home_profile_summary,
-                            profile.age,
-                            height.orEmpty(),
-                            weight.orEmpty(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(stringResource(if (expanded) R.string.home_profile_collapse else R.string.home_profile_expand))
-                }
-            }
-            if (expanded) {
-                if (profile == null) {
-                    Text(
-                        basicFacts.ifBlank { stringResource(R.string.home_profile_empty_hint) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Text(stringResource(R.string.home_profile_age, profile.age), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.home_profile_height, height.orEmpty()), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.home_profile_weight, weight.orEmpty()), style = MaterialTheme.typography.bodyMedium)
-                    profile.bodyFatPercentage?.let { value ->
-                        Text(stringResource(R.string.settings_body_fat) + " · " + UnitFormat.percent(value * 100),
-                            style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text(
-                        stringResource(R.string.home_profile_activity, stringResource(profile.activityLevel.displayNameRes)),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                TextButton(onClick = { onOpenProgress?.invoke() }) { Text(stringResource(R.string.nav_progress)) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { onOpenProfile?.invoke() }) {
-                        Text("和Luli更新信息")
-                    }
-                    TextButton(onClick = { onOpenSettings?.invoke() }) {
-                        Text(stringResource(R.string.home_profile_more_settings))
-                    }
-                }
-            }
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
