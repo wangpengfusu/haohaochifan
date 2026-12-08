@@ -42,19 +42,77 @@ function weekPoints(readings, days) {
 }
 
 /** @param {{value: number, index: number, day: string}[]} points */
-function plot(points, format, color) {
-  if (!points.length) return "";
+function coordinates(points) {
   const low = Math.min(...points.map(point => point.value));
   const high = Math.max(...points.map(point => point.value));
-  const coordinates = points.map(point => ({
+  return points.map(point => ({
     ...point, x: (point.index + .5) * 320 / 7, y: high === low ? 34 : 58 - (point.value - low) * 48 / (high - low),
   }));
-  const description = points.map(({ day, value }) => day + " " + format(value)).join(", ");
-  return `<svg class="fitness-body-chart" viewBox="0 0 320 68" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(description)}">
-    <path class="fitness-body-grid" d="M22.86 10H297.14 M22.86 34H297.14 M22.86 58H297.14"/>
-    <polyline points="${coordinates.map(({ x, y }) => x + "," + y.toFixed(2)).join(" ")}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    ${coordinates.map(({ x, y, value }) => `<circle cx="${x}" cy="${y.toFixed(2)}" r="3.8" fill="${color}"><title>${escapeHtml(format(value))}</title></circle>`).join("")}
+}
+
+/** @param {ReturnType<typeof coordinates>} points @param {boolean} mini */
+function plot(points, mini) {
+  const selected = points.at(-1);
+  if (!selected) return "";
+  const firstX = points[0].x;
+  const span = selected.x - firstX;
+  const xAt = point => {
+    if (!mini) return point.x;
+    return span === 0 ? 160 : 20 + (point.x - firstX) * 280 / span;
+  };
+  return `<svg class="${mini ? "fitness-body-mini" : "fitness-body-chart"}" viewBox="0 0 320 68" preserveAspectRatio="none" aria-hidden="true">
+    ${mini ? "" : `<path class="fitness-body-grid" d="M22.86 10H297.14 M22.86 34H297.14 M22.86 58H297.14"/>
+      <line data-body-marker x1="${selected.x}" x2="${selected.x}" y1="3" y2="65"/>`}
+    <polyline points="${points.map(point => xAt(point) + "," + point.y.toFixed(2)).join(" ")}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${points.map(point => `<circle ${mini ? "" : `data-body-point="${point.index}" data-selected="${point.index === selected.index}"`} cx="${xAt(point)}" cy="${point.y.toFixed(2)}" r="${mini ? 9 : 4}"/>`).join("")}
   </svg>`;
+}
+
+/** @param {Element} week */
+export function bindFitnessTrend(week) {
+  const chart = week.querySelector("svg");
+  const marker = chart?.querySelector("line");
+  const readout = week.querySelector("[data-body-readout]");
+  if (!chart || !marker || !readout) return;
+  const buttons = Array.from(week.querySelector(".fitness-body-axis").querySelectorAll("button"));
+  const points = Array.from(chart.querySelectorAll("circle[data-body-point]"), (dot, index) => ({
+    dot, button: buttons[index], x: Number(dot.getAttribute("cx")),
+  }));
+  let active = points.at(-1);
+  let pointerId = null;
+
+  const select = point => {
+    if (point === active) return;
+    active?.button.setAttribute("aria-pressed", "false");
+    active?.dot.setAttribute("data-selected", "false");
+    point.button.setAttribute("aria-pressed", "true");
+    point.dot.setAttribute("data-selected", "true");
+    marker.setAttribute("x1", String(point.x));
+    marker.setAttribute("x2", String(point.x));
+    readout.querySelector("span").textContent = point.button.dataset.date;
+    readout.querySelector("strong").textContent = point.button.dataset.measure;
+    active = point;
+  };
+
+  /** @param {PointerEvent} event */
+  const scrub = event => {
+    const { left, width } = chart.getBoundingClientRect();
+    if (!width) return;
+    const x = (event.clientX - left) * 320 / width;
+    select(points.reduce((nearest, point) => Math.abs(point.x - x) < Math.abs(nearest.x - x) ? point : nearest));
+  };
+
+  points.forEach(point => point.button.addEventListener("click", () => select(point)));
+  chart.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    pointerId = event.pointerId;
+    chart.setPointerCapture(pointerId);
+    scrub(event);
+  });
+  chart.addEventListener("pointermove", event => {
+    if (event.pointerId === pointerId) scrub(event);
+  });
+  chart.addEventListener("lostpointercapture", () => { pointerId = null; });
 }
 
 export function renderFitnessProfile({ user, guide, weightUnit, heightUnit, weight, fat, metric, week, currentWeek }) {
@@ -69,29 +127,32 @@ export function renderFitnessProfile({ user, guide, weightUnit, heightUnit, weig
   const kilograms = value => weightUnit === "lb" ? value * 2.20462 : value;
   const height = user?.heightCm ?? guide?.heightCm;
   const metrics = [
-    { key: "weight", title: c.weight, value: latest(weight) ?? user?.weightKg ?? guide?.weightKg, readings: weight, unit: weightUnit, convert: kilograms, color: "var(--fitness-weight-line)" },
-    { key: "fat", title: c.fat, value: latest(fat) ?? bodyFat, readings: fat, unit: "%", convert: value => value, color: "var(--fitness-fat-line)" },
-  ];
+    { key: "weight", title: c.weight, value: latest(weight) ?? user?.weightKg ?? guide?.weightKg, readings: weight, unit: weightUnit, convert: kilograms },
+    { key: "fat", title: c.fat, value: latest(fat) ?? bodyFat, readings: fat, unit: "%", convert: value => value },
+  ].map(item => {
+    const points = weekPoints(item.readings, days);
+    const newest = points.at(-1);
+    const prior = weekPoints(item.readings, lastWeek).at(-1);
+    const delta = newest && prior ? signed.format(item.convert(newest.value - prior.value)) : null;
+    return { ...item, points: coordinates(points), newest, delta, deltaUnit: item.key === "fat" ? c.points : item.unit };
+  });
   const active = metrics.find(item => item.key === metric) ?? metrics[0];
-  const points = weekPoints(active.readings, days);
-  const newest = points.at(-1);
-  const prior = weekPoints(active.readings, lastWeek).at(-1);
-  const delta = newest && prior ? signed.format(active.convert(newest.value - prior.value)) : null;
   const measure = (value, unit) => Number.isFinite(value) ? `${number.format(value)} <small>${unit}</small>` : "—";
   const dateFormat = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const date = day => new Date(day + "T12:00:00");
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
+  const readout = value => number.format(active.convert(value)) + " " + active.unit;
 
   return `<section class="card fitness-body" aria-labelledby="fitness-profile-title">
     <h2 id="fitness-profile-title">${c.profile}</h2>
     <div class="fitness-body-metrics">
-      ${metrics.map(item => `<button type="button" data-body-metric="${item.key}" aria-pressed="${item.key === metric}">
+      ${metrics.map(item => `<button type="button" data-body-metric="${item.key}" aria-pressed="${item === active}" aria-controls="fitness-body-week">
         <span>${item.title}</span><strong>${measure(item.convert(item.value ?? NaN), item.unit)}</strong>
+        <span class="fitness-body-metric-foot">${item.delta === null ? "" :
+          `<span class="fitness-body-metric-delta" aria-label="${c.compare} ${item.delta} ${item.deltaUnit}">${item.delta} ${item.deltaUnit}</span>`}${plot(item.points, true)}</span>
       </button>`).join("")}
-      <div><span>${c.height}</span><strong>${measure(heightUnit === "in" ? height / 2.54 : height, heightUnit)}</strong></div>
-      <div><span>${c.age}</span><strong>${measure(user?.age, c.years)}</strong></div>
     </div>
-    <div class="fitness-body-week">
+    <div class="fitness-body-week" id="fitness-body-week" data-body-metric="${active.key}">
       <div class="fitness-body-week-head">
         <div><h3>${c.weekly} · ${active.title}</h3><p>${escapeHtml(dateFormat.formatRange(date(week), date(days[6])))}</p></div>
         <div class="fitness-week-actions">
@@ -99,9 +160,22 @@ export function renderFitnessProfile({ user, guide, weightUnit, heightUnit, weig
           <button type="button" data-body-week="7" aria-label="${c.next}" ${week >= currentWeek ? "disabled" : ""}>›</button>
         </div>
       </div>
-      ${points.length ? plot(points, value => number.format(active.convert(value)) + " " + active.unit, active.color) : `<p class="fitness-body-empty">${c.empty}</p>`}
-      <div class="fitness-body-axis" aria-hidden="true">${days.map(day => `<span>${escapeHtml(weekday.format(date(day)))}</span>`).join("")}</div>
-      <p class="fitness-body-delta">${delta === null ? c.noComparison : `${c.compare} <strong>${delta} ${metric === "fat" ? c.points : active.unit}</strong>`}</p>
+      ${active.newest ? `<div class="fitness-body-readout" data-body-readout aria-live="polite" aria-atomic="true">
+        <span>${escapeHtml(dateFormat.format(date(active.newest.day)))}</span><strong>${escapeHtml(readout(active.newest.value))}</strong>
+      </div>${plot(active.points, false)}` : `<p class="fitness-body-empty">${c.empty}</p>`}
+      <div class="fitness-body-axis" dir="ltr">${days.map((day, index) => {
+        const point = active.points.find(point => point.index === index);
+        const label = escapeHtml(weekday.format(date(day)));
+        if (!point) return `<span aria-hidden="true">${label}</span>`;
+        const fullDate = escapeHtml(dateFormat.format(date(day)));
+        const measure = escapeHtml(readout(point.value));
+        return `<button type="button" data-body-day data-date="${fullDate}" data-measure="${measure}" aria-label="${fullDate} ${measure}" aria-pressed="${day === active.newest?.day}">${label}</button>`;
+      }).join("")}</div>
+      <p class="fitness-body-delta">${active.delta === null ? c.noComparison : `${c.compare} <strong>${active.delta} ${active.deltaUnit}</strong>`}</p>
+    </div>
+    <div class="fitness-body-facts">
+      <div><span>${c.height}</span><strong>${measure(heightUnit === "in" ? height / 2.54 : height, heightUnit)}</strong></div>
+      <div><span>${c.age}</span><strong>${measure(user?.age, c.years)}</strong></div>
     </div>
     <div class="fitness-body-actions"><a href="#/coach?request=profile">${c.edit}</a><a href="#/progress">${c.trend}</a><a href="#/settings">${c.settings}</a></div>
   </section>`;
