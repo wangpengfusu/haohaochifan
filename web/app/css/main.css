@@ -5501,52 +5501,32 @@ fitness-plan-view { display: block; }
   letter-spacing: -.045em;
 }
 
-.welcome-view h1 span {
-  display: block;
-  opacity: 0;
-  transform: translateY(10px);
-  will-change: opacity, transform;
-  animation: welcome-line-in .26s ease-out both;
-}
-.welcome-view h1 span:nth-child(1) { animation-delay: .04s; }
-.welcome-view h1 span:nth-child(2) { color: var(--accent-text); animation-delay: .34s; }
-.welcome-view h1 span:nth-child(3) { color: var(--accent-text); animation-delay: .64s; }
+.welcome-view__line { display: block; }
+.welcome-view__line + .welcome-view__line { color: var(--accent-text); }
+.welcome-view__glyph { animation: welcome-fade-in 240ms linear var(--welcome-delay) both; }
 
 .welcome-view__mascot {
   width: min(15rem, 72vw);
   margin: .75rem auto 1rem;
-  opacity: 0;
-  will-change: opacity, transform;
-  animation: welcome-line-in .42s .94s ease-out both;
 }
 
 .welcome-view__mascot svg,
 .zhouzhou-coach-empty__mascot svg { display: block; width: 100%; height: auto; }
 
-.welcome-view__wave {
-  transform-box: view-box;
-  transform-origin: 182px 120px;
-  animation: welcome-wave 1.4s 1s ease-in-out infinite;
-}
-
 .welcome-view__cta {
   min-width: 12rem;
   min-height: 3.2rem;
-  opacity: 0;
-  will-change: opacity, transform;
-  animation: welcome-line-in .34s 1.4s ease-out both;
+  animation: welcome-greet-in 240ms linear var(--welcome-delay) both;
 }
 
-@keyframes welcome-line-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes welcome-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes welcome-wave {
-  0%, 100% { transform: rotate(0); }
-  25% { transform: rotate(12deg); }
-  52% { transform: rotate(-8deg); }
-  78% { transform: rotate(10deg); }
+@keyframes welcome-greet-in {
+  from { opacity: 0; visibility: hidden; }
+  to { opacity: 1; visibility: visible; }
 }
 
 .zhouzhou-coach-empty {
@@ -5678,10 +5658,8 @@ fitness-plan-view { display: block; }
 .home-profile-summary__values span { color: var(--text); }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-view h1 span,
-  .welcome-view__mascot,
-  .welcome-view__wave,
-  .welcome-view__cta { animation: none; opacity: 1; transform: none; }
+  .welcome-view__glyph,
+  .welcome-view__cta { animation: none; }
 }
 
 .welcome-view__cta { background: #316b52; color: white; }
@@ -5799,9 +5777,9 @@ food-companion {
 .food-companion__hood[data-shape=round]{border-radius:50%;height:24px;top:-1px;box-shadow:none}
 .food-companion__hood[data-shape=leaf]{border-radius:90% 10% 80% 20%;box-shadow:none}
 .food-companion__hood[data-shape=slice]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0;height:25px;top:-2px;box-shadow:none}
-.welcome-view__mascot img{max-width:100%;height:auto;animation:companion-sway 4s ease-in-out infinite}
+.welcome-view__mascot img { display: block; max-width: 100%; height: auto; }
 @keyframes companion-sway{0%,100%{transform:rotate(-2deg) translateY(1px)}50%{transform:rotate(2deg) translateY(-2px)}}
-@media(prefers-reduced-motion:reduce){.food-companion__avatar,.welcome-view__mascot img{animation:none}}
+@media(prefers-reduced-motion:reduce){.food-companion__avatar{animation:none}}
 /* Let chat fill the available screen below the compact companion. */
 main.view:has(coach-view){max-width:none;width:100%;box-sizing:border-box}
 coach-view{display:flex;flex-direction:column;min-height:calc(100dvh - var(--chrome-bottom) - 5rem)}

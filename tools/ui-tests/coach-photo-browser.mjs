@@ -22,7 +22,23 @@ try {
  const click=async q=>{await wait(`!!document.querySelector(${JSON.stringify(q)})`);await js(`document.querySelector(${JSON.stringify(q)}).click()`)};
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await cmd('Page.navigate',{url:'http://127.0.0.1:19152/'});await wait('!!document.querySelector("welcome-view button")');
- assert.match(await js('document.querySelector("welcome-view h1").textContent'), /Luli/);
+ assert.match(await js('document.querySelector("welcome-view h1").getAttribute("aria-label")'), /Luli/);
+ assert.equal(await js(`(() => {
+   const [first, second] = document.querySelectorAll(".welcome-view__glyph");
+   const button = document.querySelector(".welcome-view__cta");
+   const mascot = document.querySelector(".welcome-view__mascot");
+   const animations = document.querySelector("welcome-view").getAnimations({subtree:true});
+   for (const animation of animations) {
+     animation.pause();
+     animation.currentTime = 120;
+   }
+   const before = parseFloat(getComputedStyle(first).opacity) === 0.5
+     && getComputedStyle(second).opacity === "0"
+     && getComputedStyle(mascot).opacity === "1"
+     && getComputedStyle(button).visibility === "hidden";
+   for (const animation of animations) animation.finish();
+   return before && getComputedStyle(button).visibility === "visible";
+ })()`), true);
  await wait('document.querySelector("welcome-view img").naturalWidth > 0 && getComputedStyle(document.querySelector("welcome-view button")).opacity === "1"');
  await writeFile('/tmp/luli-welcome-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
  await click('welcome-view button');
@@ -200,10 +216,14 @@ try {
  await click('#bottom-nav a[href="#/coach"]');await wait('!!document.querySelector("#coach-text")');
  assert.equal(await js('!!document.querySelector("[data-confirm]")'),false);
  const beforeReload = await js('document.querySelectorAll(".coach-bubble--user").length');
+ await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await cmd('Page.reload',{ignoreCache:true});
  await wait('!!document.querySelector("welcome-view button")');
+ assert.equal(await js(`[...document.querySelectorAll(".welcome-view__glyph, .welcome-view__cta")].every(
+   el => getComputedStyle(el).opacity === "1" && getComputedStyle(el).animationName === "none"
+ )`), true);
  await click('welcome-view button');
  await wait('!!document.querySelector("#coach-photo")');
  assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeReload);
- console.log('PASS returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
+ console.log('PASS welcome character timing, reduced motion, returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

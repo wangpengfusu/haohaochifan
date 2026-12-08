@@ -2,6 +2,10 @@
 import { prefs } from "../lib/db.js";
 import { getActiveLocale } from "../lib/i18n/index.js";
 
+const CHARACTER_INTERVAL_MS = 150;
+const CHARACTER_FADE_MS = 240;
+const LINE_PAUSE_MS = 180;
+
 function copy() {
   return getActiveLocale().startsWith("zh")
     ? { title: "Luli只希望你", wishes: ["好好吃饭", "好好睡觉"], greet: "打个招呼" }
@@ -22,19 +26,49 @@ export class WelcomeView extends HTMLElement {
     this.innerHTML = `
       <main class="welcome-view" aria-labelledby="welcome-title">
         <div class="welcome-view__copy">
-          <h1 id="welcome-title">
-            <span class="welcome-view__line welcome-view__line--title">${text.title}</span>
-            ${text.wishes.map(wish => `<span class="welcome-view__line">${wish}</span>`).join("")}
-          </h1>
+          <h1 id="welcome-title"></h1>
           <div class="welcome-view__mascot">${luliMascot()}</div>
           <button class="btn btn--primary welcome-view__cta" type="button">${text.greet}</button>
           <span role="status"></span>
         </div>
       </main>`;
 
-    this.querySelector(".welcome-view__cta")?.addEventListener("click", async () => {
-      const button = /** @type {HTMLButtonElement|null} */ (this.querySelector(".welcome-view__cta"));
-      if (button) button.disabled = true;
+    const heading = this.querySelector("#welcome-title");
+    heading.setAttribute("aria-label", [text.title, ...text.wishes].join("，"));
+    const segmenter = typeof Intl.Segmenter === "function"
+      ? new Intl.Segmenter(getActiveLocale(), { granularity: "grapheme" })
+      : null;
+    let nextCharacterStart = 0;
+    let lastCharacterEnd = 0;
+    // Keep every character in the layout from the first frame.
+    for (const textLine of [text.title, ...text.wishes]) {
+      const line = document.createElement("span");
+      line.className = "welcome-view__line";
+      line.setAttribute("aria-hidden", "true");
+      const characters = segmenter
+        ? Array.from(segmenter.segment(textLine), ({ segment }) => segment)
+        : Array.from(textLine);
+      for (const character of characters) {
+        if (!character.trim()) {
+          line.append(character);
+          continue;
+        }
+        const glyph = document.createElement("span");
+        glyph.className = "welcome-view__glyph";
+        glyph.textContent = character;
+        glyph.style.setProperty("--welcome-delay", `${nextCharacterStart}ms`);
+        line.append(glyph);
+        lastCharacterEnd = nextCharacterStart + CHARACTER_FADE_MS;
+        nextCharacterStart += CHARACTER_INTERVAL_MS;
+      }
+      heading.append(line);
+      nextCharacterStart += LINE_PAUSE_MS;
+    }
+
+    const button = /** @type {HTMLButtonElement} */ (this.querySelector(".welcome-view__cta"));
+    button.style.setProperty("--welcome-delay", `${lastCharacterEnd}ms`);
+    button.addEventListener("click", async () => {
+      button.disabled = true;
       try {
         const chinese = getActiveLocale().startsWith("zh");
         await prefs.completeWelcome({
@@ -48,7 +82,7 @@ export class WelcomeView extends HTMLElement {
         window.dispatchEvent(new Event("chompass-welcome-greeted"));
         location.replace("#/coach");
       } catch {
-        if (button) button.disabled = false;
+        button.disabled = false;
         this.querySelector('[role="status"]').textContent = getActiveLocale().startsWith("zh")
           ? "欢迎进度保存失败，请重试。" : "Couldn’t save your progress. Please try again.";
       }

@@ -149,6 +149,8 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 聊天顶部独立圆角模块只展示 Luli 和带尖角的气泡，默认问候、识图中和两句食物起源随图片识别状态切换，提示词使用亲切自然的 Luli 口吻。既有食物头套继续依据受限参数绘制。移除聊天重置入口及聊天消息的助手标记。数据存储键与路由沿用原标识，避免旧版记录失效。实现见 `WelcomeScreen.kt`、`FoodCompanionHeader.kt`、`CoachMessageBubble.kt`、`web/app/src/components/food-companion.js` 和 `web/app/src/app.js`。本地集成基线 `f56f165`。
 
 
+2026-12-09，用户要求把启动与欢迎合成一个页面，并放慢文字逐字出现的节奏。Android 的系统启动窗口使用透明图标，Luli 从 Compose 欢迎页首帧出现。Android 和 PWA 在同一页以每字 150 毫秒的间隔和 240 毫秒的线性淡入依次显示三行文案，最后显示打招呼按钮。Android 实现见 [WelcomeScreen.kt](../android/app/src/main/java/app/chompass/ui/onboarding/WelcomeScreen.kt)，PWA 实现见 [welcome-view.js](../web/app/src/components/welcome-view.js)。
+
 ## 今日摄入餐卡（2026-12-07）
 
 保留原热量仪表盘和营养进度，移除今日摄入中的独立饮食计划卡。每条食物记录恢复克数营养标签，默认展示碳水、蛋白质，保留用户已有标签选择。每个已记录餐次底部显示小尺寸 Luli 头像、训练关联和一句鼓励。依据当天已确认且未暂停的周训练计划、当天日期及该餐已记录的营养数据选择反馈；历史日期或没有有效计划时展示普通鼓励。现有食品编辑、详情、滑动操作和已确认营养目标继续使用原有数据流。Android 见 HomeFoodLog.kt、HomeScreen.kt，PWA 见 diary-view.js、diary-meal.js。
