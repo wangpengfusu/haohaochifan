@@ -769,7 +769,7 @@ export const de = Object.freeze({
 
   // settings.* (PWA UI audit sweep, 2026-08)
   "settings.about.install_tail": "diese App auf deinem Handy oder Computer.",
-  "settings.about.brand_tagline": "Jeder Bissen auf Kurs.",
+  "settings.about.brand_tagline": "Nimm dir Zeit fürs Essen und für Bewegung.",
   "settings.about.author": "Autor · 王鹏",
   "settings.about.source": "Projektquellcode auf GitHub",
   "settings.about.intro": "好好吃饭-Browser-PWA. Lokale Speicherung, keine Analyse. Kompatibel mit dem Tagebuch- und Körperwerte-JSON der Android-App.",
