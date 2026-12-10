@@ -12,12 +12,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * The wordmark is built from inline content, and Compose validates the
- * alternate text of every placeholder at composition time. An empty one threw
- * here once, with no compile-time warning. Compose the wordmark so that class
- * of failure cannot return silently, and keep the spoken name readable.
- */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -32,6 +26,6 @@ class ChompassWordmarkTest {
                 ChompassWordmark(fontSize = 26.sp)
             }
         }
-        composeRule.onNodeWithText("chomp", substring = true).assertExists()
+        composeRule.onNodeWithText("好好吃饭").assertExists()
     }
 }

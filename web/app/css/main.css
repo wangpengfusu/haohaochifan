@@ -13,7 +13,6 @@
   --accent-text: var(--teal);
   --accent-ink: #fff6ec;
   --brand-peach: #ffb994;
-  --wordmark-tail-keep: 93%;
   --protein: #5a6bd8;
   --carbs: #d9a014;
   --fat: #c25e86;
@@ -98,7 +97,6 @@
     --success: #316b52;
     --accent-text: var(--accent-light);
     --brand-peach: #c44428;
-    --wordmark-tail-keep: 96.5%;
     --focus: #316b52;
     /* Brand mark on cream: the study's Ripened light variant. */
     --mark-ring: url(#cp-mark-ripened-light);
@@ -124,7 +122,6 @@
   --success: #316b52;
   --accent-text: var(--accent-light);
   --brand-peach: #c44428;
-  --wordmark-tail-keep: 96.5%;
   --focus: #316b52;
   /* Brand mark on cream: the study's Ripened light variant. */
   --mark-ring: url(#cp-mark-ripened-light);
@@ -5356,29 +5353,9 @@ body.camera-open {
 .brand-mark--idle .brand-mark__sway { animation: cp-mark-sway 7s ease-in-out infinite; }
 .brand-mark--idle { animation: cp-mark-float 7s ease-in-out infinite; }
 
-/* Bitten-"o" wordmark: the "o" is a fixed brand peach in both schemes, never
-   the accent (the study's guardrail against over-explaining the joke). */
 .wordmark {
-  letter-spacing: -0.035em;
   font-weight: 600;
   white-space: nowrap;
-}
-.wordmark__o {
-  width: 0.58em;
-  height: 0.58em;
-  display: inline-block;
-  vertical-align: -0.012em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--brand-peach);
-}
-
-.wordmark__tail {
-  margin-left: 0.045em;
-  color: color-mix(in oklab, currentColor var(--wordmark-tail-keep, 96.5%), var(--brand-peach));
 }
 
 /* About: mark above wordmark, standing sway (no intro). */

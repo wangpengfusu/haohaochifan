@@ -1,6 +1,7 @@
+<meta name="author" content="{{ .Site.Params.author }}">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>{{ if .IsHome }}{{ .Site.Title }} · Private calorie tracking{{ else }}{{ .Title }} · {{ .Site.Title }}{{ end }}</title>
+<title>{{ if .IsHome }}{{ .Site.Title }} · Luli AI companion{{ else }}{{ .Title }} · {{ .Site.Title }}{{ end }}</title>
 {{- $desc := or .Description .Site.Params.description -}}
 <meta name="description" content="{{ $desc }}" />
 <link rel="canonical" href="{{ .Permalink }}" />
@@ -26,7 +27,8 @@
 {{- $ld := dict
   "@context" "https://schema.org"
   "@type" "SoftwareApplication"
-  "name" "好好吃饭"
+  "name" .Site.Title
+  "author" (dict "@type" "Person" "name" .Site.Params.author)
   "applicationCategory" "HealthApplication"
   "operatingSystem" "Web, Android"
   "description" $desc

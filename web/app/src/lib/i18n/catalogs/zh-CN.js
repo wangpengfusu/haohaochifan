@@ -469,7 +469,7 @@ export const zh_CN = Object.freeze({
   "install.help_step_browser_menu": "点击浏览器菜单（⋮）。",
   "install.help_ddg_step_add": "点击“添加到主屏幕”。",
   "install.help_ddg_step_blocked": "如果没有任何反应，可能是启动器阻止了快捷方式。请尝试 Chrome 或 Firefox，或在 Android 设置 → 应用 → 默认应用中将主页应用设置为非“无”。",
-  "install.help_ddg_note": "要全屏安装应用，请在 Chrome、Edge 或 Brave 中打开 https://chompass.app/app/，然后使用“安装应用”/“添加到主屏幕”。",
+  "install.help_ddg_note": "要全屏安装应用，请在 Chrome、Edge 或 Brave 中打开 {appUrl}，然后使用“安装应用”/“添加到主屏幕”。",
   "install.help_firefox_tip": "Android 版 Firefox 通过浏览器菜单安装（页面内没有安装弹窗）：",
   "install.help_step_firefox_menu": "点击 Firefox 菜单（⋮）。",
   "install.help_firefox_step_add": "点击“添加到主屏幕”或“将应用添加到主屏幕”。",

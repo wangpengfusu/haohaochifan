@@ -593,9 +593,9 @@
     <string name="about_report_issue">Segnala un problema</string>
     <string name="about_request_feature">Richiedi una funzione</string>
     <string name="about_privacy">Informativa sulla privacy</string>
-    <string name="about_made_by">好好吃饭 di fitguy</string>
+    <string name="about_made_by">好好吃饭 di 王鹏</string>
     <string name="about_with_care">Basato su Fud AI di Apoorv Darshan</string>
-    <string name="about_share_message">Sto monitorando i miei pasti con 好好吃饭, un fork senza pubblicità di Fud AI. Scatta una foto, parla o digita, e l\'IA registra le calorie. Open source, e i tuoi dati restano sul tuo dispositivo.\n\nSorgente: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Sto monitorando i miei pasti con 好好吃饭, un fork senza pubblicità di Fud AI. Scatta una foto, parla o digita, e l\'IA registra le calorie. Open source, e i tuoi dati restano sul tuo dispositivo.\n\nSorgente: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">Condividi 好好吃饭</string>
 
     <!-- Notifications -->

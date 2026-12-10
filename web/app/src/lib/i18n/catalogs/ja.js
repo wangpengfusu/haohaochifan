@@ -440,7 +440,7 @@ export const ja = Object.freeze({
   "install.help_step_browser_menu": "ブラウザのメニュー（⋮）をタップします。",
   "install.help_ddg_step_add": "「ホーム画面に追加」をタップします。",
   "install.help_ddg_step_blocked": "何も起こらない場合、ランチャーがショートカットをブロックしている可能性があります。ChromeかFirefoxを試すか、Androidの設定 → アプリ → デフォルトのアプリでホームアプリを設定してください。",
-  "install.help_ddg_note": "フルスクリーンでインストールするには、https://chompass.app/app/ をChrome、Edge、Braveで開き、「アプリをインストール」/「ホーム画面に追加」を使います。",
+  "install.help_ddg_note": "フルスクリーンでインストールするには、{appUrl} をChrome、Edge、Braveで開き、「アプリをインストール」/「ホーム画面に追加」を使います。",
   "install.help_firefox_tip": "AndroidのFirefoxはブラウザのメニューからインストールします（ページ内にインストールのポップアップはありません）：",
   "install.help_step_firefox_menu": "Firefoxのメニュー（⋮）をタップします。",
   "install.help_firefox_step_add": "「ホーム画面に追加」または「アプリをホーム画面に追加」をタップします。",

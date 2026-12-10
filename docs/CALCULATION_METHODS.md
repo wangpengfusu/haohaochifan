@@ -110,7 +110,7 @@ closer to the model's input and is refreshed by the scale the user already steps
 
 ### BODY-FAT-TRUST: body-fat method trust knobs
 
-Settings → Body Fat picks how readings are measured (`BodyFatMethod`); the method drives three knobs. PWA mirror: `web/app/src/lib/好好吃饭-core/formulas.js`.
+Settings → Body Fat picks how readings are measured (`BodyFatMethod`); the method drives three knobs. PWA mirror: `web/app/src/lib/chompass-core/formulas.js`.
 
 | Method          | Accuracy (± pp) | Repeatability (± pp) | Recency (days) |
 | --------------- | --------------- | -------------------- | -------------- |
@@ -347,7 +347,7 @@ Rationale: with sparse weigh-ins the on-device model anchored the target at ~BMR
 
 ### MACRO-CYCLE: day types (#60)
 
-Opt-in macro day plans (Settings → Goals & Nutrition → Day types): 2 to 7 named day-type profiles with explicit absolute targets, assigned by manual toggle, weekday map, or repeating cycle. Keto mode pauses the plan (data kept). Mirror implementations: `models/MacroPlanResolver.kt` (Android) and `web/app/src/lib/好好吃饭-core/macro-plan.js` (PWA), gated by shared goldens in `testdata/parity/macro-plan-expected.json`.
+Opt-in macro day plans (Settings → Goals & Nutrition → Day types): 2 to 7 named day-type profiles with explicit absolute targets, assigned by manual toggle, weekday map, or repeating cycle. Keto mode pauses the plan (data kept). Mirror implementations: `models/MacroPlanResolver.kt` (Android) and `web/app/src/lib/chompass-core/macro-plan.js` (PWA), gated by shared goldens in `testdata/parity/macro-plan-expected.json`.
 
 #### MACRO-CYCLE-A: Day-type resolution
 
@@ -402,7 +402,7 @@ Derived only (not stored on `MacroDayProfile`, not synced). Adaptive's weekly de
 
 ### GOAL-SUM: stored macros always match the calorie target
 
-Every write path that persists a calorie target rebalances the stored macros to that total through `MacroBalance.rebalance` (PWA mirror: `web/app/src/lib/好好吃饭-core/macro-balance.js`, fat floor in `formulas.js`): the Settings calorie edit (`UserProfile.applyCaloriesEdit`), AI goal snapshots (`applyingAiGoals`), goal phases, and day-type / phase rescales.
+Every write path that persists a calorie target rebalances the stored macros to that total through `MacroBalance.rebalance` (PWA mirror: `web/app/src/lib/chompass-core/macro-balance.js`, fat floor in `formulas.js`): the Settings calorie edit (`UserProfile.applyCaloriesEdit`), AI goal snapshots (`applyingAiGoals`), goal phases, and day-type / phase rescales.
 
 - **Standard:** unlocked fat is raised to its floor, `max(0.6 g/kg, 20% of the target)` (`UserProfile.macroBalanceFatFloor`); protein and fat keep their grams and carbs absorb the remainder. When the target is too small, fat yields first but never below the floor; protein only shrinks when the floor would otherwise break.
 - **Keto:** unlocked fat fills the target, floored at `max(0.6 g/kg, 45 g)` (the 20% leg would push keto carbs up, not fat); when the floor leaves the target over, protein yields, then carbs.
@@ -628,7 +628,7 @@ When changing any formula, constant, or guardrail:
 2. Update this file (formula register + policy table).
 3. Update `strings.xml` `settings_calc_*` if user-visible.
 4. Update shared golden scenarios in [`testdata/parity/formulas-expected.json`](../testdata/parity/formulas-expected.json) (Android `CalculationGoldenScenariosTest` and PWA `formulas.test.js` both read this file).
-5. Mirror any change in `web/app/src/lib/好好吃饭-core/` (`formulas.js`, `forecast.js`, `goal-formula-reference.js`).
+5. Mirror any change in `web/app/src/lib/chompass-core/` (`formulas.js`, `forecast.js`, `goal-formula-reference.js`).
 6. If PAL / protein g/kg / `KCAL_PER_KG_BODY_MASS` change, refresh [`testdata/parity/goal-formula-prompt-fragments.json`](../testdata/parity/goal-formula-prompt-fragments.json).
 7. Note change in `docs/CHANGELOG.md` with user impact (e.g. “lose goal at 0.5 kg/wk now −550 kcal vs −500”).
 8. Run `devenv shell bash -lc 'cd android && ./gradlew test'` and `devenv tasks run release:check-parity` (or `./scripts/check_parity.sh`).
@@ -649,7 +649,7 @@ When changing **diary / body-metrics / meal-share / sync** wire formats: bump `f
 | Activity / protein            | `android/app/src/main/java/.../models/ActivityLevel.kt`                                                                                        |
 | Forecast & adaptive           | `android/app/src/main/java/.../services/WeightAnalysisService.kt`                                                                              |
 | Forecast math (pure)          | `android/app/src/main/java/.../services/WeightForecastMath.kt`                                                                                 |
-| PWA formula / forecast mirror | `web/app/src/lib/好好吃饭-core/{formulas,forecast}.js`                                                                                         |
+| PWA formula / forecast mirror | `web/app/src/lib/chompass-core/{formulas,forecast}.js`                                                                                         |
 | Shared formula goldens        | `testdata/parity/formulas-expected.json`                                                                                                       |
 | Wire-format contracts         | `contracts/*.schema.json`                                                                                                                      |
 | Feature parity matrix         | `docs/PARITY.md`                                                                                                                               |

@@ -440,7 +440,7 @@ export const it = Object.freeze({
   "install.help_step_browser_menu": "Tocca il menu del browser (⋮).",
   "install.help_ddg_step_add": "Tocca «Aggiungi a Home» / «Aggiungi a schermata Home».",
   "install.help_ddg_step_blocked": "Se non succede nulla, il launcher potrebbe bloccare i collegamenti. Prova Chrome o Firefox, oppure imposta un'app Home in Impostazioni Android → App → App predefinite.",
-  "install.help_ddg_note": "Per un'app installata a schermo intero, apri https://chompass.app/app/ in Chrome, Edge o Brave, poi usa Installa app / Aggiungi a Home.",
+  "install.help_ddg_note": "Per un'app installata a schermo intero, apri {appUrl} in Chrome, Edge o Brave, poi usa Installa app / Aggiungi a Home.",
   "install.help_firefox_tip": "Firefox su Android installa dal menu del browser (non c'è un popup di installazione nella pagina):",
   "install.help_step_firefox_menu": "Tocca il menu di Firefox (⋮).",
   "install.help_firefox_step_add": "Tocca «Aggiungi a schermata Home» o «Aggiungi app a schermata Home».",

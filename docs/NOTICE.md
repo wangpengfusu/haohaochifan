@@ -1,6 +1,6 @@
 # NOTICE
 
-好好吃饭 is a fork of [Fud AI](https://github.com/apoorvdarshan/fud-ai).
+好好吃饭 is a project by 王鹏, based on [Chompass](https://codeberg.org/fitguy/chompass) and [Fud AI](https://github.com/apoorvdarshan/fud-ai).
 
 - Copyright (c) 2026 Apoorv Darshan — portions previously distributed under the MIT license below.
 - Modifications and additions Copyright (c) 2026 fitguy — licensed under the GNU GPL, version 3 or later (see [LICENSE](../LICENSE)).

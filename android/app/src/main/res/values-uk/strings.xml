@@ -691,9 +691,9 @@
     <string name="about_report_issue">Повідомити про проблему</string>
     <string name="about_request_feature">Запропонувати функцію</string>
     <string name="about_privacy">Політика конфіденційності</string>
-    <string name="about_made_by">好好吃饭 від fitguy</string>
+    <string name="about_made_by">好好吃饭 від 王鹏</string>
     <string name="about_with_care">На основі Fud AI від Apoorv Darshan</string>
-    <string name="about_share_message">Я відстежую свої прийоми їжі за допомогою 好好吃饭, безрекламного форку Fud AI. Сфотографуй, скажи або введи страву, і ШІ внесе калорії. Відкритий код, твої дані залишаються на пристрої.\n\nДжерело: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Я відстежую свої прийоми їжі за допомогою 好好吃饭, безрекламного форку Fud AI. Сфотографуй, скажи або введи страву, і ШІ внесе калорії. Відкритий код, твої дані залишаються на пристрої.\n\nДжерело: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">Поділитися 好好吃饭</string>
     <string name="notif_channel_streak">Нагадування про серію</string>
     <string name="notif_channel_streak_desc">Щоденне нагадування внести прийом їжі та не переривати серію.</string>

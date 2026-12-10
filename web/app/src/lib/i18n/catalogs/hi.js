@@ -440,7 +440,7 @@ export const hi = Object.freeze({
   "install.help_step_browser_menu": "ब्राउज़र मेनू (⋮) पर टैप करें।",
   "install.help_ddg_step_add": "“होम स्क्रीन पर जोड़ें” / “होम स्क्रीन पर जोड़ें” पर टैप करें।",
   "install.help_ddg_step_blocked": "यदि कुछ नहीं होता, तो आपका लॉन्चर शॉर्टकट ब्लॉक कर सकता है। Chrome या Firefox आज़माएँ, या Android सेटिंग्स → ऐप्स → डिफ़ॉल्ट ऐप्स में होम ऐप सेट करें।",
-  "install.help_ddg_note": "फ़ुल-स्क्रीन इंस्टॉल ऐप के लिए, https://chompass.app/app/ को Chrome, Edge या Brave में खोलें, फिर ऐप इंस्टॉल करें / होम स्क्रीन पर जोड़ें का उपयोग करें।",
+  "install.help_ddg_note": "फ़ुल-स्क्रीन इंस्टॉल ऐप के लिए, {appUrl} को Chrome, Edge या Brave में खोलें, फिर ऐप इंस्टॉल करें / होम स्क्रीन पर जोड़ें का उपयोग करें।",
   "install.help_firefox_tip": "Android पर Firefox ब्राउज़र मेनू से इंस्टॉल करता है (पेज पर इंस्टॉल पॉपअप नहीं है):",
   "install.help_step_firefox_menu": "Firefox मेनू (⋮) पर टैप करें।",
   "install.help_firefox_step_add": "“होम स्क्रीन पर जोड़ें” या “ऐप को होम स्क्रीन पर जोड़ें” पर टैप करें।",

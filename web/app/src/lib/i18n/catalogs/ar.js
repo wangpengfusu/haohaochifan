@@ -442,7 +442,7 @@ export const ar = Object.freeze({
   "install.help_step_browser_menu": "اضغط على قائمة المتصفح (⋮).",
   "install.help_ddg_step_add": "اضغط «إضافة إلى الشاشة الرئيسية» / «إضافة إلى الشاشة الرئيسية».",
   "install.help_ddg_step_blocked": "إذا لم يحدث شيء، فقد يحظر المشغّل الاختصارات. جرّب Chrome أو Firefox، أو عيّن تطبيقًا رئيسيًا في إعدادات Android ← التطبيقات ← التطبيقات الافتراضية.",
-  "install.help_ddg_note": "لتطبيق مثبّت بملء الشاشة، افتح https://chompass.app/app/ في Chrome أو Edge أو Brave ثم استخدم «تثبيت التطبيق» / «إضافة إلى الشاشة الرئيسية».",
+  "install.help_ddg_note": "لتطبيق مثبّت بملء الشاشة، افتح {appUrl} في Chrome أو Edge أو Brave ثم استخدم «تثبيت التطبيق» / «إضافة إلى الشاشة الرئيسية».",
   "install.help_firefox_tip": "يثبّت Firefox على Android من قائمة المتصفح (لا توجد نافذة تثبيت منبثقة في الصفحة):",
   "install.help_step_firefox_menu": "اضغط على قائمة Firefox (⋮).",
   "install.help_firefox_step_add": "اضغط «إضافة إلى الشاشة الرئيسية» أو «إضافة التطبيق إلى الشاشة الرئيسية».",

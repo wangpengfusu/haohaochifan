@@ -223,7 +223,7 @@ fun BodyMeasurementsScreen(container: AppContainer, onBack: () -> Unit) {
         ) {
             item {
                 Text(
-                    "Optional. Chompass turns these into waist-to-hip, waist-to-height, body-fat %, and frame size, and reads them when it recalculates your goals and in Coach.",
+                    "Optional. 好好吃饭 turns these into waist-to-hip, waist-to-height, body-fat %, and frame size, and reads them when it recalculates your goals and in Coach.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -159,17 +159,10 @@ class NotificationService(private val context: Context) {
         NotificationManagerCompat.from(context).notifySafely(GOAL_NOTIFICATION_ID, notif)
     }
 
-    /** Post a "new version available" notification. Tapping it opens the Play Store listing
-     *  (market:// → web fallback), mirroring the About screen's open-store behavior. */
+    /** Open the project releases when a newer stable version is available. */
     fun showUpdateAvailable() {
-        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.PLAY_STORE_MARKET_URL)).apply {
-            setPackage("com.android.vending")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-        }
-        val resolvable = marketIntent.resolveActivity(context.packageManager) != null
-        val intent = if (resolvable) marketIntent else
-            Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.PLAY_STORE_WEB_URL))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.RELEASES_URL))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         val pi = PendingIntent.getActivity(
             context, REQUEST_APP_UPDATE, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

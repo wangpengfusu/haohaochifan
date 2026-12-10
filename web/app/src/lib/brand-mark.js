@@ -19,9 +19,6 @@ export const BRAND_MARK_GEOMETRY = Object.freeze({
   hubRadius: 7,
   pinRadius: 2.5,
   /** Lowercase "o" counter: 60-unit box, 8-unit stroke. */
-  biteO: "M54.15 23.53A25 25 0 1 1 40.57 7.34A9 9 0 0 0 41.49 20.36A9 9 0 0 0 54.15 23.53Z",
-  biteOBox: 60,
-  biteOStroke: 8,
 });
 
 /**
@@ -56,17 +53,10 @@ export function brandMarkSvg(options = {}) {
   </svg>`;
 }
 
-/**
- * The bitten-"o" wordmark. The "o" keeps the fixed brand peach in both schemes
- * (never the accent) — the study's guardrail: plum there would over-explain it.
- *
- * @param {string} [className]
- * @returns {string}
- */
+/** @param {string} [className] */
 export function brandWordmark(className = "") {
-  const g = BRAND_MARK_GEOMETRY;
   const classes = ["wordmark", className].filter(Boolean).join(" ");
-  return `<span class="${classes}" role="img" aria-label="Chompass"><span aria-hidden="true">ch<svg class="wordmark__o" viewBox="0 0 ${g.biteOBox} ${g.biteOBox}" focusable="false"><path d="${g.biteO}" stroke-width="${g.biteOStroke}" /></svg>mp<span class="wordmark__tail">ass</span></span></span>`;
+  return `<span class="${classes}">好好吃饭</span>`;
 }
 
 /**

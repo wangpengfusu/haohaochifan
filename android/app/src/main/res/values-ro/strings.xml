@@ -578,9 +578,9 @@
     <string name="about_report_issue">Raportează o problemă</string>
     <string name="about_request_feature">Solicită o funcție</string>
     <string name="about_privacy">Politica de confidențialitate</string>
-    <string name="about_made_by">好好吃饭 de fitguy</string>
+    <string name="about_made_by">好好吃饭 de 王鹏</string>
     <string name="about_with_care">Bazat pe Fud AI de Apoorv Darshan</string>
-    <string name="about_share_message">Îmi urmăresc mesele cu 好好吃饭, un fork fără reclame al Fud AI. Fă o poză, spune-o sau tasteaz-o, iar AI înregistrează caloriile. Open source, iar datele rămân pe dispozitivul tău.\n\nSursă: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Îmi urmăresc mesele cu 好好吃饭, un fork fără reclame al Fud AI. Fă o poză, spune-o sau tasteaz-o, iar AI înregistrează caloriile. Open source, iar datele rămân pe dispozitivul tău.\n\nSursă: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">Distribuie 好好吃饭</string>
 
     <!-- Notifications -->

@@ -572,9 +572,9 @@
     <string name="about_report_issue">Probleem melden</string>
     <string name="about_request_feature">Functie aanvragen</string>
     <string name="about_privacy">Privacybeleid</string>
-    <string name="about_made_by">好好吃饭 door fitguy</string>
+    <string name="about_made_by">好好吃饭 door 王鹏</string>
     <string name="about_with_care">Gebaseerd op Fud AI door Apoorv Darshan</string>
-    <string name="about_share_message">Ik houd mijn maaltijden bij met 好好吃饭, een advertentievrije fork van Fud AI. Maak een foto, spreek het in of typ het, en de AI logt de calorieën. Open source, en je gegevens blijven op je apparaat.\n\nBron: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Ik houd mijn maaltijden bij met 好好吃饭, een advertentievrije fork van Fud AI. Maak een foto, spreek het in of typ het, en de AI logt de calorieën. Open source, en je gegevens blijven op je apparaat.\n\nBron: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭 delen</string>
 
     <!-- Notifications -->

@@ -1862,7 +1862,7 @@ export class SettingsView extends HTMLElement {
     const status = /** @type {HTMLElement|null} */ (this.querySelector("#sync-status"));
     this.querySelector("#export-sync")?.addEventListener("click", async () => {
       const doc = await buildLocalSyncDocument();
-      await downloadJson(doc, `Chompass-sync-${new Date().toISOString().slice(0, 10)}.json`);
+      await downloadJson(doc, `好好吃饭-sync-${new Date().toISOString().slice(0, 10)}.json`);
       if (status) status.textContent = t("settings.sync.exported");
     });
     this.querySelector("#import-sync")?.addEventListener("change", async (ev) => {
@@ -2152,6 +2152,7 @@ export class SettingsView extends HTMLElement {
         ${brandMarkSvg({ idle: true })}
         ${brandWordmark()}
         <p class="brand-lockup__tagline">${t("settings.about.brand_tagline")}</p>
+        <p class="brand-lockup__version">${t("settings.about.author")}</p>
         <p class="brand-lockup__version">v${APP_VERSION}</p>
       </div>
       <div class="card">
@@ -2159,7 +2160,7 @@ export class SettingsView extends HTMLElement {
         <p style="margin:0;"><a href="#/settings?section=install">${t("install.howto_link")}</a> ${t("settings.about.install_tail")}</p>
       </div>
       <div class="card">
-        <p style="margin:0;">${t("settings.about.opensource_pre")}<a href="https://ko-fi.com/fitguy" target="_blank" rel="noopener noreferrer">${t("settings.about.kofi_link")}</a> ${t("settings.about.kofi_post")}</p>
+        <p style="margin:0;"><a href="https://github.com/wangpengfusu/haohaochifan" target="_blank" rel="noopener noreferrer">${t("settings.about.source")}</a></p>
       </div>
       <div class="card methods-card">
         <h2 class="chart-title">${t("settings.about.methods")}</h2>
@@ -2253,13 +2254,13 @@ export class SettingsView extends HTMLElement {
       .filter((n) => n.date >= dateRange.start && n.date <= dateRange.end)
       .map((n) => ({ date: n.date, text: n.text }));
     if (format === "csv") {
-      await downloadText(exportDiaryCsv(entries), `Chompass-Food-Diary-${dateRange.start}_to_${dateRange.end}.csv`, "text/csv");
+      await downloadText(exportDiaryCsv(entries), `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.csv`, "text/csv");
       return;
     }
     if (format === "md") {
       await downloadText(
         exportDiaryMarkdown(entries, dateRange, targets, notes),
-        `Chompass-Food-Diary-${dateRange.start}_to_${dateRange.end}.md`,
+        `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.md`,
         "text/markdown"
       );
       return;
@@ -2278,18 +2279,18 @@ export class SettingsView extends HTMLElement {
     }
     const untracked = await untrackedDays.all();
     const doc = exportDiary({ entries, targets: targetsByDay, dateRange, notes, untrackedDays: untracked });
-    await downloadJson(doc, `Chompass-Food-Diary-${dateRange.start}_to_${dateRange.end}.json`);
+    await downloadJson(doc, `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.json`);
   }
 
   async onExportBodyMetrics() {
     const format = /** @type {HTMLSelectElement|null} */ (this.querySelector("#body-format"))?.value || "json";
     const [w, bf, m] = await Promise.all([weights.all(), bodyFat.all(), measurements.all()]);
     if (format === "csv") {
-      await downloadText(exportBodyMetricsCsv({ weights: w, bodyFat: bf, measurements: m }), "Chompass-Body-Metrics.csv", "text/csv");
+      await downloadText(exportBodyMetricsCsv({ weights: w, bodyFat: bf, measurements: m }), "好好吃饭-Body-Metrics.csv", "text/csv");
       return;
     }
     const doc = exportBodyMetrics({ weights: w, bodyFat: bf, measurements: m });
-    await downloadJson(doc, `Chompass-Weight-Import.json`);
+    await downloadJson(doc, `好好吃饭-Weight-Import.json`);
   }
 
   async onImportDiary(ev) {

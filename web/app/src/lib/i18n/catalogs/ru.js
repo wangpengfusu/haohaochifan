@@ -441,7 +441,7 @@ export const ru = Object.freeze({
   "install.help_step_browser_menu": "Нажмите на меню браузера (⋮).",
   "install.help_ddg_step_add": "Нажмите «На экран „Домой“» / «Добавить на главный экран».",
   "install.help_ddg_step_blocked": "Если ничего не происходит, ваш лаунчер может блокировать ярлыки. Попробуйте Chrome или Firefox либо установите домашнее приложение в Настройках Android → Приложения → Приложения по умолчанию.",
-  "install.help_ddg_note": "Для полноэкранного приложения откройте https://chompass.app/app/ в Chrome, Edge или Brave и используйте «Установить приложение» / «На экран „Домой“».",
+  "install.help_ddg_note": "Для полноэкранного приложения откройте {appUrl} в Chrome, Edge или Brave и используйте «Установить приложение» / «На экран „Домой“».",
   "install.help_firefox_tip": "Firefox на Android устанавливает через меню браузера (всплывающего окна установки на странице нет):",
   "install.help_step_firefox_menu": "Нажмите на меню Firefox (⋮).",
   "install.help_firefox_step_add": "Нажмите «На экран „Домой“» или «Добавить приложение на главный экран».",
