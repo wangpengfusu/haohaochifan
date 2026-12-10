@@ -440,7 +440,7 @@ export const az = Object.freeze({
   "install.help_step_browser_menu": "Brauzer menyusunu (⋮) vurun.",
   "install.help_ddg_step_add": "“Ana ekrana əlavə et” düyməsini vurun.",
   "install.help_ddg_step_blocked": "Heç nə baş vermirsə, launcher qısayolları bloklaya bilər. Chrome və ya Firefox sınayın və ya Android Parametrlər → Proqramlar → Defolt proqramlar bölməsində Ana proqramı təyin edin.",
-  "install.help_ddg_note": "Tam ekran quraşdırılmış proqram üçün https://chompass.app/app/ ünvanını Chrome, Edge və ya Brave-də açın, sonra Proqramı quraşdır / Ana ekrana əlavə et istifadə edin.",
+  "install.help_ddg_note": "Tam ekran quraşdırılmış proqram üçün {appUrl} ünvanını Chrome, Edge və ya Brave-də açın, sonra Proqramı quraşdır / Ana ekrana əlavə et istifadə edin.",
   "install.help_firefox_tip": "Android-də Firefox brauzer menyusundan quraşdırır (səhifədə quraşdırma pəncərəsi yoxdur):",
   "install.help_step_firefox_menu": "Firefox menyusunu (⋮) vurun.",
   "install.help_firefox_step_add": "“Ana ekrana əlavə et” və ya “Proqramı ana ekrana əlavə et” düyməsini vurun.",

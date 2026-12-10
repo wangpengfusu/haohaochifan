@@ -603,7 +603,7 @@
     <string name="about_request_feature">機能をリクエスト</string>
     <string name="about_privacy">プライバシーポリシー</string>
     <string name="about_with_care">Apoorv Darshan 作の Fud AI をベースに</string>
-    <string name="about_share_message">食事の記録は 好好吃饭 で。Fud AI の広告なしフォークです。写真を撮るか話すか入力するだけで、AI がカロリーを記録します。オープンソースで、データは端末内に残ります。\n\n出典: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">食事の記録は 好好吃饭 で。Fud AI の広告なしフォークです。写真を撮るか話すか入力するだけで、AI がカロリーを記録します。オープンソースで、データは端末内に残ります。\n\n出典: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭 を共有</string>
 
     <!-- Notifications -->
@@ -1956,7 +1956,7 @@
         <item quantity="one">共有食事を追加</item>
         <item quantity="other">%1$d 件の共有食事を追加</item>
     </plurals>
-    <string name="about_made_by">好好吃饭、著者 fitguy</string>
+    <string name="about_made_by">好好吃饭、著者 王鹏</string>
     <string name="settings_custom_url_placeholder">https://anata-no-endpoint.com/v1</string>
     <string name="speech_key_placeholder_deepgram">トークン あなたの-deepgram-キー</string>
     <string name="fasting">ファスティング</string>

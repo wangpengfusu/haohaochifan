@@ -85,7 +85,7 @@ object BodyMetricsExporter {
             BodyMetricsFormat.JSON -> json(weights, bodyFats, measurements, scaleRows)
             BodyMetricsFormat.CSV -> csv(weights, bodyFats, measurements, scaleRows)
         }
-        return "Chompass-Body-Metrics.${format.ext}" to content
+        return "好好吃饭-Body-Metrics.${format.ext}" to content
     }
 
     // --- CSV (long format, backwards compatible with the 1.7 export) ---

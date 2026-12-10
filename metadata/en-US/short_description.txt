@@ -1,1 +1,1 @@
-Ad-free AI calorie tracker. Snap, speak, or type meals. Open source.
+Log meals and plan workouts with your AI companion Luli.

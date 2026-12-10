@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit the Chompass brand mark SVGs and the BIMI logo from one geometry table.
+"""Emit the 好好吃饭 brand mark SVGs and the BIMI logo from one geometry table.
 
 The geometry is transcribed from docs/brand/logo-system.html (the design study,
 which is authoritative for the mark). Everything here uses the study's 200-unit
@@ -13,9 +13,6 @@ coordinate box:
   (cream on cream, plum on plum) so the pivot reads as a hole; the pin in its
   centre keeps the needle legible.
 
-The wordmark's bitten "o" (60-unit box, stroke 8) is not emitted here: its two
-consumers are Compose (`ChompassMark.kt`) and the Hugo partial
-(`website/layouts/partials/wordmark.html`).
 
 It also emits the API 31+ animated splash icon (`res/drawable-v31/splash_icon.xml`), whose
 ring trims on in 400 ms; pre-31 keeps the static PNG so an old device never shows an empty ring.
@@ -92,8 +89,6 @@ RING_SVG = ASSETS / "chompass_icon_mark_ring.svg"
 RING_GLYPH_SVG = ROOT / "website" / "static" / "img" / "ring.svg"
 FAVICON_SVG = ROOT / "website" / "static" / "img" / "favicon.svg"
 BANNER_SVG = ROOT / "website" / "static" / "img" / "banner.svg"
-WORDMARK_FONT = ROOT / "website" / "static" / "fonts" / "manrope-600.woff2"
-WORDMARK_O_PATH = "M54.15 23.53A25 25 0 1 1 40.57 7.34A9 9 0 0 0 41.49 20.36A9 9 0 0 0 54.15 23.53Z"  # 60-unit box, from website/layouts/partials/wordmark.html
 
 
 def _ring_only_svg(stroke: str, gradient: bool = False) -> str:
@@ -214,7 +209,7 @@ def bimi_svg() -> str:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         "<svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.2\" baseProfile=\"tiny-ps\"\n"
         f'    width="{BIMI_BOX}" height="{BIMI_BOX}" viewBox="0 0 {BIMI_BOX} {BIMI_BOX}">\n'
-        "  <title>Chompass</title>\n"
+        "  <title>好好吃饭</title>\n"
         "  <defs>\n"
         '    <linearGradient id="ripened" '
         f'x1="{_fmt(RING_AXIS[0] * BIMI_SCALE)}" y1="{_fmt(RING_AXIS[1] * BIMI_SCALE)}" '
@@ -235,75 +230,11 @@ def bimi_svg() -> str:
     )
 
 
-def _wordmark_paths() -> str:
-    """Lowercase `chompass` outlined from the bundled Manrope 600 (fontTools).
-
-    Forgejo renders README SVGs inside <img>, so there is no <text> and no
-    external font reference: glyphs become paths. The bitten "o" is the
-    wordmark path (not a font glyph), scaled to the site's 0.58em box with its
-    box bottom on the text baseline, like the site's inline-block rendering.
-    Tracking -0.035em per study §05; letters cream, only the o takes peach.
-    """
-    try:
-        from fontTools.misc.transform import Transform
-        from fontTools.pens.svgPathPen import SVGPathPen
-        from fontTools.pens.transformPen import TransformPen
-        from fontTools.ttLib import TTFont
-    except ImportError:
-        raise SystemExit(
-            "banner needs fonttools+brotli: "
-            "uv run --with fonttools --with brotli python scripts/assets/build_icon_mark.py"
-        ) from None
-
-    font = TTFont(WORDMARK_FONT)
-    if "fvar" in font:  # variable build: pin the default instance before outlining
-        from fontTools.varLib.instancer import instantiateVariableFont
-
-        instantiateVariableFont(font, {})
-    upem = font["head"].unitsPerEm
-    glyph_set = font.getGlyphSet()
-    cmap = font.getBestCmap()
-    hmtx = font["hmtx"]
-    tracking = -0.035 * upem
-    size = 56
-
-    def letter(char: str, cursor: float) -> tuple[str, float]:
-        name = cmap[ord(char)]
-        pen = SVGPathPen(glyph_set)
-        glyph_set[name].draw(TransformPen(pen, Transform(1, 0, 0, 1, cursor, 0)))
-        return pen.getCommands(), cursor + hmtx[name][0] + tracking
-
-    cursor = 0.0
-    paths: list[str] = []
-    for char in "ch":
-        d, cursor = letter(char, cursor)
-        paths.append(f'      <path d="{d}" fill="{CREAM}"/>\n')
-    # Bitten o: 60-unit box -> 0.58em, box bottom on the baseline.
-    k = 0.58 * upem / 60
-    paths.append(
-        f'      <path d="{WORDMARK_O_PATH}" fill="#FF9A6C"'
-        f' transform="matrix({_fmt(k)} 0 0 {_fmt(-k)} {_fmt(cursor)} {_fmt(60 * k)})"/>\n'
-    )
-    cursor += 0.58 * upem + tracking
-    for char in "mpass":
-        d, cursor = letter(char, cursor)
-        paths.append(f'      <path d="{d}" fill="{CREAM}"/>\n')
-
-    s = size / upem
-    return (
-        f'    <g transform="translate(96 196) scale({_fmt(s)} {_fmt(-s)})">\n'
-        f"{''.join(paths)}"
-        "    </g>\n"
-    )
-
-
 def readme_banner_svg() -> str:
     """OG-card-style README hero on plum: glow mark close-up right, ghost ring
-    bleeding off the top-right, outlined wordmark + palette chips left.
+    bleeding off the top-right, wordmark and palette chips left.
 
-    Everything is baked to paths (no <text>, no scripts, no external refs) so
-    Forgejo's <img> rendering shows it as authored. Colors are the study /
-    BrandPalette.kt tokens; keep in sync with BrandPalette.kt."""
+    Uses the color tokens from BrandPalette.kt."""
 
     def wash(grad_id: str, color: str, alpha: float) -> str:
         return (
@@ -321,7 +252,7 @@ def readme_banner_svg() -> str:
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         "<!-- Generated by scripts/assets/build_icon_mark.py from docs/brand/logo-system.html. -->\n"
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img">\n'
-        "  <title>Chompass — every bite, on course</title>\n"
+        "  <title>好好吃饭 — every bite, on course</title>\n"
         "  <defs>\n"
         + wash("washFigDeep", "#8F4B78", 0.35)
         + wash("washFigLight", "#D6A2BE", 0.16)
@@ -342,7 +273,7 @@ def readme_banner_svg() -> str:
         f'    <circle cx="{NEEDLE_PIVOT[0]}" cy="{NEEDLE_PIVOT[1]}" r="{HUB_R:g}" fill="{PLUM}"/>\n'
         f'    <circle cx="{NEEDLE_PIVOT[0]}" cy="{NEEDLE_PIVOT[1]}" r="{PIN_R:g}" fill="{NEEDLE_A_NOIR}"/>\n'
         "  </g>\n"
-        f"{_wordmark_paths()}"
+        f'    <text x="96" y="196" fill="{CREAM}" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="56" font-weight="600">好好吃饭</text>\n'
         f"{chips}"
         "</svg>\n"
     )

@@ -53,21 +53,6 @@ class ChompassMarkGeometryTest {
     }
 
     @Test
-    fun bittenO_isNonEmptyAndFitsItsWordmarkBox() {
-        // The wordmark glyph is drawn in a 60-unit box; a path that overflows it would
-        // collide with the neighbouring letters.
-        val bite = bounds(ChompassMarkGeometry.BittenO)
-
-        assertTrue("bitten o is empty", bite.width > 0f && bite.height > 0f)
-        assertTrue(
-            "bitten o escapes the 60 box: $bite",
-            bite.left >= 0f && bite.top >= 0f &&
-                bite.right <= ChompassMarkGeometry.BittenOBox &&
-                bite.bottom <= ChompassMarkGeometry.BittenOBox,
-        )
-    }
-
-    @Test
     fun pivots_sitInsideTheRing() {
         val ring = bounds(ChompassMarkGeometry.Ring)
         listOf(

@@ -116,7 +116,7 @@ export function installHelpContent() {
         t("install.help_ddg_step_add"),
         t("install.help_ddg_step_blocked"),
       ]),
-      note: t("install.help_ddg_note"),
+      note: t("install.help_ddg_note", { appUrl: new URL("./", document.baseURI).href }),
     };
   }
   if (isFirefox() && isAndroid()) {

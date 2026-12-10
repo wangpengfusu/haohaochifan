@@ -428,7 +428,7 @@ export class OnboardingView extends HTMLElement {
     if (id === "welcome") {
       return `
         <div class="onboarding-welcome">
-          ${brandMarkSvg({ intro: true, label: "Chompass" })}
+          ${brandMarkSvg({ intro: true, label: "好好吃饭" })}
           <h1 class="onboarding-welcome__title">${t("onboarding.welcome_body")}</h1>
           <p class="onboarding-welcome__sub">${t("onboarding.welcome_sub")}</p>
           <ul class="onboarding-features">

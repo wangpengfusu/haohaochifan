@@ -1,6 +1,8 @@
 # Releasing 好好吃饭
 
-Maintainer steps for tagging and publishing an Android release on Codeberg.
+For 好好吃饭 Android preview releases, follow [DISTRIBUTION.md](DISTRIBUTION.md) and [REVIEW_PACKAGING.md](REVIEW_PACKAGING.md). Previews are listed on [好好吃饭 GitHub Releases](https://github.com/wangpengfusu/haohaochifan/releases).
+
+The following Codeberg release steps describe the inherited Chompass distribution.
 
 ## One-time setup: signing key
 
@@ -211,7 +213,7 @@ devenv tasks run release:screenshots
 
 ## F-Droid follow-up
 
-**Status:** 好好吃饭 is **live on F-Droid**: https://f-droid.org/packages/app.chompass/ (inclusion MR [fdroiddata!42984](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/42984) merged).
+**Upstream listing:** Chompass is on F-Droid: https://f-droid.org/packages/app.chompass/ (inclusion MR [fdroiddata!42984](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/42984) merged).
 
 For each release:
 

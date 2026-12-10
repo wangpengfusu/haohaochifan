@@ -1,6 +1,6 @@
 ---
 title: Download
-description: Open the 好好吃饭 browser PWA in any modern browser, or install the Android app from F-Droid, Obtainium, or Codeberg Releases.
+description: Open the 好好吃饭 browser PWA in any modern browser, or install the Android app from GitHub Releases.
 layout: single
 ---
 
@@ -8,7 +8,7 @@ Two ways to use 好好吃饭: the **installable browser PWA**, or the **Android 
 
 ## Web app (PWA)
 
-Open the [好好吃饭 web app](https://chompass.app/app/) in any modern browser on phone, tablet, or desktop. Install it to the home screen or dock for quicker access. Diary logging, progress charts, AI food entry and Coach with your own key, and shared JSON export/import with the Android app.
+Open the [好好吃饭 web app](../app/) in any modern browser on phone, tablet, or desktop. Install it to the home screen or dock for quicker access. Diary logging, progress charts, AI food entry and Coach with your own key, and shared JSON export/import with the Android app.
 
 Works in Firefox, Safari, and other engines. **Chromium-based browsers** (Chrome, Edge, Brave, Cromite, and similar) generally have the smoothest install prompt, camera barcode, and Web Speech support.
 
@@ -49,38 +49,19 @@ Firefox has no in-page install popup. If the menu item does nothing, set a Home 
 
 #### DuckDuckGo (Android)
 
-DuckDuckGo does not fully support PWA install. Menu → **Add to Home** may create a shortcut only, and on some launchers it does nothing. For a full-screen installed app, open [the web app](https://chompass.app/app/) in Chrome, Edge, or Brave instead.
+DuckDuckGo does not fully support PWA install. Menu → **Add to Home** may create a shortcut only, and on some launchers it does nothing. For a full-screen installed app, open [the web app](../app/) in Chrome, Edge, or Brave instead.
 
 Already installed? Open 好好吃饭 from the home-screen or dock icon (not a normal browser tab) for the full-screen shell. In the app: **Settings → Install app**.
 
-## Android: F-Droid (recommended)
+## Android preview
 
-[![Get it on F-Droid](https://fdroid.gitlab.io/artwork/badge/get-it-on.png)](https://f-droid.org/packages/app.chompass/)
-
-Package `app.chompass` ([listing](https://f-droid.org/packages/app.chompass/)). Install from the F-Droid client; updates arrive through F-Droid automatically. Not on the Play Store.
-
-## Android: Obtainium (auto-updates)
-
-[![Get it on Obtainium](https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fcodeberg.org%2Ffitguy%2Fchompass)
-
-It installs from Codeberg releases and keeps the app updated automatically.
-
-Or paste `https://codeberg.org/fitguy/chompass` into Obtainium’s **Add App** screen.
-
-## Android: Direct APK
-
-One universal APK (64- and 32-bit ARM, no x86): [好好吃饭-fdroid-{{< site_version >}}.apk]({{< apk_url >}}) ({{< apk_size_note >}}).
-
-Checksums and release notes: [Codeberg Releases](https://codeberg.org/fitguy/chompass/releases) (v{{< site_version >}}).
-
-Package ID: `app.chompass`
+Download the preview APK from [GitHub Releases](https://github.com/wangpengfusu/haohaochifan/releases). Android 8.0 or later is required. The preview uses a debug signature. The release page includes the tested source commit and SHA-256 checksums.
 
 ## After install
 
-1. Complete onboarding (profile and goals).
-2. For cloud AI: add a provider key under **Settings → AI & Speech** (a free [Google AI Studio](https://aistudio.google.com/apikey) key works for casual use).
-3. On the Android app, for private on-device analysis: **Settings → AI & Speech**, then **On-Device (Private)**, and download Gemma 4 once.
-4. Skim the [settings guide](https://chompass.app/settings/) to tune trackers, reminders, and AI.
+1. Tap **Say hello** to open Luli.
+2. Use **Today’s intake** to record meals or **Fitness plan** to start with the default schedule.
+3. For AI chat and photo analysis, connect your Alibaba Cloud Bailian Beijing API key in Luli.
 
 ## Migrate from Fud AI
 
@@ -89,8 +70,8 @@ Package ID: `app.chompass`
 
 Weight and body data also import via **Settings → Import Weight & Body Data** (好好吃饭 JSON/CSV, openScale CSV, and common weight CSVs).
 
-## Support the project
+## Project
 
-好好吃饭 is free, ad-free, and open source. If it helps you reach your goals, you can [buy fitguy a yogurt](https://ko-fi.com/fitguy) on Ko-fi. Every yogurt keeps the project going.
+好好吃饭 is free, ad-free, and open source. Created by 王鹏.
 
-Source and issues: [codeberg.org/fitguy/好好吃饭](https://codeberg.org/fitguy/chompass).
+Source and issues: [好好吃饭 on GitHub](https://github.com/wangpengfusu/haohaochifan).

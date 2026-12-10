@@ -443,7 +443,7 @@ export const fr = Object.freeze({
   "install.help_step_browser_menu": "Touchez le menu du navigateur (⋮).",
   "install.help_ddg_step_add": "Touchez « Ajouter à l'accueil » / « Ajouter à l'écran d'accueil ».",
   "install.help_ddg_step_blocked": "Si rien ne se passe, votre lanceur peut bloquer les raccourcis. Essayez Chrome ou Firefox, ou définissez une app d'accueil dans Paramètres Android → Applications → Applications par défaut.",
-  "install.help_ddg_note": "Pour une app installée en plein écran, ouvrez https://chompass.app/app/ dans Chrome, Edge ou Brave, puis utilisez Installer l'app / Ajouter à l'écran d'accueil.",
+  "install.help_ddg_note": "Pour une app installée en plein écran, ouvrez {appUrl} dans Chrome, Edge ou Brave, puis utilisez Installer l'app / Ajouter à l'écran d'accueil.",
   "install.help_firefox_tip": "Firefox sur Android installe depuis le menu du navigateur (pas de popup d'installation sur la page) :",
   "install.help_step_firefox_menu": "Touchez le menu Firefox (⋮).",
   "install.help_firefox_step_add": "Touchez « Ajouter à l'écran d'accueil » ou « Ajouter l'app à l'écran d'accueil ».",

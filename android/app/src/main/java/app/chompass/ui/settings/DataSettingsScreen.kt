@@ -77,7 +77,7 @@ fun DataSettingsScreen(
                         .contentEquals(byteArrayOf(0x50, 0x4B, 0x03, 0x04))
                 ) {
                     DiaryArchiveReader.read(bytes)
-                        ?: throw IllegalStateException("Not a Chompass diary ZIP")
+                        ?: throw IllegalStateException("Not a 好好吃饭 diary ZIP")
                 } else null
                 val text = archive?.first ?: bytes.toString(Charsets.UTF_8)
                 if (text.isBlank()) {

@@ -468,7 +468,7 @@ export const tr = Object.freeze({
   "install.help_step_browser_menu": "Tarayıcı menüsüne dokun (⋮).",
   "install.help_ddg_step_add": "Ana Ekrana Ekle / Ana Ekrana Ekle'ye dokun.",
   "install.help_ddg_step_blocked": "Bir şey olmazsa başlatıcın kısayolları engelliyor olabilir. Chrome veya Firefox'u dene ya da Android Ayarları → Uygulamalar → Varsayılan uygulamalar altından bir Ana uygulama belirle.",
-  "install.help_ddg_note": "Tam ekran kurulu uygulama için https://chompass.app/app/ adresini Chrome, Edge veya Brave'de aç, ardından Uygulamayı kur / Ana Ekrana Ekle'yi kullan.",
+  "install.help_ddg_note": "Tam ekran kurulu uygulama için {appUrl} adresini Chrome, Edge veya Brave'de aç, ardından Uygulamayı kur / Ana Ekrana Ekle'yi kullan.",
   "install.help_firefox_tip": "Android'de Firefox tarayıcı menüsünden kurar (sayfada kurulum açılır penceresi yoktur):",
   "install.help_step_firefox_menu": "Firefox menüsüne dokun (⋮).",
   "install.help_firefox_step_add": "Ana Ekrana Ekle veya Uygulamayı Ana Ekrana Ekle'ye dokun.",
