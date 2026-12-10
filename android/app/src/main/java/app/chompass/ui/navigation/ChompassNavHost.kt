@@ -71,6 +71,7 @@ import app.chompass.ui.settings.DataSettingsScreen
 import app.chompass.ui.settings.DayTypesSettingsScreen
 import app.chompass.ui.settings.FoodEntrySettingsScreen
 import app.chompass.ui.settings.GoalsSettingsScreen
+import app.chompass.ui.settings.ExternalHealthSettingsScreen
 import app.chompass.ui.settings.HealthDataSettingsScreen
 import app.chompass.ui.settings.HomeDisplaySettingsScreen
 import app.chompass.ui.settings.NutritionTargetsSettingsScreen
@@ -372,7 +373,8 @@ fun ChompassNavHost(
                 composable(ChompassRoutes.FITNESS_PLAN) {
                     FitnessPlanScreen(container = container, onChat = { nav.openFromHome(ChompassRoutes.COACH) },
                         onSettings = { nav.navigate(ChompassRoutes.SETTINGS) },
-                        onProgress = { nav.navigate(ChompassRoutes.PROGRESS) })
+                        onProgress = { nav.navigate(ChompassRoutes.PROGRESS) },
+                        onWatchSettings = { nav.navigate(ChompassRoutes.SETTINGS_EXTERNAL_HEALTH) })
                 }
                 composable(ChompassRoutes.PROGRESS) {
                     ProgressScreen(
@@ -462,6 +464,9 @@ fun ChompassNavHost(
                         nav = nav,
                         onBack = { nav.popBackStack() },
                     )
+                }
+                composable(ChompassRoutes.SETTINGS_EXTERNAL_HEALTH) {
+                    ExternalHealthSettingsScreen(container = container, onBack = { nav.popBackStack() })
                 }
                 composable(ChompassRoutes.SETTINGS_FOOD_LIBRARY) {
                     SavedFoodsScreen(

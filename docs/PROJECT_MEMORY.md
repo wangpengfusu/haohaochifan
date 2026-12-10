@@ -54,6 +54,12 @@ Contract and shared fixtures: `contracts/external-health/`, `testdata/parity/ext
 
 Delivery verification: Python server tests (7) and Kotlin contract tests (3) passed; debug APK assembled and copied to `../chompass-local/apk/好好吃饭-局域网健康同步-2026-12-06-debug.apk` with a SHA-256 sidecar. Source was built alongside the current local UI work; this is a development APK, not an upstream release.
 
+## 个人信息与 Apple Watch（2026-12-10）
+
+用户确认健身计划 V2 设计。Android 和 PWA 的每周训练下方直接显示个人信息，撤下该页的饮食建议卡；已确认的饮食计划继续供今日摄入与 Luli 使用。个人信息把身高、年龄放在标题旁，体重、体脂率、步数和活动能量用同一指标区。
+
+Android 从既有局域网桥接缓存读取 Apple Watch 来源样本，今日值和近七天趋势均按样本开始的本地日期统计。手表活动切换使用原有趋势交互，设置入口打开外部健康导入。尚无样本的日期保持空缺，零值样本显示为零。网页端保留指标位置并提示在 Android 导入查看。详见 [导入说明](HEALTH_BRIDGE_SOP.md)。
+
 ## Maintenance and verification boundaries
 
 The complete proposed Coach memory/UI contract is [COACH_MEMORY_FRONTEND_SPEC.md](COACH_MEMORY_FRONTEND_SPEC.md), added on 2026-12-06. It specifies page/component behavior, session-only versus persistent actions, command/version contracts, context provenance, deletion and failure states. Use it as the design handoff entry point; it does not establish shipped behavior.

@@ -20,14 +20,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.chompass.AppContainer
+import app.chompass.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+@Composable
+internal fun ExternalHealthSettingsScreen(container: AppContainer, onBack: () -> Unit) {
+    SettingsSubScreen(title = stringResource(R.string.fitness_watch_settings_title), onBack = onBack) {
+        ExternalHealthSection(container)
+    }
+}
 
 @Composable
 internal fun ExternalHealthSection(container: AppContainer) {
@@ -58,7 +67,7 @@ internal fun ExternalHealthSection(container: AppContainer) {
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         HorizontalDivider()
         Text("外部健康数据 · 电脑同步", style = MaterialTheme.typography.titleMedium)
-        Text("从 iPhone 快捷指令经电脑导入。体重、体脂写入身体记录，并按现有规则更新个人资料；步数和活动能量仅在此查看，不调整热量目标。")
+        Text("从 iPhone 快捷指令经电脑导入。体重、体脂写入身体记录，并按现有规则更新个人资料；Apple Watch 来源的步数和活动能量也可在健身计划的个人信息查看，不调整热量目标。")
         OutlinedTextField(value = address, onValueChange = {
             if (address.trimEnd('/') == state.address && it.trimEnd('/') != state.address) key = ""
             address = it

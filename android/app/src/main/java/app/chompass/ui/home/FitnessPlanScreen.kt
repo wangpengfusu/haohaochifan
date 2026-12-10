@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.only
@@ -61,10 +60,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.fitnessCompletedDates
@@ -72,7 +69,6 @@ import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
 import app.chompass.models.FitnessPlan
 import app.chompass.ui.coach.CoachRequests
-import app.chompass.ui.coach.mealGuidancePreview
 import app.chompass.ui.navigation.BottomNavScrollPadding
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -108,6 +104,7 @@ fun FitnessPlanScreen(
     onChat: () -> Unit,
     onSettings: () -> Unit = {},
     onProgress: () -> Unit = {},
+    onWatchSettings: () -> Unit = {},
 ) {
     val savedPlan by container.prefs.fitnessPlan.collectAsState(initial = null)
     val completed by container.prefs.fitnessCompletedDates.collectAsState(initial = emptySet())
@@ -183,43 +180,11 @@ fun FitnessPlanScreen(
                     },
                     modifier = Modifier.bringIntoViewRequester(calendar),
                 )
-                plan.nutrition?.guidance?.takeIf { it.isNotBlank() }?.let { guidance ->
-                    val excerpt = mealGuidancePreview(guidance, sentenceLimit = 4, characterLimit = 80)
-                    Card(Modifier.fillMaxWidth().height(152.dp), shape = RoundedCornerShape(18.dp)) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.fitness_meal_guidance),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                excerpt.text,
-                                Modifier.weight(1f),
-                                maxLines = 4,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            TextButton(
-                                modifier = Modifier.align(Alignment.End),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = 8.dp, vertical = 0.dp,
-                                ),
-                                onClick = {
-                                    discuss("我想咨询饮食建议，请结合我当前确认的健身计划和每日营养目标给我简单、实用的建议。")
-                                },
-                            ) { Text(stringResource(R.string.fitness_guidance_more), style = MaterialTheme.typography.labelSmall) }
-                        }
-                    }
-                }
             }
             FitnessProfileCard(
                 container, today, thisMonday,
                 onUpdate = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
-                onProgress = onProgress, onSettings = onSettings,
+                onProgress = onProgress, onSettings = onSettings, onWatchSettings = onWatchSettings,
             )
         }
     }

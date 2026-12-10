@@ -5611,20 +5611,23 @@ fitness-plan-view { display: block; }
   gap: 10px;
 }
 .fitness-body h2 { font-size: 18px; }
+.fitness-body-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
 .fitness-body-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
 .fitness-body [data-body-metric] { --fitness-metric-line: var(--fitness-weight-line); }
 .fitness-body [data-body-metric="fat"] { --fitness-metric-line: var(--fitness-fat-line); }
-.fitness-body-metrics button {
+.fitness-body-metrics button, .fitness-watch-metric {
   display: grid; gap: 2px; min-width: 0; min-height: 88px; padding: 7px 9px; border: 1px solid var(--line);
-  border-radius: 13px; background: var(--bg); color: var(--text); text-align: start; cursor: pointer;
+  border-radius: 13px; background: var(--bg); color: var(--text); text-align: start;
 }
+.fitness-body-metrics button { cursor: pointer; }
 .fitness-body-metrics [aria-pressed="true"] {
   background: color-mix(in srgb, var(--fitness-metric-line) 14%, var(--bg-elevated));
   border-color: var(--fitness-metric-line);
 }
-.fitness-body-metrics button > span, .fitness-body-facts span { color: var(--muted); font-size: 11px; }
+.fitness-body-metrics button > span, .fitness-watch-metric > span, .fitness-body-facts span { color: var(--muted); font-size: 11px; }
 .fitness-body strong { font-variant-numeric: tabular-nums; }
-.fitness-body-metrics button strong { font-size: 24px; line-height: 1.15; }
+.fitness-body-metrics strong { font-size: 24px; line-height: 1.15; }
+.fitness-watch-metric small { color: var(--muted); }
 .fitness-body small { font-size: 11px; font-weight: 600; }
 .fitness-body-metric-foot { display: flex; align-items: center; gap: 4px; min-height: 21px; }
 .fitness-body-metric-delta {
@@ -5661,31 +5664,12 @@ fitness-plan-view { display: block; }
 .fitness-body-axis button[aria-pressed="true"] { background: color-mix(in srgb, var(--fitness-metric-line) 19%, var(--bg-elevated)); }
 .fitness-body-week .fitness-body-delta { margin: 7px 4px 2px; }
 .fitness-body-delta strong { color: var(--text); }
-.fitness-body-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 1px 4px; }
+.fitness-body-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .fitness-body-facts div { display: flex; align-items: baseline; gap: 5px; }
 .fitness-body-facts strong { font-size: 13px; }
 .fitness-body-actions { display: flex; flex-wrap: wrap; gap: 4px 13px; }
 .fitness-body-actions a { display: inline-flex; align-items: center; min-height: 40px; font-size: 12px; }
-.fitness-meal-guidance {
-  height: 152px;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 5px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--bg-elevated);
-  overflow: hidden;
-}
-.fitness-meal-guidance h2 { margin: 0; font-size: 14px; line-height: 1.35; }
-.fitness-meal-guidance .meal-guidance-copy {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-  white-space: normal;
-}
-.fitness-meal-guidance > a { min-height: 32px; align-self: end; justify-self: end; font-size: 12px; line-height: 1.4; }
+.fitness-watch-source { border-top: 1px solid var(--line); padding: 8px 2px 0; color: var(--muted); font-size: 11px; }
 .meal-guidance-details { font-size: 12px; line-height: 1.55; }
 .meal-guidance-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .meal-guidance-full > summary,
