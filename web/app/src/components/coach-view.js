@@ -2,10 +2,12 @@
 import "./food-companion.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
+import { openCoachMemory } from "./coach-memory.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
 import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
-import { loadMemory } from "../lib/memory/store.js";
-import { contextKey, memoryPrompt, selectRelevantMemories } from "../lib/memory/core.js";
+import { commitMemory, loadMemory } from "../lib/memory/store.js";
+import { contextKey, formatMemoryRows, memoryHistoryKey, selectRelevantMemories } from "../lib/memory/core.js";
+import { canConfirmMemory, resolveMemoryDraft } from "../lib/memory/graph.js";
 import { captureRerender } from "../lib/ui/rerender.js";
 import { runCoachTurn, applyProposal } from "../lib/ai/coach.js";
 import { listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
@@ -41,6 +43,7 @@ export class CoachView extends HTMLElement {
     this.sending = false;
     this.pendingProposals = retainedDraft?.proposals ?? [];
     this.memorySources = [];
+    this.memoryProposal = null;
     this.providers = await listConfiguredProviders();
     this._energyUnit = energyUnitFromPrefs(await prefs.load());
     const appPrefs = await prefs.load();
@@ -56,7 +59,7 @@ export class CoachView extends HTMLElement {
     if (appPrefs.aiFeaturesEnabled === false) this.activeProvider = null;
     if (!this.isConnected) return;
     this.connection = new AbortController();
-    this._memoryChanged = () => { this.memorySources = []; this.pendingProposals = []; if (!this.sending) this.render(); };
+    this._memoryChanged = () => { this.memorySources = []; this.pendingProposals = []; this.memoryProposal = null; if (!this.sending) this.render(); };
     window.addEventListener("coach-memory-changed", this._memoryChanged);
     this.render();
     const request = new URLSearchParams(location.hash.split("?")[1] || "").get("request");
@@ -98,6 +101,7 @@ export class CoachView extends HTMLElement {
         toolCalls: m.toolCalls,
         toolResults: m.toolResults,
         memoryContextKey: m.memoryContextKey,
+        localOnly: m.localOnly,
       }))
       .slice(-40);
     await chat.save(slim);
@@ -108,8 +112,10 @@ export class CoachView extends HTMLElement {
     const stage = this.guide.stage === "profile" && this.fullProfile ? "plan" : this.guide.stage;
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
+    const memoryButton = `<button type="button" class="chip" data-memory ${this.sending?"disabled":""}>记忆管理</button>`;
     if (!this.activeProvider) {
       this.innerHTML = `<food-companion></food-companion>
+        <div class="btn-row">${memoryButton}</div>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input" id="coach-form">
@@ -117,10 +123,12 @@ export class CoachView extends HTMLElement {
           <button class="btn btn--primary" type="submit" ${this.sending?"disabled":""}>发送</button>
         </form><p id="coach-status" role="status">${escapeHtml(this.notice ?? "")}</p>`;
       this.querySelector("#coach-form").addEventListener("submit", ev => this.onSend(ev));
+      this.querySelector("[data-memory]").addEventListener("click", () => void openCoachMemory());
       return;
     }
     this.innerHTML = `
       <food-companion></food-companion>
+      <div class="btn-row">${memoryButton}</div>
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -135,6 +143,9 @@ export class CoachView extends HTMLElement {
         ${!askDetails && !askPlan && !this.history.length ? renderBubble({role:"assistant",text:"今天想聊点什么？"}) : ""}
         ${this.planDraft ? renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
         ${this.pendingProposals.map((p, i) => renderProposalCard(p, i, this._energyUnit)).join("")}
+        ${this.memoryProposal ? `<article class="card entry-form"><strong>记忆裁决</strong><p>${escapeHtml(this.memoryProposal.decision.message).replaceAll("\n","<br>")}</p>
+          <div class="btn-row">${canConfirmMemory(this.memoryProposal.decision) ? '<button type="button" class="btn btn--primary" data-memory-save>确认保存</button>' : ""}
+          <button type="button" class="btn btn--ghost" data-memory-dismiss>${canConfirmMemory(this.memoryProposal.decision)?"不保存":"知道了"}</button></div></article>` : ""}
         ${this.memorySources.length ? `<details class="card"><summary>最近一次请求提供给Luli的记忆（${this.memorySources.length}）</summary><p>这表示已加入模型上下文，不代表模型逐条引用。</p><ul>${this.memorySources.map(row=>`<li><strong>${escapeHtml(row.key)}</strong>：${escapeHtml(row.value)}</li>`).join("")}</ul></details>` : ""}
       </div>
       <form class="coach-input coach-composer" id="coach-form">
@@ -158,6 +169,12 @@ export class CoachView extends HTMLElement {
     `;
 
     const editor = /** @type {HTMLTextAreaElement} */ (this.querySelector("#coach-text"));
+    this.querySelector("[data-memory]").addEventListener("click", () => void openCoachMemory());
+    this.querySelector("[data-memory-save]")?.addEventListener("click", () => void this.confirmMemory());
+    this.querySelector("[data-memory-dismiss]")?.addEventListener("click", () => {
+      this.memoryProposal = null;
+      this.render();
+    });
     const updateSend = () => {
       this.draftText = editor.value;
       editor.style.height = "auto";
@@ -171,7 +188,7 @@ export class CoachView extends HTMLElement {
     });
     for (const [trigger, input] of [["[data-pick-photo]", "#coach-photo"], ["[data-take-photo]", "#coach-camera"]]) {
       this.querySelector(trigger)?.addEventListener("click", () => {
-        this.querySelector("details").removeAttribute("open");
+        this.querySelector(".coach-attach-menu").removeAttribute("open");
         /** @type {HTMLInputElement} */ (this.querySelector(input)).click();
       });
       this.querySelector(input)?.addEventListener("change", ev => {
@@ -318,6 +335,7 @@ export class CoachView extends HTMLElement {
     const image = requestText ? null : this.photo;
     if (!requestText) this.draftText = text;
     if (!text && !image) return;
+    this.memoryProposal = null;
     if (!this.activeProvider || /sk-/i.test(text)) {
       this.draftText = "";
       retainedDraft = null;
@@ -363,12 +381,37 @@ export class CoachView extends HTMLElement {
     const userText = text || "请看看这张图片，告诉我你看到了什么，以及相关的饮食建议。";
     const memoryContextAt = Date.now();
     const key = contextKey(memory, memoryContextAt);
+    const evidenceId = crypto.randomUUID();
+    const draft = {text, evidenceId, openedAt:memoryContextAt, zone:Intl.DateTimeFormat().resolvedOptions().timeZone};
+    const decision = !image && !requestText ? resolveMemoryDraft(memory, draft, memoryContextAt) : null;
+    if (decision) {
+      this.history.push({id:evidenceId,role:"user",text,memoryContextKey:key,localOnly:true});
+      try {
+        await this.persist();
+        if (!this.isConnected || this.connection.signal.aborted) return;
+        this.memoryProposal = {decision, command:{operationId:crypto.randomUUID(), expectedRevision:memory.revision, action:"confirm_graph",
+          draft, graphOutcome:decision.outcome, graphTargets:decision.assertion?.targets ?? [], graphUntil:decision.until}};
+        this.memorySources = [];
+        this.pendingProposals = [];
+        this.failedTurn = null;
+        this.draftText = "";
+        retainedDraft = null;
+      } catch {
+        this.history = this.history.filter(message=>message.id!==evidenceId);
+        this.composerError = "无法保留本次记忆来源，请重试。";
+      } finally {
+        this.sending = false;
+        if (this.isConnected && !this.connection.signal.aborted) this.render();
+      }
+      return;
+    }
     const memorySelection = selectRelevantMemories(memory, userText, memoryContextAt);
+    const historyKey = memoryHistoryKey(key, memorySelection);
     const previous = this.failedTurn;
-    if (!previous || previous.text !== text || previous.image !== image || previous.key !== key || this.history.at(-1)?.id !== previous.message.id) {
-      const message = {id:crypto.randomUUID(), role:"user", text:userText, memoryContextKey:key, image:image?.thumbnail ?? image};
+    if (!previous || previous.text !== text || previous.image !== image || previous.key !== historyKey || this.history.at(-1)?.id !== previous.message.id) {
+      const message = {id:crypto.randomUUID(), role:"user", text:userText, memoryContextKey:historyKey, image:image?.thumbnail ?? image};
       this.history.push(message);
-      this.failedTurn = {text, image, key, message};
+      this.failedTurn = {text, image, key:historyKey, message};
     }
     this.render();
 
@@ -383,20 +426,23 @@ export class CoachView extends HTMLElement {
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,
-        history: this.history.slice(0, -1).filter(m=>(m.memoryContextKey??"")===key).map(m=>({role:m.role,text:m.text})),
-        memoryData: [memoryPrompt(memory, memoryContextAt, userText), bodyFacts(this.guide)].filter(Boolean).join("\n"),
+        history: this.history.slice(0, -1).filter(m=>!m.localOnly && (m.memoryContextKey??"")===historyKey).map(m=>({role:m.role,text:m.text})),
+        memoryData: [formatMemoryRows(memorySelection), bodyFacts(this.guide)].filter(Boolean).join("\n"),
         signal: this.connection.signal,
         assertContext: async () => {
           this.connection.signal.throwIfAborted();
           const currentMemory = await loadMemory();
           this.connection.signal.throwIfAborted();
-          if (contextKey(currentMemory, Date.now()) !== key) throw new Error("资料已变更，请重新发送。旧回复未保存。");
+          const now = Date.now();
+          if (memoryHistoryKey(contextKey(currentMemory, now), selectRelevantMemories(currentMemory, userText, now)) !== historyKey) {
+            throw new Error("资料已变更，请重新发送。旧回复未保存。");
+          }
         },
         userText,
         image: image ?? undefined,
       });
       this.connection.signal.throwIfAborted();
-      const assistant = {...result.messages[result.messages.length-1], memoryContextKey:key};
+      const assistant = {...result.messages[result.messages.length-1], memoryContextKey:historyKey};
       this.memorySources = memorySelection;
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
@@ -420,6 +466,23 @@ export class CoachView extends HTMLElement {
       this.composerError = t("coach.error", { message: err.message }) + (image ? " 图片已保留，点箭头重试。" : "");
       this.render();
       if (!requestText) /** @type {HTMLInputElement} */ (this.querySelector("#coach-text")).value = text;
+    }
+  }
+
+  async confirmMemory() {
+    if (this.sending || this.advancing || !canConfirmMemory(this.memoryProposal?.decision)) return;
+    const command = this.memoryProposal.command;
+    this.memoryProposal = null;
+    this.sending = true;
+    this.render();
+    try {
+      await commitMemory(command);
+      this.composerError = "记忆已保存。";
+    } catch {
+      this.composerError = "记忆未保存。资料可能已变化或安排已过期，请重新提出。";
+    } finally {
+      this.sending = false;
+      if (this.isConnected && !this.connection.signal.aborted) this.render();
     }
   }
 

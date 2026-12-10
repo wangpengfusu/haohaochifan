@@ -14,7 +14,8 @@ data class ChatMessage(
     val memoryContextKey: String = "",
     val attachmentImageBase64: String? = null,
     @Serializable(with = InstantSerializer::class)
-    val timestamp: Instant = Instant.now()
+    val timestamp: Instant = Instant.now(),
+    val localOnly: Boolean = false,
 ) {
     @Serializable
     enum class Role {

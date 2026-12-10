@@ -85,6 +85,10 @@ The first local memory implementation adds confirmed manual preferences and date
 
 Android and PWA now tag manually confirmed memory with an optional domain (`food`, `fitness`, `routine`, `general`) and select prompt memories using deterministic query-domain filtering, topic bigrams/aliases, stable ranking, and a bounded context budget. Legacy records without a domain remain readable as `general`. Same-topic phase override and forgetting are domain-scoped. The shared mock evaluation set has normal and challenge cases and is exercised by both platform test suites. This remains lexical—not semantic—retrieval; it does not add automatic extraction, persistent context manifests, experience memory, or sync. See [retrieval v2 implementation and eval](COACH_MEMORY_RETRIEVAL_V2.md).
 
+## Local memory graph and resolver (2026-12-10)
+
+Android and PWA resolve bounded food-preference statements into concept-keyed assertions. Confirmation atomically records a source message ID, applicable scope and time, and the replacement/override targets. Local v2 is read alongside unchanged v1 manual records. Recognized source messages stay device-local, while confirmed selections can inform Coach requests. See [graph scope and shared mock evaluation](COACH_MEMORY_GRAPH.md).
+
 ## Integrated debug review (2026-12-06)
 
 The integrated Android debug build includes the three-tab flow, manual Coach memory, Bailian connection and optional external health bridge. The new-user profile entry and health-source isolation were corrected in review. Browser flow checks passed. Android reported 2,134 of 2,208 tests passing. Review findings, test scope, remaining failures, artifact checksum and rollback files are recorded in [the integration review](INTEGRATION_REVIEW_2026-12-06.md).

@@ -17,6 +17,11 @@ import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.disambiguateFoodName
 import app.chompass.models.ChatMessage
+import app.chompass.models.CoachMemoryCommand
+import app.chompass.models.CoachMemoryGraph
+import app.chompass.models.MemoryGraphDecision
+import app.chompass.models.MemoryGraphDraft
+import app.chompass.models.memoryHistoryKey
 import app.chompass.models.isPlanConfirmation
 import app.chompass.models.planConfirmationReceipt
 import app.chompass.models.CoachQuickPromptEntry
@@ -41,6 +46,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.Base64
+import java.util.UUID
+import java.time.ZoneId
 
 /**
  * Sealed wrapper around chip text — either a resource (for our preset chips,
@@ -59,6 +66,8 @@ data class CoachUiState(
     val messages: List<ChatMessage> = emptyList(),
     val sending: Boolean = false,
     val memorySources: List<app.chompass.models.CoachMemory> = emptyList(),
+    val memoryProposal: CoachMemoryProposal? = null,
+    val memorySaved: Boolean = false,
     val error: String? = null,
     val errorRes: Int? = null,
     val suggestions: List<CoachPromptChip> = emptyList(),
@@ -68,6 +77,8 @@ data class CoachUiState(
     val pendingWeight: WeightEntry? = null,
     val pendingWater: WaterEntry? = null,
 )
+
+data class CoachMemoryProposal(val command: CoachMemoryCommand, val decision: MemoryGraphDecision)
 
 /**
  * One coach quick-prompt chip (Codeberg #155): a builtin (resource-backed,
@@ -168,21 +179,38 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
         imageBytes?.let { container.foodAnalysis.updateFoodCompanion(it) }
         val text = trimmed.ifEmpty { container.appContext.getString(R.string.coach_image_only_message) }
-        _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null, savedNotice = null)
+        _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null, savedNotice = null, memoryProposal = null,
+            memorySaved = false)
         viewModelScope.launch {
           try {
             val memory = container.coachMemoryRepository.current()
             val memoryContextAt = System.currentTimeMillis()
             val contextKey = memory.contextKey(memoryContextAt)
             val memorySelection = memory.selectForContext(text, memoryContextAt)
+            val historyKey = memoryHistoryKey(contextKey, memorySelection)
             val userMsg = ChatMessage(
                 role = ChatMessage.Role.USER,
                 content = text,
-                memoryContextKey = contextKey,
+                memoryContextKey = historyKey,
                 attachmentImageBase64 = thumbnailBytes?.let { Base64.getEncoder().encodeToString(it) }
             )
+            val draft = MemoryGraphDraft(trimmed, userMsg.id.toString(), memoryContextAt, ZoneId.systemDefault().id)
+            val decision = if (imageBytes == null) CoachMemoryGraph.resolve(memory, draft, memoryContextAt) else null
+            if (decision != null) {
+                container.chatRepository.append(userMsg.copy(localOnly = true))
+                val command = CoachMemoryCommand(UUID.randomUUID().toString(), memory.revision, "confirm_graph",
+                    draft = draft, graphOutcome = decision.outcome, graphTargets = decision.assertion?.targets.orEmpty(),
+                    graphUntil = decision.until)
+                _ui.value = _ui.value.copy(sending = false, memorySources = emptyList(),
+                    memoryProposal = CoachMemoryProposal(command, decision), pendingDetails = null,
+                    pendingFood = null, pendingWeight = null, pendingWater = null)
+                retryMessage = null
+                retryImage = null
+                onComplete(true)
+                return@launch
+            }
             val retry = retryMessage
-            val sameRetry = retry != null && retry.content == text && retry.memoryContextKey == contextKey &&
+            val sameRetry = retry != null && retry.content == text && retry.memoryContextKey == historyKey &&
                 ((retryImage == null && imageBytes == null) || (retryImage != null && imageBytes != null && retryImage!!.contentEquals(imageBytes))) &&
                 container.chatRepository.contextMessages(limit = 1).lastOrNull()?.id == retry.id
             if (!sameRetry) container.chatRepository.append(userMsg)
@@ -193,7 +221,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 container.prefs.confirmCoachPlan(pendingPlan, pendingPlan)
                 val receipt = planConfirmationReceipt(pendingPlan)
                 runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT,
-                    content = receipt, memoryContextKey = contextKey)) }
+                    content = receipt, memoryContextKey = historyKey)) }
                 retryMessage = null
                 retryImage = null
                 _ui.value = _ui.value.copy(sending = false, savedNotice = receipt)
@@ -201,7 +229,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 return@launch
             }
             _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
-                val history = container.chatRepository.contextMessages(limit = 20).dropLast(1).filter { it.memoryContextKey == contextKey } // exclude the just-appended user msg — it's passed separately
+                val history = container.chatRepository.contextMessages(limit = 20).dropLast(1).filter { !it.localOnly && it.memoryContextKey == historyKey }
                 val profile = container.profileRepository.current()
                 val weights = container.weightRepository.entries.first()
                 val bodyFats = container.bodyFatRepository.entries.first()
@@ -221,15 +249,19 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     heightMetric = heightMetric,
                     weightMetric = weightMetric,
                     imageBytes = imageBytes,
-                    memoryData = listOf(memory.prompt(text, memoryContextAt),
+                    memoryData = listOf(memory.promptRows(memorySelection),
                         container.prefs.coachGuide.first().facts(),
                         "Current fitness plan DATA: " + container.prefs.fitnessPlan.first().toString(),
                         "Current fitness draft DATA: " + container.prefs.coachPlanDraft.first().toString()
                     ).filter(String::isNotBlank).joinToString("\n"),
-                    assertMemoryContext = { check(container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()) == contextKey) { "Memory changed" } },
+                    assertMemoryContext = {
+                        val current = container.coachMemoryRepository.current()
+                        val now = System.currentTimeMillis()
+                        check(memoryHistoryKey(current.contextKey(now), current.selectForContext(text, now)) == historyKey) { "Memory changed" }
+                    },
                 )
                 result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it) }
-                container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = contextKey))
+                container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = historyKey))
                 _ui.value = _ui.value.copy(
                     sending = false,
                     memorySources = memorySelection,
@@ -257,6 +289,27 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 onComplete(false)
             }
         }
+    }
+
+    fun confirmMemoryProposal() {
+        if (_ui.value.sending) return
+        val proposal = _ui.value.memoryProposal?.takeIf { it.decision.saveable } ?: return
+        _ui.value = _ui.value.copy(sending = true, memoryProposal = null, error = null)
+        viewModelScope.launch {
+            try {
+                container.coachMemoryRepository.commit(proposal.command)
+                _ui.value = _ui.value.copy(memorySaved = true)
+            } catch (_: Exception) {
+                ensureActive()
+                _ui.value = _ui.value.copy(error = "记忆未保存。资料可能已变化或安排已过期，请重新提出。")
+            } finally {
+                _ui.value = _ui.value.copy(sending = false)
+            }
+        }
+    }
+
+    fun dismissMemoryProposal() {
+        _ui.value = _ui.value.copy(memoryProposal = null)
     }
 
     suspend fun refreshConnection() {
@@ -386,7 +439,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 composer.sent()
                 _ui.value = _ui.value.copy(
                     pendingDetails = null, pendingFood = null, pendingWeight = null, pendingWater = null,
-                    memorySources = emptyList(), savedNotice = null,
+                    memorySources = emptyList(), memoryProposal = null, memorySaved = false, savedNotice = null,
                 )
             } catch (e: Exception) {
                 ensureActive()
