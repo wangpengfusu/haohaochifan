@@ -6,7 +6,7 @@ export async function loadMemory() {
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('coachMemory','readonly');
     const req=tx.objectStore('coachMemory').get('state');
-    req.onsuccess=()=>{ const state=req.result?.state??emptyMemory(); if(state.version!==1)reject(new Error("不支持的记忆版本。"));else resolve(state); };
+    req.onsuccess=()=>{ const state=req.result?.state??emptyMemory(); if(state.version!==1&&state.version!==2)reject(new Error("不支持的记忆版本。"));else resolve(state); };
     req.onerror=()=>reject(req.error);
   });
 }

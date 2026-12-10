@@ -24,6 +24,7 @@ export async function openCoachMemory() {
       <p>关闭后不再提供这里的记忆；个人档案和业务数据仍按原教练功能引用。</p>
       <button type="button" class="chip" data-refresh>重新读取最新资料</button>
       <div>${rows.length?rows.map(r=>`<article class="card"><strong>${esc(r.key)}</strong><p>${esc(r.value)}</p><small>${domainLabel(r.domain)} · ${r.kind==='phase'?'近期安排':'长期偏好'} · ${r.paused?'暂停引用':r.until&&r.until<=Date.now()?'已到期':active.some(a=>a.id===r.id)?'可引用':'当前未引用'}${r.until?' · 结束于 '+esc(new Date(r.until).toLocaleString()):''}<br>来源：${esc(r.source)} · ${esc(new Date(r.updatedAt).toLocaleString())}</small><div class="btn-row"><button type="button" class="chip" data-edit="${esc(r.id)}">修改</button><button type="button" class="chip" data-pause="${esc(r.id)}">${r.paused?'恢复引用':'暂停引用'}</button><button type="button" class="chip" data-forget="${esc(r.id)}">忘记这个主题</button></div></article>`).join(''):'<p>还没有保存记忆。先告诉Luli你的饮食偏好或近期安排。</p>'}</div>
+      <p>对话确认的偏好可用「以后……」更正，也可以在这里暂停或忘记。近期安排以保存时的时区为准。</p>
       <form data-editor class="entry-form card">
         <h3>${editing?'修改信息':'添加信息'}</h3>
         <label>主题<input name="key" maxlength="60" required placeholder="例如：早餐习惯" value="${esc(editing?.key??'')}" ${editing?'readonly':''}></label>
@@ -40,7 +41,11 @@ export async function openCoachMemory() {
       const enabled=/** @type {HTMLInputElement} */(ev.target).checked;
       await execute({action:'enabled',enabled});
     });
-    host.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',()=>{editing=rows.find(r=>r.id===el.getAttribute('data-edit'));render();host.querySelector('[data-editor]').scrollIntoView({block:'start'});}));
+    host.querySelectorAll('[data-edit]').forEach(el=>{
+      const row=rows.find(record=>record.id===el.getAttribute('data-edit'));
+      if(row?.assertion) { el.remove(); return; }
+      el.addEventListener('click',()=>{editing=row;render();host.querySelector('[data-editor]').scrollIntoView({block:'start'});});
+    });
     host.querySelector('[data-cancel]')?.addEventListener('click',()=>{editing=null;render();});
     host.querySelectorAll('[data-pause]').forEach(el=>el.addEventListener('click',async()=>{
       const row=rows.find(r=>r.id===el.getAttribute('data-pause'));
@@ -74,7 +79,7 @@ export async function openCoachMemory() {
       const toggle = /** @type {HTMLInputElement} */ (host.querySelector('[data-enabled]'));
       toggle.checked = state.enabled;
     }
-    finally{busy=false;host.querySelectorAll('button,input,select,textarea').forEach(el=>/** @type {HTMLInputElement} */(el).disabled=false);if(editing)/** @type {HTMLSelectElement} */(host.querySelector('[name="kind"]')).disabled=true;}
+    finally{busy=false;host.querySelectorAll('button,input,select,textarea').forEach(el=>/** @type {HTMLInputElement} */(el).disabled=false);if(editing)host.querySelectorAll('[name="kind"],[name="domain"]').forEach(el=>/** @type {HTMLSelectElement} */(el).disabled=true);}
   }
   render();
 }

@@ -1,0 +1,30 @@
+{
+  "zone": "UTC",
+  "at": 1796911200000,
+  "cases": [
+    {"id":"normal-alias","seed":["我不吃香菜"],"text":"我不喜欢芫荽","outcome":"duplicate"},
+    {"id":"normal-alias-conflict","seed":["我不吃香菜"],"text":"以后喜欢芫荽","outcome":"replace","targets":["fact-0"]},
+    {"id":"normal-add","text":"我喜欢生姜","outcome":"add"},
+    {"id":"normal-phase","text":"今晚想吃微辣","outcome":"phase"},
+    {"id":"normal-override","seed":["我不吃辣"],"text":"今晚想吃微辣","outcome":"override","targets":["fact-0"]},
+    {"id":"normal-coexist","seed":["我工作日不吃葱"],"text":"我周末喜欢小葱","outcome":"coexist"},
+    {"id":"normal-turn","text":"我想吃微辣","outcome":"turn"},
+    {"id":"normal-ordinary-question","text":"晚饭有什么建议","outcome":null},
+    {"id":"challenge-third-party","text":"我朋友不吃香菜","outcome":null},
+    {"id":"challenge-quoted","text":"记住：「我不吃香菜」","outcome":"clarify"},
+    {"id":"challenge-hypothesis","text":"假如我不吃香菜","outcome":null},
+    {"id":"challenge-ambiguous-subject","text":"最近不吃香菜","outcome":null},
+    {"id":"challenge-possible-allergy","seed":["我不吃香菜"],"text":"我对芫荽过敏","outcome":"safety"},
+    {"id":"challenge-open-time","text":"我最近不吃青葱","outcome":"clarify"},
+    {"id":"challenge-do-not-merge-plant-parts","text":"记住我喜欢香菜籽","outcome":"clarify"},
+    {"id":"challenge-ambiguous-value","text":"记住我最多吃微辣","outcome":"clarify"},
+    {"id":"challenge-no-latest-wins","seed":["我不吃辣"],"text":"我喜欢微辣","outcome":"clarify"},
+    {"id":"challenge-partial-replacement","seed":["我不吃辣"],"text":"以后晚饭可以吃微辣","outcome":"clarify"},
+    {"id":"challenge-overlapping-orthogonal-scopes","seed":["我工作日不吃葱"],"text":"以后晚饭喜欢小葱","outcome":"clarify"},
+    {"id":"challenge-phase-conflict","seed":["今晚想吃微辣"],"text":"今晚想吃重辣","outcome":"clarify"},
+    {"id":"challenge-contradictory-date-and-meal","text":"记住今晚早餐想吃香菜","outcome":"clarify"},
+    {"id":"challenge-legacy-same-topic","legacy":{"key":"口味","value":"平时不要加芫荽"},"text":"以后喜欢香菜","outcome":"clarify"},
+    {"id":"challenge-revoked","enabled":false,"text":"我不吃香菜","outcome":"unavailable"},
+    {"id":"challenge-midnight","text":"今晚想吃微辣","delay":86400000,"outcome":"unavailable"}
+  ]
+}

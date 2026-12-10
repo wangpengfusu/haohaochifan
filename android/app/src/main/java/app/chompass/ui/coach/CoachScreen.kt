@@ -119,6 +119,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
     }
     val keyPrompt = remember { ChatMessage(role = ChatMessage.Role.ASSISTANT, content = "把你的百炼 Key 发给我吧。") }
     var showCameraCapture by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val ctx = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -183,9 +184,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         }
     }
 
-    LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails, ui.memorySources) {
+    LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails, ui.memorySources, ui.memorySaved) {
         if (ui.messages.isNotEmpty()) {
-            val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty()
+            val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty() || ui.memorySaved
             val last = ui.messages.lastIndex + (if (showGuide) 1 else 0) + (if (ui.error != null) 1 else 0)
             listState.animateScrollToItem(last)
         }
@@ -238,7 +239,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                         modifier = Modifier.fillMaxSize(),
                         guide = when {
                             !ui.connected -> ({ MessageBubble(keyPrompt) })
-                            draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty() -> ({
+                            draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty() || ui.memorySaved -> ({
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     ui.pendingDetails?.let { details ->
                                         CoachGuideCard(details.copy(stage = CoachGuide.Stage.PROFILE), vm::confirmDetails, {}, ui.sending,
@@ -252,6 +253,7 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                                         Text(notice, Modifier.padding(horizontal = 16.dp))
                                         if (plan != null) TextButton(onClick = onPlan) { Text("查看我的健身计划") }
                                     }
+                                    if (ui.memorySaved) Text("记忆已保存。", Modifier.padding(horizontal = 16.dp))
                                     if (ui.memorySources.isNotEmpty()) {
                                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text("最近一次请求提供给 Luli 的记忆", style = MaterialTheme.typography.titleSmall)
@@ -272,6 +274,8 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                 }
             }
 
+            TextButton(onClick = { showMemory = true }, enabled = !ui.sending,
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp)) { Text("记忆管理") }
             // promptChips — horizontal strip; an explicitly empty stored selection
             // hides it (#155). PromptChipRow returns early on empty.
             if (ui.connected && guide?.stage == CoachGuide.Stage.DONE && composer.image == null && !composer.loading && composer.text.isBlank()) PromptChipRow(
@@ -316,6 +320,28 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
             },
             onDismiss = { showCameraCapture = false }
         )
+    }
+
+    if (showMemory) CoachMemorySheet(container, onDismiss = {
+        showMemory = false
+        vm.clearMemorySources()
+    })
+
+    ui.memoryProposal?.let { proposal ->
+        ChompassDialog(onDismissRequest = vm::dismissMemoryProposal) {
+            Text("记忆裁决", style = MaterialTheme.typography.titleMedium)
+            Text(proposal.decision.message)
+            if (proposal.decision.saveable) {
+                ChompassDialogActions(
+                    primaryText = "确认保存",
+                    onPrimary = vm::confirmMemoryProposal,
+                    dismissText = "不保存",
+                    onDismiss = vm::dismissMemoryProposal,
+                )
+            } else {
+                TextButton(onClick = vm::dismissMemoryProposal) { Text("知道了") }
+            }
+        }
     }
 
     ui.pendingFood?.let { entry ->

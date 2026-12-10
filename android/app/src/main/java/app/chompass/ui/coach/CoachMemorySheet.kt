@@ -20,7 +20,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Composable
-fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: () -> Unit) {
+fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
     var state by remember { mutableStateOf<CoachMemoryState?>(null) }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -63,9 +63,6 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
             Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("我的资料与记忆", style = MaterialTheme.typography.titleLarge)
                 Text("已确认信息用于相关对话。修改后开启新上下文，旧聊天仍可回看。资料与测量仍由原页面管理。")
-                Row {
-                    TextButton(onClick = { onDismiss(); onProfile() }, enabled = !busy) { Text("填写核心资料") }
-                }
                 val current = state
                 if (current == null) Text("正在读取…") else {
                     Row {
@@ -88,9 +85,14 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
                                 }
                                 Text("${domainLabel(row.domain)} · ${if (row.kind == "phase") "近期安排" else "长期偏好"} · $status", style = MaterialTheme.typography.bodySmall)
                                 Text("来源：${row.source} · ${Instant.ofEpochMilli(row.updatedAt).atZone(ZoneId.systemDefault()).toLocalDate()}", style = MaterialTheme.typography.bodySmall)
-                                row.until?.let { Text("适用至：${Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate()}") }
+                                row.until?.let { until ->
+                                    val zone = row.assertion?.zone?.let(ZoneId::of) ?: ZoneId.systemDefault()
+                                    Text("适用至：${Instant.ofEpochMilli(until - 1).atZone(zone).toLocalDate()}（${zone.id}）")
+                                }
                                 Row {
-                                    TextButton(enabled = !busy, onClick = { editing = row; topic = row.key; value = row.value; phase = row.kind == "phase"; domain = row.domain; endDay = row.until?.let { Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate().toString() } ?: ""; editRevision = current.revision }) { Text("修改") }
+                                    if (row.assertion == null) {
+                                        TextButton(enabled = !busy, onClick = { editing = row; topic = row.key; value = row.value; phase = row.kind == "phase"; domain = row.domain; endDay = row.until?.let { Instant.ofEpochMilli(it - 1).atZone(ZoneId.systemDefault()).toLocalDate().toString() } ?: ""; editRevision = current.revision }) { Text("修改") }
+                                    }
                                     TextButton(enabled = !busy, onClick = { submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "pause", id = row.id, paused = !row.paused)) }) { Text(if(row.paused) "恢复" else "暂停") }
                                     TextButton(enabled = !busy, onClick = {
                                         preview = "忘记主题「${row.key}」的长期、近期及旧版本内容。停止发送此前聊天，历史仍可回看；独立档案和业务数据不会删除。"
@@ -101,6 +103,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit, onProfile: 
                         }
                     }
                     HorizontalDivider()
+                    Text("对话确认的偏好可用「以后……」更正。也可以在这里暂停或忘记。", style = MaterialTheme.typography.bodySmall)
                     Text(if(editing == null) "添加信息" else "修改信息", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(topic, { topic = it.take(60) }, label = { Text("主题，例如：早餐习惯") }, enabled = !busy && editing == null, modifier = Modifier.fillMaxWidth())
                     Row {

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local coach memory state v2 (not a sync/export contract)",
+  "type": "object",
+  "required": ["version", "revision", "enabled", "records", "operations"],
+  "properties": {
+    "version": {"const": 2},
+    "revision": {"type": "integer", "minimum": 0},
+    "enabled": {"type": "boolean"},
+    "operations": {"type": "array", "maxItems": 128, "items": {"type": "string"}},
+    "records": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {"$ref": "v1.schema.json#/properties/records/items"},
+          {"properties": {"assertion": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/assertion"}]}}}
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "assertion": {
+      "type": "object",
+      "required": ["concept", "predicate", "value", "evidenceId", "validFrom"],
+      "properties": {
+        "concept": {"type": "string"},
+        "predicate": {"type": "string"},
+        "value": {"type": "string"},
+        "scope": {"enum": ["any", "weekdays", "weekends", "breakfast", "lunch", "dinner"], "default": "any"},
+        "evidenceId": {"type": "string", "minLength": 1, "maxLength": 80},
+        "validFrom": {"type": "integer"},
+        "zone": {"type": ["string", "null"]},
+        "relation": {"enum": ["add", "coexist", "replace", "override", "phase"]},
+        "targets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "policyVersion": {"const": 1}
+      },
+      "oneOf": [
+        {"properties": {"concept": {"const": "spice"}, "predicate": {"const": "spice_choice"}, "value": {"enum": ["none", "mild", "medium", "hot"]}}},
+        {"properties": {"concept": {"enum": ["coriander_leaf", "scallion", "ginger"]}, "predicate": {"const": "ingredient_choice"}, "value": {"enum": ["accept", "avoid"]}}}
+      ],
+      "additionalProperties": false
+    }
+  }
+}

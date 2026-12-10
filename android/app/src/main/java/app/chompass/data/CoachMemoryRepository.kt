@@ -15,7 +15,7 @@ class CoachMemoryRepository(private val prefs: PreferencesStore) {
     // Fail closed on corrupt data: never silently overwrite an unreadable memory store.
     private fun decode(raw: String?): CoachMemoryState {
         val state = raw?.let { memoryJson.decodeFromString<CoachMemoryState>(it) } ?: CoachMemoryState()
-        require(state.version == 1) { "不支持的记忆版本，原数据未修改。" }
+        require(state.version in 1..2) { "不支持的记忆版本，原数据未修改。" }
         return state
     }
     val state = prefs.dataStore.data.map { decode(it[key]) }
