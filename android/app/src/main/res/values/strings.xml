@@ -2284,9 +2284,10 @@
     <string name="about_privacy">Privacy Policy</string>
     <string name="about_donate">Buy me a yogurt</string>
     <string name="about_brand_tagline">Every bite, on course.</string>
-    <string name="about_made_by">好好吃饭 by fitguy</string>
+    <string name="about_releases">Project releases</string>
+    <string name="about_made_by">好好吃饭 by 王鹏</string>
     <string name="about_with_care">Based on Fud AI by Apoorv Darshan</string>
-    <string name="about_share_message">I\'ve been tracking my meals with 好好吃饭, an ad-free fork of Fud AI. Snap a photo, speak it, or type it, and the AI logs the calories. Open source, and your data stays on your device.\n\nSource: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">I\'ve been tracking my meals with 好好吃饭, an ad-free fork of Fud AI. Snap a photo, speak it, or type it, and the AI logs the calories. Open source, and your data stays on your device.\n\nSource: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">Share 好好吃饭</string>
 
     <!-- Notifications -->

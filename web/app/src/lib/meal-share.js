@@ -268,6 +268,6 @@ export function mealShareText(entries) {
   });
   const origin = typeof location !== "undefined" ? `${location.origin}${location.pathname}` : "";
   const hash = encodeMealShare(entries);
-  lines.push("", "Open in Chompass to add:", `${origin}${hash}`);
+  lines.push("", "Open in 好好吃饭 to add:", `${origin}${hash}`);
   return lines.join("\n");
 }

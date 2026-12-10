@@ -1,5 +1,7 @@
 # F-Droid listing
 
+This document records the upstream Chompass listing. For 好好吃饭 downloads, see [distribution](DISTRIBUTION.md).
+
 好好吃饭 is **live on F-Droid**: [f-droid.org/packages/app.chompass](https://f-droid.org/packages/app.chompass/) (package `app.chompass`). This page is the maintainer reference for keeping the listing healthy.
 
 **Application ID:** `app.chompass`

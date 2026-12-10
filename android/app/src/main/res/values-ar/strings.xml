@@ -607,9 +607,9 @@
     <string name="about_report_issue">الإبلاغ عن مشكلة</string>
     <string name="about_request_feature">طلب ميزة</string>
     <string name="about_privacy">سياسة الخصوصية</string>
-    <string name="about_made_by">好好吃饭 بواسطة fitguy</string>
+    <string name="about_made_by">好好吃饭 بواسطة 王鹏</string>
     <string name="about_with_care">مبني على Fud AI بواسطة Apoorv Darshan</string>
-    <string name="about_share_message">أتتبّع وجباتي مع 好好吃饭، وهو مشتق من Fud AI بدون إعلانات. التقط صورة أو تحدّث أو اكتب، ويسجّل الذكاء الاصطناعي السعرات الحرارية. التطبيق مفتوح المصدر، وتبقى بياناتك على جهازك.\n\nالمصدر: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">أتتبّع وجباتي مع 好好吃饭، وهو مشتق من Fud AI بدون إعلانات. التقط صورة أو تحدّث أو اكتب، ويسجّل الذكاء الاصطناعي السعرات الحرارية. التطبيق مفتوح المصدر، وتبقى بياناتك على جهازك.\n\nالمصدر: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">شارك 好好吃饭</string>
 
     <!-- Notifications -->

@@ -441,7 +441,7 @@ export const ro = Object.freeze({
   "install.help_step_browser_menu": "Atingeți meniul browserului (⋮).",
   "install.help_ddg_step_add": "Atingeți „Adaugă la ecranul de pornire” / „Adaugă la pornire”.",
   "install.help_ddg_step_blocked": "Dacă nu se întâmplă nimic, este posibil ca launcher-ul să blocheze scurtăturile. Încercați Chrome sau Firefox ori setați o aplicație Home în Setări Android → Aplicații → Aplicații implicite.",
-  "install.help_ddg_note": "Pentru o aplicație instalată pe tot ecranul, deschideți https://chompass.app/app/ în Chrome, Edge sau Brave, apoi folosiți Instalare aplicație / Adaugă la ecranul de pornire.",
+  "install.help_ddg_note": "Pentru o aplicație instalată pe tot ecranul, deschideți {appUrl} în Chrome, Edge sau Brave, apoi folosiți Instalare aplicație / Adaugă la ecranul de pornire.",
   "install.help_firefox_tip": "Firefox pe Android instalează din meniul browserului (nu există pop-up de instalare în pagină):",
   "install.help_step_firefox_menu": "Atingeți meniul Firefox (⋮).",
   "install.help_firefox_step_add": "Atingeți „Adaugă la ecranul de pornire” sau „Adaugă aplicația la ecranul de pornire”.",

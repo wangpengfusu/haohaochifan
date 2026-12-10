@@ -603,9 +603,9 @@
     <string name="about_report_issue">समस्या की रिपोर्ट करें</string>
     <string name="about_request_feature">फीचर का अनुरोध करें</string>
     <string name="about_privacy">गोपनीयता नीति</string>
-    <string name="about_made_by">fitguy द्वारा 好好吃饭</string>
+    <string name="about_made_by">王鹏 द्वारा 好好吃饭</string>
     <string name="about_with_care">Apoorv Darshan के Fud AI पर आधारित</string>
-    <string name="about_share_message">मैं 好好吃饭 से अपने भोजन ट्रैक कर रहा हूँ, जो Fud AI का विज्ञापन-मुक्त फ़ोर्क है। फ़ोटो खींचें, बोलें या टाइप करें, और AI कैलोरी लॉग कर देता है। ओपन सोर्स, और आपका डेटा आपके डिवाइस पर ही रहता है।\n\nस्रोत: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">मैं 好好吃饭 से अपने भोजन ट्रैक कर रहा हूँ, जो Fud AI का विज्ञापन-मुक्त फ़ोर्क है। फ़ोटो खींचें, बोलें या टाइप करें, और AI कैलोरी लॉग कर देता है। ओपन सोर्स, और आपका डेटा आपके डिवाइस पर ही रहता है।\n\nस्रोत: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭 शेयर करें</string>
 
     <!-- Notifications -->

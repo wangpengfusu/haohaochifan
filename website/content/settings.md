@@ -227,13 +227,13 @@ App info. Rows differ by client.
 
 | Setting | What it does |
 | --- | --- |
-| Check for updates (Android) | Looks up the latest Codeberg release. |
+| Check for updates (Android) | Looks up the latest stable 好好吃饭 GitHub release. |
 | Share the app (Android) | Share link to 好好吃饭. |
 | Open source | License and source. |
 | Credits (Android) | Third-party notices. |
-| Report issue (Android) | Opens the Codeberg issue tracker. |
+| Report issue (Android) | Opens the 好好吃饭 GitHub issue tracker. |
 | Privacy | Privacy policy. |
-| Donate | Ko-fi ("buy fitguy a yogurt"). |
+| Project releases | Opens [the 好好吃饭 releases](https://github.com/wangpengfusu/haohaochifan/releases). |
 | Calculation methods (PWA) | Short register of BMR, TDEE, macros, forecast, Adaptive Goals, and body-fat formulas, with a link to the full notes. |
 
 ## PWA only: Install app
@@ -246,4 +246,4 @@ Under App & Display → Install. Hidden when the PWA is already running standalo
 
 ## Where the numbers come from
 
-Formulas for BMR, TDEE, calorie targets, macros, and water are in the [calculation methods](https://codeberg.org/fitguy/chompass/src/branch/main/docs/CALCULATION_METHODS.md) notes. The Android app also has in-app ⓘ dialogs and a Calculation Methods screen.
+Formulas for BMR, TDEE, calorie targets, macros, and water are in the [calculation methods](https://github.com/wangpengfusu/haohaochifan/blob/main/docs/CALCULATION_METHODS.md) notes. The Android app also has in-app ⓘ dialogs and a Calculation Methods screen.

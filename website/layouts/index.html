@@ -14,49 +14,37 @@
 
         <div class="hero-copy">
           <h1 id="hero-brand" class="hero-brand">{{ partial "wordmark.html" . }}</h1>
-          <p class="hero-tag">Every bite, on course.</p>
+          <p class="hero-tag">吃饭、运动，都可以慢慢来。</p>
           <p class="hero-sub">
-            Private calorie tracking for Android and the browser.<br />
-            Bring your own AI key, or run Gemma&nbsp;4 on-device.
+            Log meals, plan workouts, and talk with Luli.<br />
+            Connect your Bailian Beijing API key to use AI features.
           </p>
         </div>
 
-        <div class="install-grid" aria-label="Get Chompass">
+        <div class="install-grid" aria-label="Get 好好吃饭">
           <a class="platform-card" href="{{ "app/" | relURL }}">
             <span class="platform-card__tag">web app</span>
             <span class="platform-card__name">Open the PWA</span>
             <span class="platform-card__desc">Runs in any modern browser: phone, tablet, or desktop.</span>
-            <span class="platform-card__link">chompass.app/app</span>
-          </a>
-          <a class="platform-card" href="{{ .Site.Params.obtainium }}">
-            <span class="platform-card__tag">android</span>
-            <span class="platform-card__name">Get it on Obtainium</span>
-            <span class="platform-card__desc">Keeps you updated straight from Codeberg releases.</span>
-            <span class="platform-card__link">{{ .Site.Params.apkSizeNote }} APK</span>
+            <span class="platform-card__link">好好吃饭 Web</span>
           </a>
           <a class="platform-card" href="{{ .Site.Params.releases }}">
             <span class="platform-card__tag">apk</span>
             <span class="platform-card__name">Download the APK</span>
-            <span class="platform-card__desc">Direct install, all architectures, plus checksums.</span>
-            <span class="platform-card__link">v{{ .Site.Params.version }} · codeberg</span>
-          </a>
-          <a class="platform-card" href="{{ .Site.Params.fdroid }}">
-            <span class="platform-card__tag">f-droid</span>
-            <span class="platform-card__name">Get it on F-Droid</span>
-            <span class="platform-card__desc">Open-source app store, no account needed.</span>
-            <span class="platform-card__link">app.chompass</span>
+            <span class="platform-card__desc">Android 8.0 and later. Preview APK and checksums.</span>
+            <span class="platform-card__link">GitHub Releases</span>
           </a>
         </div>
 
         <p class="install-note">
-          The web app installs like a native app on desktop, phone, and tablet. It covers diary, progress charts, AI entry with your own key, and shared JSON export. The Android app adds Health Connect, widgets, notifications, and on-device Gemma&nbsp;4.
+          The web app installs like a native app on desktop, phone, and tablet. It covers diary, progress charts, AI entry with your own key, and shared JSON export. The Android app also supports Health Connect, widgets, and notifications.
         </p>
         </div>
       </section>
 
       {{- $usageMp4 := fileExists "static/video/chompass-usage.mp4" -}}
       {{- $poster := fileExists "static/video/chompass-poster.jpg" -}}
-      <section class="lander__video" aria-label="Chompass in action" data-live-hero>
+      <section class="lander__video" aria-label="好好吃饭 in action" data-live-hero>
         {{- if $usageMp4 -}}
         <video src="{{ "video/chompass-usage.mp4" | relURL }}" autoplay muted loop playsinline preload="none"
           {{- if $poster }} poster="{{ "video/chompass-poster.jpg" | relURL }}"{{ end }}>
@@ -103,7 +91,7 @@
             note.style.cssText =
               "margin:0;padding:4rem 1.5rem;text-align:center;color:#b9a8b3;background:#170e16;font:16px/1.5 system-ui,sans-serif;";
             note.textContent =
-              "The demo needs a web server. Open http://localhost:1313/Chompass/ instead.";
+              "The demo needs a web server. Open the local site over HTTP.";
             host.textContent = "";
             host.appendChild(note);
           })();
@@ -181,10 +169,10 @@
           <div class="stat">
             <span class="stat__mark">[*]</span>
             <div class="stat__label">
-              <span class="stat__name">Typed entry within 20%</span>
+              <span class="stat__name">Upstream typed entry within 20%</span>
               <strong class="stat__value">~90%</strong>
             </div>
-            <p class="stat__desc">Measured against labeled datasets; methodology is public.</p>
+            <p class="stat__desc">Measured on the upstream model against labeled datasets.</p>
           </div>
           <div class="stat">
             <span class="stat__mark">[*]</span>
@@ -194,17 +182,9 @@
             </div>
             <p class="stat__desc">No ad SDKs, no trackers, no sign-in. Your diary and AI keys stay on your device.</p>
           </div>
-          <div class="stat stat--wide">
-            <span class="stat__mark">[*]</span>
-            <div class="stat__label">
-              <span class="stat__name">Universal APK vs upstream Fud AI</span>
-              <strong class="stat__value">~25%</strong>
-            </div>
-            <p class="stat__desc">Chompass is a fork of Fud AI, so diary JSON carries over. The v{{ .Site.Params.version }} universal APK is 21.5&nbsp;MiB; upstream v8.1 is 87&nbsp;MiB.</p>
-          </div>
         </div>
         <p class="stats-note">
-          Accuracy figures come from our published
+          Upstream accuracy figures come from the
           <a href="https://codeberg.org/fitguy/chompass/src/branch/main/docs/ACCURACY.md">accuracy write-up</a>.
           Product count as listed by Open Food Facts.
         </p>
@@ -235,7 +215,7 @@
               <span class="faq-item__question-text">Do I need an account?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              No. Chompass has no sign-in and no central user database. Diary, weight history, profile, and Coach chat stay on your device. Optional user-hosted WebDAV sync uses a server you configure.
+              No. 好好吃饭 has no sign-in and no central user database. Diary, weight history, profile, and Coach chat stay on your device. Optional user-hosted WebDAV sync uses a server you configure.
             </div>
           </li>
           <li class="faq-item">
@@ -245,7 +225,7 @@
               <span class="faq-item__question-text">How does the AI work?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              You bring the AI key: add your own model provider under Settings, and food analysis goes only to that provider. On Android you can opt into On-Device (Private), which runs Gemma&nbsp;4 on the device itself with no upload.
+              Connect an Alibaba Cloud Bailian Beijing API key in the app to chat with Luli or analyze meal photos.
             </div>
           </li>
           <li class="faq-item">
@@ -255,7 +235,7 @@
               <span class="faq-item__question-text">Web app or Android app?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              Both. The <a href="{{ "app/" | relURL }}">installable PWA</a> runs in any modern browser on phone, tablet, or desktop. The Android app adds a live calorie budget on the home ring, Health Connect, widgets, notifications, and on-device Gemma&nbsp;4. Diary and body-metrics JSON match across clients.
+              Both. The <a href="{{ "app/" | relURL }}">installable PWA</a> runs in any modern browser on phone, tablet, or desktop. The Android app adds a live calorie budget on the home ring, Health Connect, widgets, and notifications. Diary and body-metrics JSON match across clients.
             </div>
           </li>
           <li class="faq-item">
@@ -265,7 +245,7 @@
               <span class="faq-item__question-text">How accurate is food logging?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              We test against labeled datasets and publish the results. Typed entry with a stated portion lands within 20% about 90% of the time; photo entry is harder, and that gap is industry-wide. Full methodology: <a href="https://codeberg.org/fitguy/chompass/src/branch/main/docs/ACCURACY.md">accuracy write-up</a>.
+              Luli estimates meal nutrition. You can review the food, portion, and nutrition before saving. For historical upstream benchmarks, see the <a href="https://codeberg.org/fitguy/chompass/src/branch/main/docs/ACCURACY.md">accuracy write-up</a>.
             </div>
           </li>
           <li class="faq-item">
@@ -275,7 +255,7 @@
               <span class="faq-item__question-text">Can I move my data from Fud AI?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              Yes. In Fud AI, export your diary as JSON, then import it in Chompass via Settings. Weight and body data import through the matching import option too.
+              Yes. In Fud AI, export your diary as JSON, then import it in 好好吃饭 via Settings. Weight and body data import through the matching import option too.
             </div>
           </li>
           <li class="faq-item">
@@ -285,7 +265,7 @@
               <span class="faq-item__question-text">Is it on the Play Store?</span>
             </button>
             <div class="faq-item__answer" hidden>
-              No. Chompass is on <a href="{{ .Site.Params.fdroid }}">F-Droid</a>, and also ships from <a href="{{ .Site.Params.repo }}">Codeberg</a> (APK or <a href="{{ .Site.Params.obtainium }}">Obtainium</a>) on Android, plus a PWA in the browser.
+              Get the Android preview from <a href="{{ .Site.Params.releases }}">GitHub Releases</a>, or use the <a href="{{ "app/" | relURL }}">browser app</a>.
             </div>
           </li>
         </ul>
@@ -294,15 +274,14 @@
       <section class="lander__cta" aria-labelledby="cta-heading">
         <div class="cta-copy">
           <h2 id="cta-heading">Start tracking privately</h2>
-          <p>Free, open source, and yours. Bring any AI key, or none.</p>
+          <p>Start with your diary and training plan. Connect Bailian when you want to chat with Luli.</p>
           <div class="cta-platforms">
             <span class="cta-platform">Android</span>
             <span class="cta-platform">Browser PWA</span>
             <span class="cta-platform">Health Connect</span>
-            <span class="cta-platform">On-device AI</span>
           </div>
           <a class="read-more" href="{{ "download/" | relURL }}">
-            <span>Install Chompass</span>
+            <span>Install 好好吃饭</span>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6.5 12H17M13 16.5L17.5 12L13 7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
             </svg>

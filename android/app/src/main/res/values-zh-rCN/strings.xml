@@ -688,7 +688,7 @@
     <string name="about_request_feature">请求功能</string>
     <string name="about_privacy">隐私政策</string>
     <string name="about_with_care">基于 Apoorv Darshan 的 Fud AI</string>
-    <string name="about_share_message">我用 好好吃饭 记录餐食，这是 Fud AI 的无广告分支。拍张照、说出来或打出来，AI 就会记下热量。开源，数据留在你的设备上。\n\n来源：https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">我用 好好吃饭 记录餐食，这是 Fud AI 的无广告分支。拍张照、说出来或打出来，AI 就会记下热量。开源，数据留在你的设备上。\n\n来源：https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">分享 好好吃饭</string>
 
     <!-- Notifications -->
@@ -2038,7 +2038,8 @@
         <item quantity="one">添加共享餐食</item>
         <item quantity="other">添加 %1$d 份共享餐食</item>
     </plurals>
-    <string name="about_made_by">好好吃饭，作者 fitguy</string>
+    <string name="about_releases">项目发布页</string>
+    <string name="about_made_by">好好吃饭，作者 王鹏</string>
     <string name="settings_custom_url_placeholder">https://ni-de-endpoint.com/v1</string>
     <string name="speech_key_placeholder_deepgram">令牌 你的-deepgram-密钥</string>
     <string name="fasting">间歇性禁食</string>

@@ -440,7 +440,7 @@ export const nl = Object.freeze({
   "install.help_step_browser_menu": "Tik op het browsermenu (⋮).",
   "install.help_ddg_step_add": "Tik op “Voeg aan beginscherm toe” / “Voeg toe aan beginscherm”.",
   "install.help_ddg_step_blocked": "Als er niets gebeurt, blokkeert je launcher mogelijk snelkoppelingen. Probeer Chrome of Firefox, of stel een Home-app in via Android Instellingen → Apps → Standaardapps.",
-  "install.help_ddg_note": "Voor een volledig scherm geïnstalleerde app: open https://chompass.app/app/ in Chrome, Edge of Brave en gebruik daarna App installeren / Voeg aan beginscherm toe.",
+  "install.help_ddg_note": "Voor een volledig scherm geïnstalleerde app: open {appUrl} in Chrome, Edge of Brave en gebruik daarna App installeren / Voeg aan beginscherm toe.",
   "install.help_firefox_tip": "Firefox op Android installeert via het browsermenu (er is geen installatiepop-up op de pagina):",
   "install.help_step_firefox_menu": "Tik op het Firefox-menu (⋮).",
   "install.help_firefox_step_add": "Tik op “Voeg aan beginscherm toe” of “Voeg app toe aan beginscherm”.",

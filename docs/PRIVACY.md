@@ -1,6 +1,6 @@
 # 好好吃饭 Privacy Policy
 
-好好吃饭 is an ad-free calorie tracker forked from [Fud AI](https://github.com/apoorvdarshan/fud-ai). Available as an Android app and a browser PWA.
+好好吃饭 is a meal diary and fitness planner with Luli, based on [Chompass](https://codeberg.org/fitguy/chompass) and [Fud AI](https://github.com/apoorvdarshan/fud-ai). Available as an Android app and a browser PWA.
 
 ## Summary
 
@@ -43,16 +43,16 @@ The app stores locally:
 |---------|----------------|-------|
 | AI features (see [AI data sharing by feature](#ai-data-sharing-by-feature)) | Food photos, meal text, chat context, profile, and diary totals, depending on the feature | Your configured AI provider |
 | Barcode scan | Scanned barcode. When Open Food Facts has a front product photo, it is also fetched from Open Food Facts' image CDN for display on your device | Open Food Facts public API / image CDN |
-| Offline barcode packs (Android) | Nothing about your scans. A one-off download fetches a static pack file (barcode → name, brand, per-100g macros) from this project's Codeberg releases — only when you tap Download in Settings → Food & Entry → Offline product data, Wi-Fi-only by default. Scans themselves never query anywhere new | Codeberg release assets |
+| Offline barcode packs (Android) | Nothing about your scans. A one-off download fetches a static pack file (barcode → name, brand, per-100g macros) from the upstream Codeberg releases — only when you tap Download in Settings → Food & Entry → Offline product data, Wi-Fi-only by default. Scans themselves never query anywhere new | Codeberg release assets |
 | Packaged-product search (Android) | The product or brand search string you type, while Open Food Facts search is on (on by default; switch it off in Settings or on the Add Food sheet's databases heading). Query only, never diary data | Open Food Facts public API |
 | Food photos (barcode hint) | Barcodes decoded from food photos are looked up on Open Food Facts | Open Food Facts public API |
 | Weather widget | Your chosen city name and its coordinates | Open-Meteo (openweather-style forecast API, no account) |
 | Voice entry (cloud STT providers) | The recorded audio clip, only when you select Whisper / Gemini / Deepgram / AssemblyAI in Settings | Your configured STT provider. **Default voice input is on-device and sends nothing.** |
 | Health Connect | Nutrition, weight, body fat, height (write); bone mass, body water, lean body mass, sleep, resting heart rate, hydration, steps, energy (read) if you enable sync | Google Health Connect **on-device** (Android 14+: system module; Android 13 and lower: optional Play Store APK). No 好好吃饭 cloud. |
 | User-hosted sync | Sync document (diary, metrics, water, favorites, recipes; not API keys or food photos) | WebDAV URL you configure |
-| App update check | Nothing app-specific: one anonymous request for the latest release tag, compared locally. Runs at app start and when you open Settings → About | Codeberg releases API |
+| App update check | Nothing app-specific: one anonymous request for the latest release tag, compared locally. Runs at app start and when you open Settings → About | 好好吃饭 GitHub releases API |
 
-Optional **Health Connect background sync** (off by default, requires an explicit background-read permission) only reads from Health Connect on-device on a periodic schedule; it sends nothing off the device. User-hosted WebDAV sync runs when you tap **Sync now**, or optionally once per day when you open the app if you enable **Sync on open**. The Android local backup option writes a sync document without photo refs as 好好吃饭-sync.json in a folder you choose; depending on the provider you pick, that folder can be on this device or in a cloud service, and that provider may upload the diary. It writes on demand or once per day when you open the app and does not import the file.
+Optional **Health Connect background sync** (off by default, requires an explicit background-read permission) only reads from Health Connect on-device on a periodic schedule; it sends nothing off the device. User-hosted WebDAV sync runs when you tap **Sync now**, or optionally once per day when you open the app if you enable **Sync on open**. The Android local backup option writes a sync document without photo refs as `Chompass-sync.json` in a folder you choose; depending on the provider you pick, that folder can be on this device or in a cloud service, and that provider may upload the diary. It writes on demand or once per day when you open the app and does not import the file.
 
 On Android 14+, Health Connect is a system/Mainline module. 好好吃饭 never requires installing the old Play Store Health Connect APK on those versions, and does not require sandboxed Play. If your ROM does not expose the Health Connect service to apps, use diary / body-metrics export/import (or WebDAV) instead.
 好好吃饭 does not sell or share your health data for advertising.

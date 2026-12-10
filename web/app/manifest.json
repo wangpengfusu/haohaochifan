@@ -2,7 +2,7 @@
   "id": "./",
   "name": "好好吃饭",
   "short_name": "好好吃饭",
-  "description": "Ad-free calorie tracker. Installable PWA for any modern browser (Chromium works best).",
+  "description": "Log meals, plan workouts, and talk with Luli in 好好吃饭.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

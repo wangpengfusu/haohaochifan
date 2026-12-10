@@ -96,7 +96,7 @@ manifest `orientation` is `any` so desktop landscape works.
   know `.webmanifest` (falls back to sniff → `text/plain` + `nosniff`).
   After a rename, also change file bytes (e.g. add `"id"`) so git-pages does
   not reuse the old blob’s stored Content-Type by hash. Fields: `id` /
-  `name` / `short_name` / `start_url`+`scope` under `/Chompass/app/`,
+  `name` / `short_name` / `start_url`+`scope` relative to the deployed app directory,
   `display: standalone`, icons (any + maskable).
 - Theme color, viewport-fit, apple-touch meta tags.
 - Nav links have visible text; FABs have `aria-label`.

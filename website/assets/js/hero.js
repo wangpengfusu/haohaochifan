@@ -13,7 +13,7 @@
       var note = document.createElement("p");
       note.className = "hero-file-note";
       note.textContent =
-        "The demo needs a web server. Open http://localhost:1313/Chompass/ instead.";
+        "The demo needs a web server. Open the local site over HTTP.";
       fileHost.appendChild(note);
     }
     return;
@@ -137,7 +137,7 @@
     },
     "ai-stream": {
       title: "Watch the estimate fill in",
-      desc: "Watch calories, protein, carbs, and fat appear as Chompass reads your note. Nothing is saved until you approve it.",
+      desc: "Watch calories, protein, carbs, and fat appear as 好好吃饭 reads your note. Nothing is saved until you approve it.",
     },
     "ai-review": {
       title: "You approve every entry",
@@ -157,7 +157,7 @@
     },
     "plate-scan": {
       title: "Log a meal from a photo",
-      desc: "Snap your plate and Chompass reads it like a label. Macros come back before anything is saved."
+      desc: "Snap your plate and 好好吃饭 reads it like a label. Macros come back before anything is saved."
     },
     "trend-warp-close": {
       title: "See the real trend behind daily weigh-ins"

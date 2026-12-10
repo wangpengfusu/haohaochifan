@@ -59,7 +59,7 @@ Mac「系统设置 → Wi-Fi → 已连接网络的详细信息 → TCP/IP」可
 2. 粘贴执行：
 
 ```bash
-cd '/Users/zhang/Documents/ChatGPT/AI项目/Chompass-main'
+# 在好好吃饭仓库根目录执行
 python3 tools/health-bridge/server.py
 ```
 
@@ -87,7 +87,7 @@ python3 tools/health-bridge/server.py
 第一次启动会自动生成：
 
 ```text
-Chompass-main/tools/health-bridge/.local/keys.json
+tools/health-bridge/.local/keys.json
 ```
 
 文件里有两个字段：

@@ -4,7 +4,7 @@ description: Food logging, meal components, recipes, AI entry with your own key,
 layout: single
 ---
 
-Calorie and macro tracking as an [installable PWA](https://chompass.app/app/) in any modern browser and as an Android app. Log food, review meal components, save recipes, and export open JSON on both clients.
+好好吃饭 runs on Android and as an [installable PWA](../app/). Record meals, follow a weekly fitness plan, and chat with Luli.
 
 <figure class="shot-grid">
   <div class="shot"><img src="/screenshots/home.png" alt="Home screen in dark theme" width="200" height="433" loading="lazy" /><figcaption>Home: calorie ring, macros, meals</figcaption></div>
@@ -15,6 +15,10 @@ Calorie and macro tracking as an [installable PWA](https://chompass.app/app/) in
   <div class="shot"><img src="/screenshots/settings.png" alt="Settings hub in dark theme" width="200" height="433" loading="lazy" /><figcaption>Settings: providers, goals, data</figcaption></div>
 </figure>
 
+
+## Luli and fitness planning
+
+Open Luli from the main tabs to discuss meals, training, or your daily routine. Review any proposed changes before they become records. The fitness page shows a weekly schedule, completion status, and measurement trends.
 
 ## Food logging
 
@@ -39,7 +43,7 @@ Photo and text analysis shows clear progress steps (including barcode lookup whe
 
 ## Browser PWA
 
-The [好好吃饭 PWA](https://chompass.app/app/) runs in any modern browser on phone, tablet, or desktop (including desktop webcams for meal photos and barcode). Install to the home screen or dock when offered. Covers diary, progress, AI entry and Coach with your own key, settings, and onboarding. Diary and body-metrics JSON match the Android app. Chromium-based browsers work best for install, camera barcode, and speech; Firefox and Safari work with some feature gaps.
+The [好好吃饭 PWA](../app/) runs in any modern browser on phone, tablet, or desktop (including desktop webcams for meal photos and barcode). Install to the home screen or dock when offered. Covers diary, progress, AI entry and Coach with your own key, settings, and onboarding. Diary and body-metrics JSON match the Android app. Chromium-based browsers work best for install, camera barcode, and speech; Firefox and Safari work with some feature gaps.
 
 **Android-app extras:** Health Connect, widgets, notifications, and on-device Gemma 4.
 
