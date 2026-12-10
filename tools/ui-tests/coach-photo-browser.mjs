@@ -163,7 +163,11 @@ try {
  assert.match(await js('document.querySelector(".calorie-ring__sub").textContent'),/2,?000/);
  await click('#bottom-nav a[href="#/fitness"]');await wait('!!document.querySelector("fitness-plan-view")');
  await wait('document.querySelector("fitness-plan-view").textContent.includes("一起好好吃饭")');
- assert.match(await js('document.querySelector(".fitness-meal-guidance").textContent'),/早餐燕麦和鸡蛋/);
+ assert.equal(await js('!!document.querySelector(".fitness-meal-guidance")'), false);
+ assert.match(await js(`(async () => {
+   const { prefs } = await import("./src/lib/db.js");
+   return (await prefs.load()).fitnessPlan.nutrition.guidance;
+ })()`), /早餐燕麦和鸡蛋/);
  await click('[data-edit]');
  await js(`const minutes=document.querySelector('#fitness-minutes');minutes.value='45';minutes.dispatchEvent(new Event('input'))`);
  await click('[data-rhythm] button[type="submit"]');

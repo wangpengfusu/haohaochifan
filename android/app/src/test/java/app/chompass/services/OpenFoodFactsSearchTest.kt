@@ -177,7 +177,7 @@ class OpenFoodFactsSearchTest {
 
         val userAgent = drainRequests().single().getHeader("User-Agent")
         assertNotNull(userAgent)
-        assertTrue(userAgent!!.startsWith("Chompass/"))
+        assertTrue(userAgent!!.startsWith("HaoHaoChiFan/Android/"))
     }
 
     @Test
