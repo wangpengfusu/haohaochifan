@@ -416,6 +416,7 @@
     <string name="speech_error_unknown_format">Sprachfehler (%1$d)</string>
 
     <string name="nav_home">Start</string>
+    <string name="nav_zhouzhou">Luli</string>
 
     <string name="nav_progress">Fortschritt</string>
 
@@ -2479,6 +2480,7 @@ für dich ein</string>
     <string name="about_version_format">Version %1$s</string>
 
     <string name="about_rate">App bewerten</string>
+    <string name="about_releases">Projektveröffentlichungen</string>
 
     <string name="about_share">App teilen</string>
 
@@ -4576,6 +4578,22 @@ für dich ein</string>
     <string name="fitness_profile_percentage_points">Prozentpunkte</string>
     <string name="fitness_profile_update">Daten aktualisieren</string>
     <string name="fitness_profile_progress">Körperverlauf</string>
+    <string name="fitness_watch_energy">Aktive Energie</string>
+    <string name="fitness_watch_kcal">kcal</string>
+    <string name="fitness_watch_loading">Aktivitätsdaten werden geladen…</string>
+    <string name="fitness_watch_no_activity">Keine Apple-Watch-Daten der letzten 7 Tage</string>
+    <string name="fitness_watch_not_connected">Nicht verbunden</string>
+    <string name="fitness_watch_settings">Importeinstellungen</string>
+    <string name="fitness_watch_settings_title">Apple Watch – Importeinstellungen</string>
+    <string name="fitness_watch_setup">Einrichten</string>
+    <string name="fitness_watch_source">iPhone Health</string>
+    <string name="fitness_watch_step_unit">Schritte</string>
+    <string name="fitness_watch_steps">Schritte</string>
+    <string name="fitness_watch_sync_time">Importiert %1$s</string>
+    <string name="fitness_watch_today_energy">Aktive Energie heute</string>
+    <string name="fitness_watch_today_steps">Schritte heute</string>
+    <string name="fitness_watch_waiting">Wartet auf den ersten Import</string>
+    <string name="fitness_watch_week">Letzte 7 Tage · %1$s</string>
     <string name="fitness_next_week">Nächste Woche</string>
     <string name="fitness_no_actions">Bitte Luli um Übungen für diese Einheit.</string>
     <string name="fitness_page_title">Mein Trainingsplan</string>

@@ -222,6 +222,18 @@
       ]
     },
     {
+      "key": "fitness_watch_kcal",
+      "locales": [
+        "de"
+      ]
+    },
+    {
+      "key": "fitness_watch_source",
+      "locales": [
+        "de"
+      ]
+    },
+    {
       "key": "food_search_source_off",
       "locales": [
         "*"
@@ -408,6 +420,12 @@
       "locales": [
         "it",
         "nl"
+      ]
+    },
+    {
+      "key": "nav_zhouzhou",
+      "locales": [
+        "de"
       ]
     },
     {
