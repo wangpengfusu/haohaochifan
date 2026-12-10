@@ -4,7 +4,6 @@ import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
-import { mealGuidancePreview } from "../lib/coach-plan.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
 
 /** @typedef {import("../lib/db.js").AppPrefs["fitnessPlan"]} Plan */
@@ -24,7 +23,6 @@ function copy() {
     restTip: "想动一动的话，可以轻松散步或做几下舒展。",
     name: "计划名称", instructions: "训练内容",
     failed: "保存失败，请刷新后重试。", editWithLuli: "和 Luli 修改完整计划", stages: phaseLabels, close: "关闭",
-    nutrition: "饮食建议", moreAdvice: "查看更多",
   } : {
     title: "My fitness plan", plan: "Current plan", edit: "Edit schedule", frequency: "Weekly training", duration: "Session length",
     days: "days", minutes: "min", thisWeek: "This week", pastWeek: "Training history", previous: "Previous week", next: "Next week",
@@ -37,7 +35,6 @@ function copy() {
     restTip: "A light walk or a little stretching is an option if you feel like moving.",
     name: "Plan name", instructions: "Workout instructions",
     failed: "Could not save. Refresh and try again.", editWithLuli: "Edit the full plan with Luli", stages: ["Warm-up", "Strength", "Cool-down"], close: "Close",
-    nutrition: "Nutrition advice", moreAdvice: "Ask Luli",
   };
 }
 
@@ -101,8 +98,6 @@ export class FitnessPlanView extends HTMLElement {
   render() {
     const c = copy();
     const plan = this.plan;
-    const mealGuidance = plan?.nutrition?.guidance?.trim();
-    const guidancePreview = mealGuidance ? mealGuidancePreview(mealGuidance, 4, 80) : null;
     const days = [...new Set(plan?.trainingDays)].filter(day => weekdays.includes(day)).sort();
     const minutes = Math.min(180, Math.max(10, plan?.sessionMinutes ?? 30));
     this.innerHTML = `
@@ -120,11 +115,6 @@ export class FitnessPlanView extends HTMLElement {
           </div>
         </section>${this.renderWeek(days, minutes)}`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
-        ${mealGuidance && guidancePreview ? `<section class="fitness-meal-guidance" aria-labelledby="fitness-meal-title">
-          <h2 id="fitness-meal-title">${c.nutrition}</h2>
-          <p class="meal-guidance-copy" aria-label="${c.nutrition}">${escapeHtml(guidancePreview.text)}</p>
-          <a href="#/coach?request=meal-advice">${c.moreAdvice}<span aria-hidden="true"> ›</span></a>
-        </section>` : ""}
         ${renderFitnessProfile({
           ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
         })}

@@ -2999,6 +2999,20 @@
     <string name="fitness_profile_percentage_points">个百分点</string>
     <string name="fitness_profile_update">更新资料</string>
     <string name="fitness_profile_progress">身体趋势</string>
-    <string name="fitness_meal_guidance">饮食建议</string>
-    <string name="fitness_guidance_more">查看更多</string>
+    <string name="fitness_watch_steps">步数</string>
+    <string name="fitness_watch_today_steps">今日步数</string>
+    <string name="fitness_watch_step_unit">步</string>
+    <string name="fitness_watch_energy">活动能量</string>
+    <string name="fitness_watch_today_energy">今日活动能量</string>
+    <string name="fitness_watch_kcal">千卡</string>
+    <string name="fitness_watch_week">近 7 天 · %1$s</string>
+    <string name="fitness_watch_source">iPhone 健康</string>
+    <string name="fitness_watch_sync_time">%1$s 导入</string>
+    <string name="fitness_watch_loading">正在读取活动数据…</string>
+    <string name="fitness_watch_not_connected">未连接</string>
+    <string name="fitness_watch_waiting">等待导入</string>
+    <string name="fitness_watch_no_activity">近 7 天暂无 Apple Watch 活动样本</string>
+    <string name="fitness_watch_setup">去设置</string>
+    <string name="fitness_watch_settings">同步设置</string>
+    <string name="fitness_watch_settings_title">Apple Watch 同步设置</string>
 </resources>
