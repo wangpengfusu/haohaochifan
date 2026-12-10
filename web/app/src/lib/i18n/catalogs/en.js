@@ -804,7 +804,7 @@ export const en = Object.freeze({
 
   // settings.* (PWA UI audit sweep, 2026-08)
   "settings.about.install_tail": "this app on your phone or computer.",
-  "settings.about.brand_tagline": "Every bite, on course.",
+  "settings.about.brand_tagline": "Make time for meals and movement.",
   "settings.about.author": "Author · 王鹏",
   "settings.about.source": "Project source on GitHub",
   "settings.about.intro": "好好吃饭 browser PWA. Local storage, no analytics. Compatible with the Android app diary and body-metrics JSON.",
