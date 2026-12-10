@@ -2038,6 +2038,7 @@
         <item quantity="one">添加共享餐食</item>
         <item quantity="other">添加 %1$d 份共享餐食</item>
     </plurals>
+    <string name="about_brand_tagline">吃饭、运动，都可以慢慢来。</string>
     <string name="about_releases">项目发布页</string>
     <string name="about_made_by">好好吃饭，作者 王鹏</string>
     <string name="settings_custom_url_placeholder">https://ni-de-endpoint.com/v1</string>
