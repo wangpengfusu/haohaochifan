@@ -604,7 +604,7 @@
     <string name="about_request_feature">기능 요청</string>
     <string name="about_privacy">개인정보 처리방침</string>
     <string name="about_with_care">Apoorv Darshan의 Fud AI 기반</string>
-    <string name="about_share_message">好好吃饭로 식사를 기록하고 있어요. Fud AI의 광고 없는 포크예요. 사진을 찍거나 말하거나 입력하면 AI가 칼로리를 기록해 줘요. 오픈소스이고, 데이터는 기기에 남아요.\n\n출처: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">好好吃饭로 식사를 기록하고 있어요. Fud AI의 광고 없는 포크예요. 사진을 찍거나 말하거나 입력하면 AI가 칼로리를 기록해 줘요. 오픈소스이고, 데이터는 기기에 남아요.\n\n출처: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭 공유</string>
 
     <!-- Notifications -->
@@ -1956,7 +1956,7 @@
         <item quantity="one">공유 식사 추가</item>
         <item quantity="other">공유 식사 %1$d개 추가</item>
     </plurals>
-    <string name="about_made_by">好好吃饭, 제작 fitguy</string>
+    <string name="about_made_by">好好吃饭, 제작 王鹏</string>
     <string name="settings_custom_url_placeholder">https://dangsin-ui-endpoint.com/v1</string>
     <string name="speech_key_placeholder_deepgram">토큰 당신의-deepgram-키</string>
     <string name="fasting">단식</string>

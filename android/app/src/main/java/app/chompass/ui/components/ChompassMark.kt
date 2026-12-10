@@ -8,8 +8,6 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -38,23 +36,16 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.PlaceholderVerticalAlign as VerticalAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.ui.theme.AppMotion
@@ -82,11 +73,6 @@ internal object ChompassMarkGeometry {
         "M171.7 106.3A72 72 0 1 1 118.6 30.5A34 34 0 0 0 159 58.7A34 34 0 0 0 171.7 106.3Z"
     const val NeedleA = "M151.6 63.9L104.3 106.1L83.6 111.5Z"
     const val NeedleB = "M151.6 63.9L83.6 111.5L95.7 93.9Z"
-
-    /** Lowercase "o" counter for the wordmark: 60-unit box, 8-unit stroke. */
-    const val BittenO = "M54.15 23.53A25 25 0 1 1 40.57 7.34A9 9 0 0 0 41.49 20.36A9 9 0 0 0 54.15 23.53Z"
-    const val BittenOBox = 60f
-    const val BittenOStroke = 8f
 
     /** The chomp hinges at the bite, not at the dial centre. */
     val DialPivot = Offset(142f, 56f)
@@ -378,86 +364,19 @@ fun ChompassMark(
  * uses Peach700 (4.67:1 on cream) where the study's CSS uses Peach600 (3.24:1) — the
  * glyph is small and stroke-only, so the extra step keeps it legible at 13sp.
  */
-private const val WordmarkTailMixLight = 0.035f
-private const val WordmarkTailMixDark = 0.07f
-private const val WordmarkSplitGap = 0.045f
-
-/** Compose's inline placeholder rides above the baseline, while the site's
- *  bitten-o SVG box sits on it, so the drawn "o" reads ~3 px high at 26 sp.
- *  Drop the path by this many wordmark units (1 unit = 0.01 em) to put its ink
- *  bottom on the baseline like the site. */
-private const val BittenOBaselineDrop = 5f
-
 @Composable
 fun ChompassWordmark(
     modifier: Modifier = Modifier,
     fontSize: TextUnit,
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val biteColor = if (dark) BrandPalette.Peach300 else BrandPalette.Peach700
-    val tailColor = lerp(color, biteColor, if (dark) WordmarkTailMixDark else WordmarkTailMixLight)
-    val biteId = "chompass-bite"
-    val gapId = "chompass-split"
-    val text = remember(tailColor) {
-        buildAnnotatedString {
-            append("ch")
-            appendInlineContent(biteId, "o")
-            append("mp")
-            // Compose rejects an empty alternateText; a ZWNJ is silent in TalkBack
-            // and keeps the spoken name "Chompass" (no word break at the seam).
-            appendInlineContent(gapId, "\u200C")
-            withStyle(SpanStyle(color = tailColor)) { append("ass") }
-        }
-    }
-    val bitePath = remember {
-        PathParser().parsePathString(ChompassMarkGeometry.BittenO).toPath()
-    }
-
     Text(
-        text = text,
+        text = stringResource(R.string.app_name),
         modifier = modifier,
         color = color,
         style = MaterialTheme.typography.headlineMedium.copy(
             fontWeight = FontWeight.SemiBold,
             fontSize = fontSize,
-            letterSpacing = (-0.035).em,
-        ),
-        inlineContent = mapOf(
-            biteId to InlineTextContent(
-                // Square box like the study's 60-unit viewBox (CSS: .58em wide,
-                // baseline-anchored); a taller box left the glyph riding high.
-                placeholder = Placeholder(
-                    width = 0.60.em,
-                    height = 0.60.em,
-                    placeholderVerticalAlign = VerticalAlign.AboveBaseline,
-                ),
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val unit = size.minDimension / ChompassMarkGeometry.BittenOBox
-                    scale(unit, unit, pivot = Offset.Zero) {
-                        translate(top = BittenOBaselineDrop) {
-                            drawPath(
-                                path = bitePath,
-                                color = biteColor,
-                                style = Stroke(
-                                    width = ChompassMarkGeometry.BittenOStroke,
-                                    cap = StrokeCap.Round,
-                                    join = StrokeJoin.Round,
-                                ),
-                            )
-                        }
-                    }
-                }
-            },
-            gapId to InlineTextContent(
-                // Width only: an empty alt keeps the spoken name "Chompass".
-                placeholder = Placeholder(
-                    width = WordmarkSplitGap.em,
-                    height = 0.1.em,
-                    placeholderVerticalAlign = VerticalAlign.Center,
-                ),
-            ) {},
         ),
     )
 }

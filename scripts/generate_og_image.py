@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a 1200x630 Open Graph card for the Chompass project site."""
+"""Generate a 1200x630 Open Graph card for the 好好吃饭 project site."""
 
 from __future__ import annotations
 
@@ -22,25 +22,24 @@ MUTED = (185, 168, 179)
 
 def _font_candidates(bold: bool) -> list[Path]:
     """Prefer real TTFs — Pillow's default bitmap font ignores size and is ~10px."""
-    pick = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    candidates: list[Path] = []
+    pick = "NotoSansCJK-Bold.ttc" if bold else "NotoSansCJK-Regular.ttc"
+    candidates = [Path("/System/Library/Fonts/Hiragino Sans GB.ttc")]
+    candidates.extend(Path("/usr/share/fonts/opentype/noto") / pick for pick in [
+        pick, "NotoSansCJK-Regular.ttc",
+    ])
 
     # WSL: Windows host fonts
     win = Path("/mnt/c/Windows/Fonts")
     if bold:
         candidates.extend(
             [
-                win / "segoeuib.ttf",
-                win / "arialbd.ttf",
-                win / "calibrib.ttf",
+                win / "msyhbd.ttc",
             ]
         )
     else:
         candidates.extend(
             [
-                win / "segoeui.ttf",
-                win / "arial.ttf",
-                win / "calibri.ttf",
+                win / "msyh.ttc",
             ]
         )
 
@@ -53,16 +52,6 @@ def _font_candidates(bold: bool) -> list[Path]:
         Path("/usr/share/fonts/truetype/noto"),
     ):
         candidates.append(base / pick)
-        if bold:
-            candidates.append(base / "NotoSans-Bold.ttf")
-        else:
-            candidates.append(base / "NotoSans-Regular.ttf")
-
-    # Nix: dejavu_fonts from a prior nix shell / store
-    nix_store = Path("/nix/store")
-    if nix_store.is_dir():
-        for dejavu_root in sorted(nix_store.glob("*-dejavu-fonts-*/share/fonts/truetype")):
-            candidates.append(dejavu_root / pick)
 
     # Optional explicit override
     override = os.environ.get("CHOMPASS_OG_FONT_BOLD" if bold else "CHOMPASS_OG_FONT")
@@ -78,7 +67,7 @@ def load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
             return ImageFont.truetype(str(path), size=size)
     raise SystemExit(
         "No scalable TTF found for OG text (Pillow default bitmap is ~10px and "
-        "ignores size). Install DejaVu/Noto, or on WSL ensure "
+        "ignores size). Install Noto Sans CJK, or on WSL ensure "
         "/mnt/c/Windows/Fonts is readable, or set CHOMPASS_OG_FONT / "
         "CHOMPASS_OG_FONT_BOLD."
     )
@@ -109,12 +98,11 @@ def main() -> None:
     url_font = load_font(30, bold=False)
 
     text_x = logo_x + logo_size + 44
-    title = "Chompass"
-    tag = "Private calorie tracking"
-    sub_line = "Android and browser. Your AI key. No ads."
+    title = "好好吃饭"
+    tag = "Meal diary and fitness plans"
+    sub_line = "Meet Luli, your AI companion."
 
-    # Top-left anchoring + textbbox so descenders (the "p" in Chompass) clear
-    # the next line instead of colliding with "tracking".
+    # Measure each line before positioning the copy.
     anchor = "lt"
     title_h = (
         draw.textbbox((0, 0), title, font=title_font, anchor=anchor)[3]
@@ -147,7 +135,7 @@ def main() -> None:
         fill=MUTED,
         anchor=anchor,
     )
-    draw.text((64, HEIGHT - 56), "chompass.app", font=url_font, fill=MUTED, anchor=anchor)
+    draw.text((64, HEIGHT - 56), "作者 · 王鹏", font=url_font, fill=MUTED, anchor=anchor)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     img.save(OUT, format="PNG", optimize=True)

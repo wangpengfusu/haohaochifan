@@ -1367,9 +1367,9 @@
     <string name="about_request_feature">Özellik İste</string>
     <string name="about_privacy">Gizlilik Politikası</string>
     <string name="about_donate">Bana bir yoğurt ısmarla</string>
-    <string name="about_made_by">fitguy tarafından 好好吃饭</string>
+    <string name="about_made_by">王鹏 tarafından 好好吃饭</string>
     <string name="about_with_care">Apoorv Darshan\'ın Fud AI\'ı temel alınmıştır</string>
-    <string name="about_share_message">Yemeklerimi 好好吃饭 ile takip ediyorum; Fud AI\'ın reklamsız bir çatalı. Fotoğrafla, söyle veya yaz, AI kalorileri kaydetsin. Açık kaynak ve verilerin cihazında kalıyor.\n\nKaynak: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Yemeklerimi 好好吃饭 ile takip ediyorum; Fud AI\'ın reklamsız bir çatalı. Fotoğrafla, söyle veya yaz, AI kalorileri kaydetsin. Açık kaynak ve verilerin cihazında kalıyor.\n\nKaynak: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭\'ı Paylaş</string>
 
     <!-- Notifications -->

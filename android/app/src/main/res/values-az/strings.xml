@@ -595,7 +595,7 @@ bilirsən?</string>
     <string name="about_request_feature">Funksiya Tələb Et</string>
     <string name="about_privacy">Məxfilik Siyasəti</string>
     <string name="about_with_care">Apoorv Darshan tərəfindən hazırlanmış Fud AI əsasında</string>
-    <string name="about_share_message">Yeməklərimi 好好吃饭 ilə izləyirəm. Şəkil çək, danış və ya yaz, süni zəka kaloriləri qeyd etsin. Pulsuz, açıq mənbəlidir və məlumatların cihazında qalır.\n\nMənbə: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Yeməklərimi 好好吃饭 ilə izləyirəm. Şəkil çək, danış və ya yaz, süni zəka kaloriləri qeyd etsin. Pulsuz, açıq mənbəlidir və məlumatların cihazında qalır.\n\nMənbə: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">好好吃饭-ı Paylaş</string>
 
     <!-- Notifications -->
@@ -1957,7 +1957,7 @@ bilirsən?</string>
         <item quantity="one">Paylaşılmış yemək əlavə et</item>
         <item quantity="other">%1$d paylaşılmış yemək əlavə et</item>
     </plurals>
-    <string name="about_made_by">好好吃饭, fitguy tərəfindən</string>
+    <string name="about_made_by">好好吃饭, 王鹏 tərəfindən</string>
     <string name="month_may">May</string>
     <string name="settings_custom_url_placeholder">https://sizin-endpoint.com/v1</string>
     <string name="settings_server_url">Server URL</string>

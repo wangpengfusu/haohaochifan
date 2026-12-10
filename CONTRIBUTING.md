@@ -1,4 +1,4 @@
-# Contributing to Chompass
+# Contributing to 好好吃饭
 
 Android is the product of record; the PWA under `web/` stays data-compatible via shared fixtures. Environment setup: [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
@@ -46,7 +46,7 @@ Maintainer setup is WSL2 build + Windows host USB adb. If you are on **native Li
 
 ## Reporting issues
 
-File issues on [Codeberg](https://codeberg.org/fitguy/Chompass/issues). Two
+File issues on [GitHub](https://github.com/wangpengfusu/haohaochifan/issues). Two
 templates are available (bug report, feature request); questions can use a
 blank issue. A good report has: app version (Settings > About), phone model +
 Android version, and repro steps. Check the latest release first: the

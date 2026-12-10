@@ -75,7 +75,7 @@ object MealShare {
             "$prefix${e.name}: ${e.calories} kcal · $macros"
         }.toMutableList()
         lines.add("")
-        lines.add("Open in Chompass to add:")
+        lines.add("Open in 好好吃饭 to add:")
         lines.add(link(entries))
         return lines.joinToString("\n")
     }

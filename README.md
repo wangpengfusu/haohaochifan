@@ -1,5 +1,7 @@
 # 好好吃饭
 
+作者：王鹏
+
 <img src="web/app/icons/luli.png" alt="Luli，大耳朵星星伙伴" width="144" />
 
 Luli 是一个陪你记录饮食、安排运动和聊聊生活节奏的 AI 伙伴。第一次打开 App，点「打个招呼」就能进入对话。你可以先用默认健身计划，也可以以后再补体重等资料。
@@ -111,4 +113,4 @@ flowchart TD
 
 ## 开发
 
-Android 使用 Kotlin 和 Jetpack Compose。浏览器版运行原生 Web Components 和 ES 模块。两端的部分数据格式和计算通过共享契约及测试样例核对。[项目架构](docs/PROJECT_MEMORY.md) · [客户端功能对照](docs/PARITY.md) · [GPL-3.0 许可](LICENSE)
+Android 使用 Kotlin 和 Jetpack Compose。浏览器版运行原生 Web Components 和 ES 模块。两端的部分数据格式和计算通过共享契约及测试样例核对。[项目架构](docs/PROJECT_MEMORY.md) · [客户端功能对照](docs/PARITY.md) · [GPL-3.0 许可](LICENSE) · [上游与第三方署名](docs/NOTICE.md)

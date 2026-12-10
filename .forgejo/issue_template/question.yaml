@@ -8,9 +8,9 @@ body:
     attributes:
       value: |
         Questions are welcome. Check the
-        [documentation](https://codeberg.org/fitguy/Chompass/src/branch/main/docs/README.md)
+        [documentation](https://github.com/wangpengfusu/haohaochifan/blob/main/README.md)
         first; questions about calculations are usually answered by
-        [docs/CALCULATION_METHODS.md](https://codeberg.org/fitguy/Chompass/src/branch/main/docs/CALCULATION_METHODS.md).
+        [docs/CALCULATION_METHODS.md](https://github.com/wangpengfusu/haohaochifan/blob/main/docs/CALCULATION_METHODS.md).
     visible: [form]
   - type: textarea
     id: question

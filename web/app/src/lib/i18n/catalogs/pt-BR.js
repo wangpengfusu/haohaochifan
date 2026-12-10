@@ -441,7 +441,7 @@ export const pt_BR = Object.freeze({
   "install.help_step_browser_menu": "Toque no menu do navegador (⋮).",
   "install.help_ddg_step_add": "Toque em “Adicionar à tela de início” / “Adicionar à tela inicial”.",
   "install.help_ddg_step_blocked": "Se nada acontecer, seu launcher pode bloquear atalhos. Tente Chrome ou Firefox, ou defina um app Home em Configurações do Android → Apps → Apps padrão.",
-  "install.help_ddg_note": "Para um app instalado em tela cheia, abra https://chompass.app/app/ no Chrome, Edge ou Brave e use Instalar app / Adicionar à tela de início.",
+  "install.help_ddg_note": "Para um app instalado em tela cheia, abra {appUrl} no Chrome, Edge ou Brave e use Instalar app / Adicionar à tela de início.",
   "install.help_firefox_tip": "O Firefox no Android instala pelo menu do navegador (não há pop-up de instalação na página):",
   "install.help_step_firefox_menu": "Toque no menu do Firefox (⋮).",
   "install.help_firefox_step_add": "Toque em “Adicionar à tela de início” ou “Adicionar app à tela de início”.",

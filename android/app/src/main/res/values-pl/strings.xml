@@ -1371,9 +1371,9 @@
     <string name="about_request_feature">Zaproponuj funkcję</string>
     <string name="about_privacy">Polityka prywatności</string>
     <string name="about_donate">Kup mi jogurt</string>
-    <string name="about_made_by">好好吃饭 autorstwa fitguy</string>
+    <string name="about_made_by">好好吃饭 autorstwa 王鹏</string>
     <string name="about_with_care">Na bazie Fud AI autorstwa Apoorv Darshan</string>
-    <string name="about_share_message">Śledzę posiłki w 好好吃饭, darmowym (bez reklam) forku Fud AI. Zrób zdjęcie, powiedz lub wpisz, a AI zapisze kalorie. Open source, a dane zostają na Twoim urządzeniu.\n\nŹródło: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Śledzę posiłki w 好好吃饭, darmowym (bez reklam) forku Fud AI. Zrób zdjęcie, powiedz lub wpisz, a AI zapisze kalorie. Open source, a dane zostają na Twoim urządzeniu.\n\nŹródło: https://github.com/wangpengfusu/haohaochifan</string>
     <string name="about_share_chooser">Udostępnij 好好吃饭</string>
 
     <!-- Notifications -->

@@ -2496,11 +2496,11 @@ für dich ein</string>
 
     <string name="about_donate">Kauf mir einen Joghurt</string>
     <string name="about_brand_tagline">Jeder Bissen auf Kurs.</string>
-    <string name="about_made_by">好好吃饭 von fitguy</string>
+    <string name="about_made_by">好好吃饭 von 王鹏</string>
 
     <string name="about_with_care">Basierend auf Fud AI von Apoorv Darshan</string>
 
-    <string name="about_share_message">Ich protokolliere meine Mahlzeiten mit 好好吃饭 – einem werbefreien Fork von Fud AI. Mach ein Foto, sprich es ein oder gib es ein, und die KI erfasst die Kalorien. Open Source, und deine Daten bleiben auf deinem Gerät.\n\nQuelle: https://codeberg.org/fitguy/chompass</string>
+    <string name="about_share_message">Ich protokolliere meine Mahlzeiten mit 好好吃饭 – einem werbefreien Fork von Fud AI. Mach ein Foto, sprich es ein oder gib es ein, und die KI erfasst die Kalorien. Open Source, und deine Daten bleiben auf deinem Gerät.\n\nQuelle: https://github.com/wangpengfusu/haohaochifan</string>
 
     <string name="about_share_chooser">好好吃饭 teilen</string>
 

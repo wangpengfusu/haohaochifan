@@ -440,7 +440,7 @@ export const ko = Object.freeze({
   "install.help_step_browser_menu": "브라우저 메뉴(⋮)를 누릅니다.",
   "install.help_ddg_step_add": "“홈 화면에 추가”를 누릅니다.",
   "install.help_ddg_step_blocked": "아무 반응이 없으면 런처가 바로가기를 차단했을 수 있습니다. Chrome이나 Firefox를 시도하거나 Android 설정 → 앱 → 기본 앱에서 홈 앱을 설정하세요.",
-  "install.help_ddg_note": "전체 화면으로 설치하려면 https://chompass.app/app/ 을 Chrome, Edge, Brave에서 열고 앱 설치 / 홈 화면에 추가를 사용하세요.",
+  "install.help_ddg_note": "전체 화면으로 설치하려면 {appUrl} 을 Chrome, Edge, Brave에서 열고 앱 설치 / 홈 화면에 추가를 사용하세요.",
   "install.help_firefox_tip": "Android의 Firefox는 브라우저 메뉴에서 설치합니다(페이지 내 설치 팝업 없음):",
   "install.help_step_firefox_menu": "Firefox 메뉴(⋮)를 누릅니다.",
   "install.help_firefox_step_add": "“홈 화면에 추가” 또는 “앱을 홈 화면에 추가”를 누릅니다.",

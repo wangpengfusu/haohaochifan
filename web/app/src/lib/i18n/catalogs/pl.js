@@ -469,7 +469,7 @@ export const pl = Object.freeze({
   "install.help_step_browser_menu": "Stuknij menu przeglądarki (⋮).",
   "install.help_ddg_step_add": "Stuknij Dodaj do ekranu głównego / Dodaj na ekran główny.",
   "install.help_ddg_step_blocked": "Jeśli nic się nie dzieje, launcher może blokować skróty. Spróbuj Chrome lub Firefox albo ustaw aplikację ekranu głównego w Ustawieniach Androida → Aplikacje → Domyślne aplikacje.",
-  "install.help_ddg_note": "Aby mieć pełnoekranową aplikację, otwórz https://chompass.app/app/ w Chrome, Edge lub Brave i użyj Zainstaluj aplikację / Dodaj do ekranu głównego.",
+  "install.help_ddg_note": "Aby mieć pełnoekranową aplikację, otwórz {appUrl} w Chrome, Edge lub Brave i użyj Zainstaluj aplikację / Dodaj do ekranu głównego.",
   "install.help_firefox_tip": "Firefox na Androidzie instaluje przez menu przeglądarki (nie ma wyskakującego okna instalacji na stronie):",
   "install.help_step_firefox_menu": "Stuknij menu Firefox (⋮).",
   "install.help_firefox_step_add": "Stuknij Dodaj do ekranu głównego lub Dodaj aplikację do ekranu głównego.",

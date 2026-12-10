@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Lock
@@ -57,11 +56,10 @@ import app.chompass.ui.components.ChompassBrandHeader
 import app.chompass.ui.settings.SettingsSubScreen
 import kotlinx.coroutines.launch
 
-private const val CODEBERG_REPO = "https://codeberg.org/fitguy/chompass"
-private const val DONATE_URL = "https://ko-fi.com/fitguy"
-private const val UPSTREAM_REPO = "https://github.com/apoorvdarshan/fud-ai"
-private const val PRIVACY_URL = "https://codeberg.org/fitguy/chompass/src/branch/main/docs/PRIVACY.md"
-private const val ASSET_CREDITS_URL = "https://codeberg.org/fitguy/chompass/src/branch/main/docs/ASSET_CREDITS.md"
+private const val PROJECT_REPO = "https://github.com/wangpengfusu/haohaochifan"
+private const val UPSTREAM_REPO = "https://codeberg.org/fitguy/chompass"
+private const val PRIVACY_URL = "https://github.com/wangpengfusu/haohaochifan/blob/main/docs/PRIVACY.md"
+private const val ASSET_CREDITS_URL = "https://github.com/wangpengfusu/haohaochifan/blob/main/docs/ASSET_CREDITS.md"
 
 private fun open(context: Context, url: String) =
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -117,6 +115,10 @@ fun AboutSettingsScreen(
                 onRefresh = ::refreshUpdateState,
             )
             Hairline()
+            AboutRow(Icons.Filled.SystemUpdate, stringResource(R.string.about_releases)) {
+                open(ctx, AndroidUpdateChecker.RELEASES_URL)
+            }
+            Hairline()
             AboutRow(Icons.Filled.Share, stringResource(R.string.about_share), onClick = ::share)
 
             Column(
@@ -140,7 +142,7 @@ fun AboutSettingsScreen(
     }
 }
 
-/** Report issue, request feature, open source, upstream, donate. */
+/** Report issues, request features, and open the project or upstream source. */
 @Composable
 fun SupportSettingsScreen(
     container: AppContainer,
@@ -154,18 +156,16 @@ fun SupportSettingsScreen(
     ) {
         Column(Modifier.fillMaxWidth()) {
             AboutRow(Icons.Filled.BugReport, stringResource(R.string.about_report_issue)) {
-                open(ctx, "$CODEBERG_REPO/issues/new")
+                open(ctx, "$PROJECT_REPO/issues/new")
             }
             Hairline()
             AboutRow(Icons.Filled.Lightbulb, stringResource(R.string.about_request_feature)) {
-                open(ctx, "$CODEBERG_REPO/issues/new")
+                open(ctx, "$PROJECT_REPO/issues/new")
             }
             Hairline()
-            AboutRow(Icons.Filled.Code, stringResource(R.string.about_open_source)) { open(ctx, CODEBERG_REPO) }
+            AboutRow(Icons.Filled.Code, stringResource(R.string.about_open_source)) { open(ctx, PROJECT_REPO) }
             Hairline()
             AboutRow(Icons.Filled.History, stringResource(R.string.about_upstream)) { open(ctx, UPSTREAM_REPO) }
-            Hairline()
-            AboutRow(Icons.Filled.Favorite, stringResource(R.string.about_donate)) { open(ctx, DONATE_URL) }
         }
     }
 }
@@ -214,13 +214,9 @@ private fun UpdateRow(
             icon = Icons.Filled.SystemUpdate,
             label = stringResource(R.string.about_update_available),
             subtitle = stringResource(R.string.about_update_details_format, state.current, state.latest),
-            // F-Droid delivers updates through its own client, so the note says
-            // where the update comes from; the row itself opens the Codeberg
-            // releases page, which also carries direct APK downloads.
-            note = stringResource(R.string.about_update_fdroid_note),
             showDot = true,
             onClick = {
-                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.PLAY_STORE_WEB_URL)))
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.RELEASES_URL)))
             }
         )
         is AndroidUpdateState.Failed -> AboutRow(

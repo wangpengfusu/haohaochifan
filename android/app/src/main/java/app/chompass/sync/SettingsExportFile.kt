@@ -20,7 +20,7 @@ import kotlinx.serialization.json.buildJsonObject
  * though runtime keys live in the KeyStore.
  */
 object SettingsExportFile {
-    const val SUGGESTED_FILE_NAME = "Chompass-settings.json"
+    const val SUGGESTED_FILE_NAME = "好好吃饭-settings.json"
     private const val MIME_JSON = "application/json"
 
     /** Case-insensitive name fragments that keep a preference out of exports. */

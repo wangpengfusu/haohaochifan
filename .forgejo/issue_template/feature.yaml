@@ -12,7 +12,7 @@ body:
         log" is the need. The maintainer picks the simplest way to serve the
         need.
 
-        [Search the open and closed issues](https://codeberg.org/fitguy/Chompass/issues)
+        [Search the open and closed issues](https://github.com/wangpengfusu/haohaochifan/issues)
         for the same need first.
     visible: [form]
   - type: textarea

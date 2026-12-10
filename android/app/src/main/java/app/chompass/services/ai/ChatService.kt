@@ -244,7 +244,7 @@ class ChatService(
                     .post(body.toString().toRequestBody(JSON_MEDIA))
                 if (!apiKey.isNullOrEmpty()) builder.addHeader("Authorization", "Bearer $apiKey")
                 if (provider == AIProvider.OPENROUTER) {
-                    builder.addHeader("HTTP-Referer", "https://codeberg.org/fitguy/chompass")
+                    builder.addHeader("HTTP-Referer", "https://github.com/wangpengfusu/haohaochifan")
                     builder.addHeader("X-Title", "Fud AI")
                 }
                 val http = RetryPolicy.executeText { client.newCall(builder.build()) }

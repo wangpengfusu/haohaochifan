@@ -1,5 +1,7 @@
 # 好好吃饭 project memory
 
+2026-12-10，项目对外统一使用「好好吃饭」，作者为王鹏。源码与体验版入口见 [项目主页](https://github.com/wangpengfusu/haohaochifan)，上游来源和版权见 [NOTICE](NOTICE.md)。
+
 Last reviewed: 2026-12-07. This is the durable orientation note for future work in this repository. It records architecture and major user-facing flows, not a claim that every listed feature is currently shipped. Product direction and priority are captured in `PRODUCT_PLAN.md`; for delivery status, check `CHANGELOG.md`, `PARITY.md`, and the referenced implementation.
 
 ## Product and system shape
@@ -8,7 +10,7 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 
 ## Architecture map
 
-- **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `好好吃饭App` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
+- **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `ChompassApp` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
 - **Domain and persistence:** `models/` contains food, nutrition, goals, body metrics, tracker, and chat types. `data/` repositories and preference stores own local persistence and feature-specific reads/writes. Export/import and merge logic live under `export/` and `sync/`.
 - **Capabilities:** `services/` contains calculations, barcode and food lookup, AI provider clients, notifications, Health Connect, offline indexes, and on-device inference. `services/ai/` adapts providers; feature code uses these services instead of embedding provider protocols in screens.
 - **PWA:** `web/app/` is the deployed app shell; `web/app/src/components/` contains UI components and `src/lib/` contains core calculations, AI, localization, and helpers. It uses browser-local persistence and plain ES modules. `web/README.md` documents its runtime and commands.
@@ -21,7 +23,7 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 3. The user reviews and can edit meal, time, serving/grams, constituent foods, and nutrition fields. The review stage is the confirmation boundary for estimates.
 4. Confirmed entries are written through the food repository to local diary storage. Home totals and progress views derive from the persisted records; exports and optional sync serialize them through versioned formats.
 
-Key Android references: `ui/home/`, `ui/home/HomeViewModel.kt`, `services/ai/FoodAnalysisService.kt`, `data/FoodRepository.kt`, `export/DiaryExporter.kt`, `export/DiaryImporter.kt`. The PWA equivalents are in `web/app/src/components/`, `web/app/src/lib/ai/`, and `web/app/src/lib/好好吃饭-core/`.
+Key Android references: `ui/home/`, `ui/home/HomeViewModel.kt`, `services/ai/FoodAnalysisService.kt`, `data/FoodRepository.kt`, `export/DiaryExporter.kt`, `export/DiaryImporter.kt`. The PWA equivalents are in `web/app/src/components/`, `web/app/src/lib/ai/`, and `web/app/src/lib/chompass-core/`.
 
 ## Other durable flows
 
