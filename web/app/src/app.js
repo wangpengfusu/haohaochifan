@@ -23,6 +23,75 @@ import { refreshGoalJournal } from "./lib/goal-journal-store.js";
 const view = document.getElementById("view");
 const nav = document.getElementById("bottom-nav");
 const navLinks = () => document.querySelectorAll(".bottom-nav a");
+const navIndicator = nav?.querySelector(".bottom-nav__indicator");
+const reduceNavMotion = matchMedia("(prefers-reduced-motion: reduce)");
+/** @type {Animation | undefined} */
+let indicatorMotion;
+
+function syncNavIndicator(animate = false) {
+  if (!(navIndicator instanceof HTMLElement) || !nav) return;
+  const selected = nav.querySelector('[aria-current="page"]');
+  if (nav.hidden || !selected) {
+    indicatorMotion?.cancel();
+    navIndicator.hidden = true;
+    return;
+  }
+
+  const navBounds = nav.getBoundingClientRect();
+  const localBounds = (/** @type {Element} */ element) => {
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { left: left - navBounds.left - nav.clientLeft, top: top - navBounds.top - nav.clientTop, width, height };
+  };
+  const pixels = ({ left, top, width, height }) => ({
+    left: left + "px", top: top + "px", width: width + "px", height: height + "px",
+  });
+  const target = localBounds(selected);
+  const targetStyle = pixels(target);
+  const sameTarget = !navIndicator.hidden &&
+    Object.entries(targetStyle).every(([property, value]) => navIndicator.style[property] === value);
+  if (sameTarget && !reduceNavMotion.matches) return;
+
+  // Sample the visible geometry so interrupting a slide starts from that frame.
+  const start = navIndicator.hidden ? target : localBounds(navIndicator);
+  indicatorMotion?.cancel();
+  Object.assign(navIndicator.style, targetStyle);
+  navIndicator.hidden = false;
+
+  const distance = target.left + target.width / 2 - start.left - start.width / 2;
+  if (!animate || reduceNavMotion.matches || Math.abs(distance) < 1) return;
+
+  const blend = (from, to) => from + (to - from) * .54;
+  const stretch = Math.min(Math.abs(distance) * .38, target.width * .26);
+  const overshoot = Math.sign(distance) * Math.min(Math.abs(distance) * .08, 4);
+  indicatorMotion = navIndicator.animate([
+    { ...pixels(start), easing: "cubic-bezier(.28,.1,.5,.85)" },
+    {
+      ...pixels({
+        left: blend(start.left, target.left) - (distance < 0 ? stretch : 0),
+        top: blend(start.top, target.top),
+        width: blend(start.width, target.width) + stretch,
+        height: blend(start.height, target.height),
+      }),
+      offset: 145 / 425,
+      easing: "cubic-bezier(.3,.4,.45,1)",
+    },
+    {
+      ...pixels({ ...target, left: target.left + overshoot + 1.5, width: target.width - 3 }),
+      offset: 280 / 425,
+      easing: "cubic-bezier(0,0,.2,1)",
+    },
+    {
+      ...pixels({ ...target, left: target.left - overshoot * .35 }),
+      offset: 350 / 425,
+      easing: "cubic-bezier(0,0,.2,1)",
+    },
+    targetStyle,
+  ], 425);
+}
+
+const navResizeObserver = new ResizeObserver(() => syncNavIndicator());
+navLinks().forEach((link) => navResizeObserver.observe(link));
+reduceNavMotion.addEventListener("change", () => syncNavIndicator());
 
 function applyNavLabels() {
   const labels = {
@@ -124,6 +193,7 @@ async function render() {
     else a.removeAttribute("aria-current");
   });
   if (nav) nav.hidden = HIDE_NAV.has(route);
+  syncNavIndicator(true);
   if (route === "onboarding" || route === "plan" || route === "coach" || route === "fitness" || route === "home") {
     document.querySelector(".install-banner")?.remove();
   } else {

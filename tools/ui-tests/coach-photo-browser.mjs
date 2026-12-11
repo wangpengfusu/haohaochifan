@@ -43,6 +43,62 @@ try {
  await writeFile('/tmp/luli-welcome-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
  await click('welcome-view button');
  await wait('!!document.querySelector("#coach-text")');
+ const indicator = '#bottom-nav .bottom-nav__indicator';
+ const tab = route => `#bottom-nav a[href="#/${route}"]`;
+ const selectTab = async route => {
+   await click(tab(route));
+   await wait(`document.querySelector(${JSON.stringify(tab(route))}).getAttribute("aria-current")==="page"`);
+ };
+ const indicatorFits = `(() => {
+   const pill = document.querySelector("${indicator}").getBoundingClientRect();
+   const target = document.querySelector('#bottom-nav [aria-current="page"]').getBoundingClientRect();
+   return Math.abs(pill.left - target.left) < .1 && Math.abs(pill.width - target.width) < .1;
+ })()`;
+ assert.equal(await js(indicatorFits), true);
+ await selectTab('fitness');
+ const animationFrames = await js(`(() => {
+   const pill = document.querySelector("${indicator}");
+   const animation = pill.getAnimations()[0];
+   if (!animation) return [];
+   animation.pause();
+   return [0, 145, 280, 350, 425].map(time => {
+     animation.currentTime = time;
+     const { left, width } = pill.getBoundingClientRect();
+     return { center: left + width / 2, width };
+   });
+ })()`);
+ assert.equal(animationFrames.length, 5);
+ const [start, stretched, overshoot, rebound, end] = animationFrames;
+ assert.ok(start.center < stretched.center && stretched.center < end.center);
+ assert.ok(stretched.width > Math.max(start.width, end.width));
+ assert.ok(overshoot.center > end.center && rebound.center < end.center);
+ assert.equal(await js(indicatorFits), true);
+ // Retarget an in-flight slide and check that the next slide starts at the drawn position.
+ await selectTab('coach');
+ const interrupted = await js(`(() => {
+   const pill = document.querySelector("${indicator}");
+   const animation = pill.getAnimations()[0];
+   animation.pause();
+   animation.currentTime = 145;
+   return pill.getBoundingClientRect().left;
+ })()`);
+ await selectTab('fitness');
+ const resumed = await js(`(() => {
+   const pill = document.querySelector("${indicator}");
+   pill.getAnimations()[0].currentTime = 0;
+   return pill.getBoundingClientRect().left;
+ })()`);
+ assert.ok(Math.abs(resumed - interrupted) < .1);
+ await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await selectTab('home');
+ assert.equal(await js(`document.querySelector("${indicator}").getAnimations().length`), 0);
+ assert.equal(await js(indicatorFits), true);
+ await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:true});
+ await wait(indicatorFits);
+ await selectTab('coach');
+ await wait('!!document.querySelector("#coach-text")');
+ await cmd('Emulation.setEmulatedMedia',{features:[]});
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  assert.equal(await js('!!document.querySelector("food-companion .food-companion__origin p")'),true);
  assert.equal(await js('document.querySelectorAll("food-companion").length'),1);
  assert.equal(await js('!!document.querySelector("[data-clear-chat]")'),false);
