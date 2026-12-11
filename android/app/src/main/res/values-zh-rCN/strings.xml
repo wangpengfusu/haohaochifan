@@ -550,6 +550,8 @@
     <string name="settings_group_ai">百炼 AI</string>
     <string name="settings_group_coach">教练</string>
     <string name="settings_group_coach_summary">教练页、自定义 AI 指令</string>
+    <string name="settings_memory">记忆管理</string>
+    <string name="settings_memory_summary">查看、修改或忘记 Luli 保存的记忆</string>
     <string name="settings_group_data">数据与备份</string>
     <string name="settings_group_personal_summary">性别、身高、体重、测量</string>
     <string name="settings_group_goals_summary">饮食、活动、目标体重</string>

@@ -119,7 +119,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
     }
     val keyPrompt = remember { ChatMessage(role = ChatMessage.Role.ASSISTANT, content = "把你的百炼 Key 发给我吧。") }
     var showCameraCapture by remember { mutableStateOf(false) }
-    var showMemory by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val ctx = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -274,8 +273,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                 }
             }
 
-            TextButton(onClick = { showMemory = true }, enabled = !ui.sending,
-                modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp)) { Text("记忆管理") }
             // promptChips — horizontal strip; an explicitly empty stored selection
             // hides it (#155). PromptChipRow returns early on empty.
             if (ui.connected && guide?.stage == CoachGuide.Stage.DONE && composer.image == null && !composer.loading && composer.text.isBlank()) PromptChipRow(
@@ -321,11 +318,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
             onDismiss = { showCameraCapture = false }
         )
     }
-
-    if (showMemory) CoachMemorySheet(container, onDismiss = {
-        showMemory = false
-        vm.clearMemorySources()
-    })
 
     ui.memoryProposal?.let { proposal ->
         ChompassDialog(onDismissRequest = vm::dismissMemoryProposal) {

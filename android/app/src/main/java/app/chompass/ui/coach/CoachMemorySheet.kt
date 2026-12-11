@@ -7,9 +7,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import app.chompass.AppContainer
+import app.chompass.R
 import app.chompass.models.CoachMemory
 import app.chompass.models.CoachMemoryCommand
 import app.chompass.models.CoachMemoryState
@@ -61,7 +63,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = { if (!busy) onDismiss() }) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.fillMaxWidth().heightIn(max = 650.dp).padding(20.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("我的资料与记忆", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.settings_memory), style = MaterialTheme.typography.titleLarge)
                 Text("已确认信息用于相关对话。修改后开启新上下文，旧聊天仍可回看。资料与测量仍由原页面管理。")
                 val current = state
                 if (current == null) Text("正在读取…") else {

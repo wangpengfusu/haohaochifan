@@ -2,7 +2,6 @@
 import "./food-companion.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
-import { openCoachMemory } from "./coach-memory.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
 import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
 import { commitMemory, loadMemory } from "../lib/memory/store.js";
@@ -30,6 +29,9 @@ const CAMERA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="cur
 
 // Session-only draft. Never save credentials or unsubmitted photos to local storage.
 let retainedDraft = null;
+window.addEventListener("coach-memory-changed", () => {
+  if (retainedDraft) retainedDraft.proposals = [];
+});
 
 export class CoachView extends HTMLElement {
   async connectedCallback() {
@@ -112,10 +114,8 @@ export class CoachView extends HTMLElement {
     const stage = this.guide.stage === "profile" && this.fullProfile ? "plan" : this.guide.stage;
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
-    const memoryButton = `<button type="button" class="chip" data-memory ${this.sending?"disabled":""}>记忆管理</button>`;
     if (!this.activeProvider) {
       this.innerHTML = `<food-companion></food-companion>
-        <div class="btn-row">${memoryButton}</div>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input" id="coach-form">
@@ -123,12 +123,10 @@ export class CoachView extends HTMLElement {
           <button class="btn btn--primary" type="submit" ${this.sending?"disabled":""}>发送</button>
         </form><p id="coach-status" role="status">${escapeHtml(this.notice ?? "")}</p>`;
       this.querySelector("#coach-form").addEventListener("submit", ev => this.onSend(ev));
-      this.querySelector("[data-memory]").addEventListener("click", () => void openCoachMemory());
       return;
     }
     this.innerHTML = `
       <food-companion></food-companion>
-      <div class="btn-row">${memoryButton}</div>
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -169,7 +167,6 @@ export class CoachView extends HTMLElement {
     `;
 
     const editor = /** @type {HTMLTextAreaElement} */ (this.querySelector("#coach-text"));
-    this.querySelector("[data-memory]").addEventListener("click", () => void openCoachMemory());
     this.querySelector("[data-memory-save]")?.addEventListener("click", () => void this.confirmMemory());
     this.querySelector("[data-memory-dismiss]")?.addEventListener("click", () => {
       this.memoryProposal = null;

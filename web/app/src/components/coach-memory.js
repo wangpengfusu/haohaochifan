@@ -4,12 +4,13 @@ import {openConfirm} from '../lib/ui/dialog.js';
 import {escapeHtml as esc} from '../lib/ui/html.js';
 import {loadMemory,commitMemory} from '../lib/memory/store.js';
 import {activeMemories} from '../lib/memory/core.js';
+import {t} from '../lib/i18n/index.js';
 
 /** A confirmed, local-first editor. No model is allowed to write directly. */
 export async function openCoachMemory() {
   const host=document.createElement('div');
   host.className='entry-form';
-  const sheet=openSheet({title:'我的资料与记忆',body:host});
+  const sheet=openSheet({title:t('settings.hub.memory'),body:host});
   let state;
   try { state=await loadMemory(); } catch { host.textContent="无法读取记忆，请关闭后重试。原数据未修改。"; return; }
   let editing=null;

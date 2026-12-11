@@ -98,7 +98,7 @@ object CoachMemoryGraph {
         if (state.records.any { row ->
             row.status == "active" && row.assertion == null && (row.until == null || row.until > now) &&
                 legacyOverlap(concept, row.key, row.value, row.domain)
-        }) return MemoryGraphDecision("clarify", "已有同主题的旧版手动记忆。请先到「记忆管理」核对，Luli 不会自动覆盖旧记录。")
+        }) return MemoryGraphDecision("clarify", "已有同主题的旧版手动记忆。请先到「设置 → 记忆管理」核对。")
         val overlapping = related.mapNotNull { row ->
             row.assertion?.takeIf { overlaps(it.scope, scope) }?.let { row to it }
         }
@@ -108,7 +108,7 @@ object CoachMemoryGraph {
         val matchingPhase = overlapping.any { (row, _) -> row.kind == "phase" }
         if (unclearTime) return MemoryGraphDecision("clarify", "「最近」没有明确结束日期。你是只想这次参考，还是要保存到某一天？")
         if (!short && intention && !permanent) return MemoryGraphDecision("turn", "这可以作为本轮意向，不会更改长期记忆。")
-        if (blocked) return MemoryGraphDecision("clarify", "存在已暂停的同主题记忆。请先在「记忆管理」核对，避免替换你暂停的内容。")
+        if (blocked) return MemoryGraphDecision("clarify", "存在已暂停的同主题记忆。请到「设置 → 记忆管理」核对。")
         if (short && conflicting.any { (row, _) -> row.kind == "phase" }) return unclear()
         if (!short && conflicting.isNotEmpty() && (!permanent || differentScope || matchingPhase)) {
             return MemoryGraphDecision("clarify", "新说法与已有偏好不同。若要长期修改，请明确说「以后」，并使用一致的餐次或场景；否则不会改写。")

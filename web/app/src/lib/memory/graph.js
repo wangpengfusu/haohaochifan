@@ -91,7 +91,7 @@ export function resolveMemoryDraft(state, draft, now) {
   const current = state.records.filter(row=>row.status==="active" && (row.until==null || row.until>now));
   const related = current.filter(row=>row.assertion?.concept===concept && row.assertion.predicate===predicate);
   if (current.some(row=>!row.assertion && legacyOverlap(concept,row.key,row.value,row.domain))) {
-    return {outcome:"clarify",message:"已有同主题的旧版手动记忆。请先到「记忆管理」核对，Luli 不会自动覆盖旧记录。"};
+    return {outcome:"clarify",message:"已有同主题的旧版手动记忆。请先到「设置 → 记忆管理」核对。"};
   }
   const overlapping = related.filter(row=>overlaps(row.assertion.scope,scope));
   const conflicting = overlapping.filter(row=>row.assertion.value!==value);
@@ -100,7 +100,7 @@ export function resolveMemoryDraft(state, draft, now) {
   const matchingPhase = overlapping.some(row=>row.kind==="phase");
   if (unclearTime) return {outcome:"clarify",message:"「最近」没有明确结束日期。你是只想这次参考，还是要保存到某一天？"};
   if (!short && intention && !permanent) return {outcome:"turn",message:"这可以作为本轮意向，不会更改长期记忆。"};
-  if (blocked) return {outcome:"clarify",message:"存在已暂停的同主题记忆。请先在「记忆管理」核对，避免替换你暂停的内容。"};
+  if (blocked) return {outcome:"clarify",message:"存在已暂停的同主题记忆。请到「设置 → 记忆管理」核对。"};
   if (short && conflicting.some(row=>row.kind==="phase")) return unclear();
   if (!short && conflicting.length && (!permanent || differentScope || matchingPhase)) {
     return {outcome:"clarify",message:"新说法与已有偏好不同。若要长期修改，请明确说「以后」，并使用一致的餐次或场景；否则不会改写。"};
