@@ -37,6 +37,8 @@ export const en = Object.freeze({
   "settings.hub.app_hint": "Appearance, home, water, notifications",
   "settings.hub.ai": "AI & Speech",
   "settings.hub.ai_hint": "Providers, models, speech",
+  "settings.hub.memory": "Memory management",
+  "settings.hub.memory_hint": "Review, edit, or forget memories saved for Luli",
   "settings.hub.data": "Health & Data",
   "settings.hub.data_hint": "Health Connect, export, sync",
   "settings.hub.about": "About",

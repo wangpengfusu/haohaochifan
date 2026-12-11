@@ -1,6 +1,7 @@
 // @ts-check
 import { captureRerender } from "../lib/ui/rerender.js";
 import { APP_VERSION } from "../lib/version.js";
+import { openCoachMemory } from "./coach-memory.js";
 import {
   profile as profileStore,
   foodEntries,
@@ -231,18 +232,20 @@ export class SettingsView extends HTMLElement {
   }
 
   /** Android SettingsHubRow: icon bubble + label/summary + chevron. */
-  hubRow(section, icon) {
+  hubRow(section, icon, opensDialog = false) {
     const key = `settings.hub.${section}`;
     const hintKey = `settings.hub.${section}_hint`;
+    const tag = opensDialog ? "button" : "a";
+    const action = opensDialog ? `type="button" data-open-${section}` : `href="#/settings?section=${section}"`;
     return `
-      <a class="settings-hub__row" href="#/settings?section=${section}">
+      <${tag} class="settings-hub__row" ${action}>
         <span class="settings-hub__icon">${icon}</span>
         <span class="settings-hub__text">
           <strong>${t(key)}</strong>
           <span>${t(hintKey)}</span>
         </span>
         <span class="settings-hub__chevron">${ICONS.chevron}</span>
-      </a>`;
+      </${tag}>`;
   }
 
   async render() {
@@ -254,12 +257,14 @@ export class SettingsView extends HTMLElement {
           ${this.hubRow("goals", ICONS.equalizer)}
           ${this.hubRow("app", ICONS.settings)}
           ${this.hubRow("ai", ICONS.smartToy)}
+          ${this.hubRow("memory", ICONS.smartToy, true)}
           ${this.hubRow("data", ICONS.folderOpen)}
         </div>
         <div class="settings-hub">
           ${this.hubRow("about", ICONS.info)}
         </div>
         <p class="settings-android-note">${t("settings.android_note")}</p>`;
+      this.querySelector("[data-open-memory]")?.addEventListener("click", () => void openCoachMemory());
       return;
     }
 

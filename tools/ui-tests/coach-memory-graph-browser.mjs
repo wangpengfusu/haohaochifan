@@ -68,16 +68,24 @@ try {
     await wait('document.querySelector("coach-view")?.sending === false');
   };
   const rows=async()=>js('(async()=>{const {loadMemory}=await import("/src/lib/memory/store.js");return (await loadMemory()).records;})()');
+  const openMemorySettings=async()=>{
+    await click('#bottom-nav a[href="#/fitness"]');
+    await click('fitness-plan-view a[href="#/settings"]');
+    await click('settings-view [data-open-memory]');
+    await wait(exists("[data-editor]"));
+  };
 
   await call("Emulation.setTimezoneOverride",{timezoneId:"Asia/Shanghai"});
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await call("Page.navigate",{url:address});
   await click("welcome-view button");
   await wait(exists("#coach-text"));
-  await click("[data-memory]");
-  await wait(exists("[data-editor]"));
+  assert.equal(await js(exists("coach-view [data-memory]")),false,"unconfigured chat has no management entry");
+  await openMemorySettings();
   await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
   await wait("!"+exists("[data-editor]"));
+  await click('#bottom-nav a[href="#/coach"]');
+  await wait(exists("#coach-text"));
   await js(`window.mockCalls=[];const localFetch=window.fetch.bind(window);window.fetch=async(url,opts)=>{
     if(!String(url).startsWith("https://dashscope.aliyuncs.com/")) return localFetch(url,opts);
     window.mockCalls.push(JSON.parse(opts.body));
@@ -85,6 +93,7 @@ try {
   }`);
   await send("sk-exampletestvalueexampletestvalue");
   await wait(exists(".coach-send"));
+  assert.equal(await js(exists("coach-view [data-memory]")),false,"configured chat has no management entry");
   const count=await js("window.mockCalls.length");
   await send("我不吃香菜");
   await wait(exists("[data-memory-save]"));
@@ -106,16 +115,18 @@ try {
   const outgoing=await js("JSON.stringify(window.mockCalls.at(-1).messages)");
   assert.match(outgoing,/避免香菜/);
   assert.doesNotMatch(outgoing,/我不吃香菜|我不喜欢芫荽|我对香菜过敏|evidenceId/);
-  await click("[data-memory]");
+  await openMemorySettings();
   await click("[data-forget]");
   await wait('[...document.querySelectorAll("button")].some(button=>button.textContent.trim()==="忘记")');
   await js('[...document.querySelectorAll("button")].find(button=>button.textContent.trim()==="忘记").click()');
   await wait('(async()=>{const {loadMemory}=await import("/src/lib/memory/store.js");return (await loadMemory()).records[0]?.status==="forgotten";})()');
   await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
   await wait("!"+exists("[data-editor]"));
+  await click('#bottom-nav a[href="#/coach"]');
+  await wait(exists(".coach-send"));
   await send("今晚吃什么");
   assert.doesNotMatch(await js("JSON.stringify(window.mockCalls.at(-1).messages)"),/香菜|芫荽/);
-  console.log("PWA mock browser: offline management, propose/reject/confirm, duplicate, health guard, prompt and forget passed");
+  console.log("PWA mock browser: settings-only memory management without a key, propose/reject/confirm, duplicate, health guard, prompt and forget passed");
 } finally {
   socket?.close();
   server.kill();

@@ -1235,6 +1235,8 @@
     <string name="settings_group_ai">Bailian AI</string>
     <string name="settings_group_coach">Coach</string>
     <string name="settings_group_coach_summary">Coach tab, custom instructions</string>
+    <string name="settings_memory">Memory management</string>
+    <string name="settings_memory_summary">Review, edit, or forget memories saved for Luli</string>
     <string name="settings_group_data">Data &amp; Backup</string>
     <string name="settings_group_food">Food &amp; Entry</string>
     <string name="settings_group_personal_summary">Gender, height, weight, measurements</string>

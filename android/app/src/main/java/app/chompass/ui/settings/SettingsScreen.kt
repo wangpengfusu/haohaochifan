@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Restaurant
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import app.chompass.AppContainer
 import app.chompass.R
+import app.chompass.ui.coach.CoachMemorySheet
 import app.chompass.ui.components.ChompassSurface
 import app.chompass.ui.components.ChompassIconBubble
 import app.chompass.ui.navigation.BottomNavScrollPadding
@@ -68,6 +70,7 @@ fun SettingsScreen(container: AppContainer, nav: NavHostController) {
     val vm: SettingsViewModel = rememberSettingsViewModel(container, nav)
     val ui by vm.ui.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
+    var showMemory by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(containerColor = Color.Transparent) { padding ->
         Column(
@@ -169,6 +172,13 @@ fun SettingsScreen(container: AppContainer, nav: NavHostController) {
                         )
                         HorizontalDivider()
                         SettingsHubRow(
+                            label = stringResource(R.string.settings_memory),
+                            summary = stringResource(R.string.settings_memory_summary),
+                            icon = Icons.Outlined.Memory,
+                            onClick = { showMemory = true },
+                        )
+                        HorizontalDivider()
+                        SettingsHubRow(
                             label = stringResource(R.string.settings_section_health),
                             summary = stringResource(R.string.settings_section_health_summary),
                             icon = Icons.Outlined.Favorite,
@@ -218,6 +228,7 @@ fun SettingsScreen(container: AppContainer, nav: NavHostController) {
             Spacer(Modifier.height(BottomNavScrollPadding))
         }
     }
+    if (showMemory) CoachMemorySheet(container, onDismiss = { showMemory = false })
 }
 
 /** Glass search field: magnifier, inline clear button, no label. */

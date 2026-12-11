@@ -40,9 +40,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.Base64
@@ -130,6 +134,14 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
         container.chatRepository.messages
             .onEach { _ui.value = _ui.value.copy(messages = it) }
+            .launchIn(viewModelScope)
+
+        container.coachMemoryRepository.state
+            .map { it.revision }
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach { clearMemorySources() }
+            .catch { clearMemorySources() }
             .launchIn(viewModelScope)
 
         // Live-subscribe: chips update when the goal changes in Settings or the
@@ -451,7 +463,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun clearMemorySources() { _ui.value = _ui.value.copy(memorySources = emptyList()) }
+    private fun clearMemorySources() { _ui.value = _ui.value.copy(memorySources = emptyList()) }
 
     fun dismissError() { _ui.value = _ui.value.copy(error = null, errorRes = null) }
 

@@ -40,6 +40,8 @@ export const zh_CN = Object.freeze({
   "settings.hub.app_hint": "外观、主页、通知",
   "settings.hub.ai": "AI 与语音",
   "settings.hub.ai_hint": "服务商、模型、语音识别",
+  "settings.hub.memory": "记忆管理",
+  "settings.hub.memory_hint": "查看、修改或忘记 Luli 保存的记忆",
   "settings.hub.data": "健康、数据与同步",
   "settings.hub.data_hint": "导出、同步、备份",
   "settings.hub.about": "关于",

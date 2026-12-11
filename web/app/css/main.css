@@ -2644,6 +2644,15 @@ form.entry-form > button.btn--primary,
   text-decoration: none;
 }
 
+button.settings-hub__row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
 .settings-hub__row + .settings-hub__row {
   border-top: 1px solid var(--line);
 }

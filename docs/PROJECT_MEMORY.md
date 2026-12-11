@@ -91,6 +91,8 @@ Android and PWA now tag manually confirmed memory with an optional domain (`food
 
 Android and PWA resolve bounded food-preference statements into concept-keyed assertions. Confirmation atomically records a source message ID, applicable scope and time, and the replacement/override targets. Local v2 is read alongside unchanged v1 manual records. Recognized source messages stay device-local, while confirmed selections can inform Coach requests. See [graph scope and shared mock evaluation](COACH_MEMORY_GRAPH.md).
 
+2026-12-12，Android 和 PWA 将记忆管理入口移到「设置 → 记忆管理」。本地记忆可在未连接百炼时管理。聊天内仍可确认由当前消息触发的记忆提议。[Android 设置](../android/app/src/main/java/app/chompass/ui/settings/SettingsScreen.kt) · [PWA 设置](../web/app/src/components/settings-view.js)
+
 ## Integrated debug review (2026-12-06)
 
 The integrated Android debug build includes the three-tab flow, manual Coach memory, Bailian connection and optional external health bridge. The new-user profile entry and health-source isolation were corrected in review. Browser flow checks passed. Android reported 2,134 of 2,208 tests passing. Review findings, test scope, remaining failures, artifact checksum and rollback files are recorded in [the integration review](INTEGRATION_REVIEW_2026-12-06.md).

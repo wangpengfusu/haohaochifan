@@ -30,6 +30,8 @@ export const de = Object.freeze({
   "settings.hub.app_hint": "Darstellung, Startseite, Benachrichtigungen",
   "settings.hub.ai": "KI & Sprache",
   "settings.hub.ai_hint": "Anbieter, Modelle, Spracherkennung",
+  "settings.hub.memory": "Erinnerungen verwalten",
+  "settings.hub.memory_hint": "Gespeicherte Erinnerungen für Luli ansehen, bearbeiten oder vergessen",
   "settings.hub.data": "Gesundheit, Daten & Sync",
   "settings.hub.data_hint": "Export, Sync, Backup",
   "settings.hub.about": "Über",

@@ -1575,6 +1575,8 @@ für dich ein</string>
     <string name="settings_group_coach">Coach</string>
 
     <string name="settings_group_coach_summary">Coach-Tab, benutzerdefinierte Anweisungen</string>
+    <string name="settings_memory">Erinnerungen verwalten</string>
+    <string name="settings_memory_summary">Gespeicherte Erinnerungen für Luli ansehen, bearbeiten oder vergessen</string>
 
     <string name="settings_group_data">Daten &amp; Backup</string>
 
