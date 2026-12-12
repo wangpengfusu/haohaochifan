@@ -118,6 +118,16 @@ internal suspend fun PreferencesStore.requireCurrent(state: PlanState, baseline:
         (baseline.dependencies != null && baseline.dependencies != coachDependencies(state))) throw PlanConflict()
 }
 
+/** Collection and diary locks are held first. Serialize the final check with plan edits. */
+internal suspend fun PreferencesStore.withCoachGuardLocked(expected: PlanBaseline?, write: suspend () -> Unit) {
+    if (expected == null) return write()
+    if (expected.dependencies == null) throw PlanConflict()
+    plans.read { state ->
+        requireCurrent(state, expected)
+        write()
+    }
+}
+
 internal suspend fun PreferencesStore.coachDiagnostics(): String {
     val records = chatStore.database.evidence().manifests()
     val output = org.json.JSONArray()

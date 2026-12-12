@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
+import app.chompass.models.WaterEntry
+import app.chompass.models.WeightEntry
 import app.chompass.models.PendingFoodAnalysisDraft
 import app.chompass.models.PendingFoodInputDraft
 import app.chompass.services.health.NutritionWriteGate
@@ -77,6 +79,54 @@ class FoodWriteRecoveryTest {
         } finally {
             prefs().foodPersistence.afterStage = null
         }
+    }
+
+    @Test fun bucketMoveReplayKeepsOneRevisionEvenIfRoomAlreadyCommitted() = runBlocking {
+        for (stage in listOf("prepared", "collections-written", "diary-transaction", "diary-committed", "committed")) {
+            val store = prefs()
+            store.clearAll()
+            val row = WaterEntry(date = entry().timestamp, milliliters = 200)
+            val moved = row.copy(date = entry(2).timestamp, milliliters = 300)
+            store.setWaterEntries(listOf(row))
+            val key = "water:${row.id}"
+            store.updateSyncRevisions { it[key] = SyncRevision("2099-01-01T00:00:00Z", kind = "water") }
+            val epoch = store.syncEpoch.first()
+            interruptAt(stage) {
+                store.applyWaterBucketChanges(mapOf(february to listOf(moved)), mapOf(january to setOf(row.id)))
+            }
+            val reopened = prefs()
+            assertEquals(listOf(moved), reopened.waterEntries.first())
+            assertEquals(epoch + 1, reopened.syncEpoch.first())
+            assertEquals("2099-01-01T00:00:00.001Z", reopened.syncRevisions.first().getValue(key).updatedAt)
+            assertNull(reopened.dataStore.data.first()[Keys.PENDING_FOOD_WRITE])
+            interruptAt(stage) { reopened.setWaterEntries(emptyList()) }
+            assertTrue(store.waterEntries.first().isEmpty())
+            assertNotNull(store.syncRevisions.first().getValue(key).deletedAt)
+        }
+    }
+
+    @Test fun onlyOneCoachWriteMayConsumeTheSameDependencies() = runBlocking {
+        val store = prefs()
+        val initial = store.coachBaseline()
+        val writeMeal = async { runCatching {
+            FoodRepository(store).addEntry(entry(), writeHealth = false, expected = initial)
+        } }
+        val writeWater = async { runCatching {
+            WaterRepository(prefs()).add(WaterEntry(milliliters = 250), initial)
+        } }
+        val results = listOf(writeMeal.await(), writeWater.await())
+        assertEquals(1, results.count { it.isSuccess })
+        assertEquals(1, results.count { it.exceptionOrNull() is PlanConflict })
+        assertEquals(1, store.foodEntries.first().size + store.waterEntries.first().size)
+
+        val current = store.coachBaseline()
+        store.setUntrackedDays(setOf("2026-01-01"))
+        val weights = WeightRepository(store, ProfileRepository(store))
+        val stale = runCatching { weights.addEntry(WeightEntry(weightKg = 70.0), current) }
+        assertTrue(stale.exceptionOrNull() is PlanConflict)
+        assertTrue(store.weightEntries.first().isEmpty())
+        weights.addEntry(WeightEntry(weightKg = 70.0), store.coachBaseline())
+        assertEquals(70.0, store.weightEntries.first().single().weightKg, 0.001)
     }
 
     @Test fun crossMonthMoveRecoversAtEveryDurableBoundary() = runBlocking {

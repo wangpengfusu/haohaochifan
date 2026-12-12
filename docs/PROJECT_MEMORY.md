@@ -246,7 +246,7 @@ IndexedDB v10 及更早版本升级时，在同一升级事务内按各集合主
 
 ## 集合同步与记忆恢复（2026-12-12）
 
-Android [集合写入](../android/app/src/main/java/app/chompass/data/SyncCollections.kt) 在同一目录下共用月桶缓存与集合锁，先取集合锁，再取记餐锁。月桶、食谱、收藏和目标日记通过存储层更新修订。导入与 WebDAV 在锁外合并，再复核快照 epoch，最多三次。照片回写核对原图和引用。集合锁提供进程内协调，月文件与 Room 间仍缺跨文件断电回放。
+Android [集合写入](../android/app/src/main/java/app/chompass/data/SyncCollections.kt) 在同一目录下共用月桶缓存与集合锁，先取集合锁，再取记餐锁。月桶、食谱、收藏和目标日记通过存储层更新修订。导入与 WebDAV 在锁外合并，再复核快照 epoch，最多三次。照片回写核对原图和引用。[写入日志 v2](../android/app/src/main/java/app/chompass/data/CollectionWrite.kt) 在写文件前持久化八类月集合及收藏、食谱、目标日记的变更与对应修订。同步合并复用同一条命令。首次收集集合、获取集合锁或读取日记时，先按绝对值重放集合，再以操作号去重 Room 事务，最后清除日志。旧的 v1 日记命令继续可读。独立 Flow 可能先后刷新。Luli 确认记餐、体重、饮水时按集合、日记、计划的顺序取得写锁，在提交前[检查生成依赖](../android/app/src/main/java/app/chompass/data/CoachEvidence.kt)。
 
 数据设置支持独立的 [Luli 记忆归档](../android/app/src/main/java/app/chompass/data/MemoryArchive.kt)。格式 1 保存 v1/v2 记录、记忆开关和最近 128 个操作编号，恢复确认比较预览时的本地状态，递增修订以使旧提案失效。完整度跟随记餐 ZIP；请求清单单独提供精简诊断导出。
 

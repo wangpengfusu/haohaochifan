@@ -125,8 +125,8 @@ internal interface FoodDao {
     @Query("SELECT * FROM entity_revisions ORDER BY kind, entityId")
     suspend fun revisions(): List<RevisionRow>
 
-    @Query("SELECT * FROM entity_revisions WHERE kind = 'food' AND entityId IN (:ids)")
-    suspend fun foodRevisions(ids: List<String>): List<RevisionRow>
+    @Query("SELECT * FROM entity_revisions WHERE kind = :kind AND entityId IN (:ids)")
+    suspend fun revisionsFor(kind: String, ids: List<String>): List<RevisionRow>
 
     @Upsert
     suspend fun saveRevisions(rows: List<RevisionRow>)

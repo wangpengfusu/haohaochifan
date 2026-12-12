@@ -204,6 +204,7 @@ class FoodRepository(
         draft: PendingFoodAnalysisDraft?,
         clearDraft: Boolean,
         writeHealth: Boolean,
+        expected: PlanBaseline?,
     ) {
         val resolved = resolveReloggedImage(entry)
         // Even deferred IPC has a durable task before the UI can dismiss.
@@ -213,6 +214,7 @@ class FoodRepository(
                 nutritionAction = "write",
                 draft = draft,
                 clearDraft = clearDraft,
+                expected = expected,
             )
         }
         if (writeHealth) {

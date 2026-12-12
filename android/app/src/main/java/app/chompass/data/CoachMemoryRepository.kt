@@ -28,7 +28,7 @@ class CoachMemoryRepository(private val prefs: PreferencesStore) {
         return MemoryRestore(archive, current())
     }
 
-    internal suspend fun confirmRestore(preview: MemoryRestore) {
+    internal suspend fun confirmRestore(preview: MemoryRestore) = prefs.withCollectionLock {
         preview.archive.validate()
         prefs.dataStore.edit { values ->
             val current = decode(values[key])
@@ -38,12 +38,14 @@ class CoachMemoryRepository(private val prefs: PreferencesStore) {
             check(revision < Int.MAX_VALUE - 1)
             values[key] = memoryJson.encodeToString(restored.copy(revision = revision + 1))
         }
+        Unit
     }
 
-    suspend fun commit(command: CoachMemoryCommand) {
+    suspend fun commit(command: CoachMemoryCommand) = prefs.withCollectionLock {
         prefs.dataStore.edit { values ->
             val next = decode(values[key]).apply(command, System.currentTimeMillis())
             values[key] = memoryJson.encodeToString(next)
         }
+        Unit
     }
 }

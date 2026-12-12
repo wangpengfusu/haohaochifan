@@ -98,6 +98,43 @@ class SyncRepositoryConflictTest {
         assertEquals(67.0, prefs.weightEntries.first().single().weightKg, 0.001)
     }
 
+    @Test fun interruptedImportRecoversDiaryBucketsAndClocksFromOneCommand() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = PreferencesStore(context)
+        prefs.clearAll()
+        val keys = KeyStore(context, context.getSharedPreferences("synthetic-replay", Context.MODE_PRIVATE))
+        val repo = SyncRepository(prefs, keys, WebDavClient(), context)
+        val meal = FoodEntry(name = "Meal", calories = 100, protein = 5.0, carbs = 15.0, fat = 2.0, source = FoodSource.MANUAL)
+        val sip = WaterEntry(milliliters = 200)
+        val weight = WeightEntry(weightKg = 64.0)
+        val stamp = "2099-01-01T00:00:00Z"
+        val remote = SyncDocument.buildJson(
+            foodEntries = listOf(meal), favorites = listOf(meal), weights = listOf(weight),
+            bodyFats = emptyList(), measurements = emptyList(), water = listOf(sip), recipes = emptyList(),
+            revisions = mapOf(
+                meal.id.toString() to SyncDocument.Revision(stamp, null, "food"),
+                "favorite:${meal.id}" to SyncDocument.Revision(stamp, null, "favorite"),
+                "water:${sip.id}" to SyncDocument.Revision(stamp, null, "water"),
+                "weight:${weight.id}" to SyncDocument.Revision(stamp, null, "weight"),
+            ),
+        )
+        val epoch = prefs.syncEpoch.first()
+        prefs.foodPersistence.afterStage = { if (it == "collections-written") throw java.io.IOException("exit") }
+        try {
+            val error = runCatching { repo.importDocumentJson(remote) }.exceptionOrNull()
+            assertEquals("exit", error?.message)
+        } finally {
+            prefs.foodPersistence.afterStage = null
+        }
+        val reopened = PreferencesStore(context)
+        assertEquals(weight.id, reopened.weightEntries.first().single().id)
+        assertEquals(sip.id, reopened.waterEntries.first().single().id)
+        assertEquals(meal.id, reopened.favoriteFoodEntries.first().single().id)
+        assertEquals(meal.id, reopened.foodEntries.first().single().id)
+        assertEquals(epoch + 1, reopened.syncEpoch.first())
+        assertEquals(4, reopened.syncRevisions.first().values.count { it.updatedAt == stamp })
+    }
+
     @Test fun photoTransferCannotUndoFavoriteEditsOrResurrectDeletedFavorites() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val prefs = PreferencesStore(context)
