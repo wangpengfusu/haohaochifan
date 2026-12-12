@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Chompass"
 include(":app", ":core:model", ":core:data", ":core:ai")
+include(":feature:diary", ":feature:coach", ":feature:fitness", ":feature:settings")

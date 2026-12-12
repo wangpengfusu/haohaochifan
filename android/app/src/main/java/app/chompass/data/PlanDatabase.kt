@@ -48,15 +48,15 @@ data class PlanReceipt(@PrimaryKey val operationId: String, val payloadHash: Str
 @Serializable
 @Entity(tableName = "plan_revisions", indices = [Index("validFrom")])
 internal data class PlanVersion(
-    @PrimaryKey val revision: Long,
+    @PrimaryKey override val revision: Long,
     val content: String?,
-    val validFrom: String,
-    val zone: String,
-    val recordedAt: Long,
-    val source: String,
-    val validTo: String? = null,
+    override val validFrom: String,
+    override val zone: String,
+    override val recordedAt: Long,
+    override val source: String,
+    override val validTo: String? = null,
     val basedOn: Long? = null,
-) {
+) : TrainingRevision {
     companion object {
         fun current(state: PlanState, source: String): PlanVersion {
             val zone = ZoneId.systemDefault()
@@ -71,13 +71,13 @@ internal data class PlanVersion(
 internal data class PlanCompletion(
     @PrimaryKey val id: String,
     val localDate: String,
-    val planRevision: Long?,
+    override val planRevision: Long?,
     val recordedAt: Long?,
     val zone: String?,
     val evidenceType: String,
     val revokedAt: Long? = null,
-    val sessionId: String? = null,
-)
+    override val sessionId: String? = null,
+) : TrainingCheckIn
 
 @Dao
 internal interface PlanDao {

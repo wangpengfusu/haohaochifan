@@ -3,8 +3,6 @@ package app.chompass.data
 import app.chompass.models.FitnessPlan
 import java.time.LocalDate
 
-internal data class DatedPlan(val version: PlanVersion, val plan: FitnessPlan?)
-
 /** The newest temporary interval supersedes earlier temporary edits, even after it expires. */
 internal data class PlanHistory(
     val versions: List<DatedPlan> = emptyList(),

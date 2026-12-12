@@ -3,7 +3,23 @@ package app.chompass.data
 import app.chompass.models.FitnessPlan
 import java.time.LocalDate
 
-internal data class TrainingSession(
+interface TrainingRevision {
+    val revision: Long
+    val validFrom: String
+    val validTo: String?
+    val zone: String
+    val recordedAt: Long
+    val source: String
+}
+
+interface TrainingCheckIn {
+    val planRevision: Long?
+    val sessionId: String?
+}
+
+data class DatedPlan(val version: TrainingRevision, val plan: FitnessPlan?)
+
+data class TrainingSession(
     val id: String,
     val planRevision: Long,
     val scheduledDate: String,
@@ -13,7 +29,7 @@ internal data class TrainingSession(
     val cancelledAt: Long? = null,
 )
 
-internal data class TrainingDay(val prescription: DatedPlan?, val sessions: List<TrainingSession>) {
+data class TrainingDay(val prescription: DatedPlan?, val sessions: List<TrainingSession>) {
     val current get() = sessions.lastOrNull()?.takeIf { it.cancelledAt == null }
     val scheduled get() = prescription?.plan?.let { current != null }
 }
@@ -23,7 +39,7 @@ internal data class TrainingDay(val prescription: DatedPlan?, val sessions: List
  * activates a prescription gives a resumed session its own identity. A completion
  * freezes that day's replay until the check-in is revoked.
  */
-internal fun trainingDay(versions: List<DatedPlan>, date: LocalDate, done: PlanCompletion? = null): TrainingDay {
+fun trainingDay(versions: List<DatedPlan>, date: LocalDate, done: TrainingCheckIn? = null): TrainingDay {
     if (done != null && done.planRevision == null) return TrainingDay(null, emptyList())
     val key = date.toString()
     val sessions = mutableListOf<TrainingSession>()
@@ -33,7 +49,8 @@ internal fun trainingDay(versions: List<DatedPlan>, date: LocalDate, done: PlanC
     for (row in versions) {
         val version = row.version
         if (version.validFrom > key || version.source == "nutrition") continue
-        if (version.validTo == null) baseline = row else override = row.takeIf { key < version.validTo }
+        val expires = version.validTo
+        if (expires == null) baseline = row else override = row.takeIf { key < expires }
         val base = baseline?.plan
         prescription = when {
             base == null || base.paused -> baseline

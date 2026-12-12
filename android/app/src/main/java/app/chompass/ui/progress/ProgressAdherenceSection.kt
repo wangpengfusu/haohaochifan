@@ -71,7 +71,7 @@ internal fun ProgressAdherenceSection(
                 netText?.let { net ->
                     AdherenceFact(
                         text = stringResource(R.string.progress_adherence_net_format, net),
-                        color = if (adherence.avgDelta != null && adherence.avgDelta < 0) {
+                        color = if ((adherence.avgDelta ?: 0) < 0) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurface

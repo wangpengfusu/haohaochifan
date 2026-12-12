@@ -3,6 +3,7 @@ package app.chompass.data
 import app.chompass.models.ChatMessage
 import app.chompass.models.CoachGuide
 import app.chompass.models.FitnessPlan
+import app.chompass.models.applyTo
 import app.chompass.models.UserProfile
 import app.chompass.models.validatedDraft
 import java.time.Instant

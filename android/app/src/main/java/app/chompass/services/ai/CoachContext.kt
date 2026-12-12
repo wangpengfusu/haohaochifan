@@ -10,14 +10,11 @@ import app.chompass.models.ChatMessage
 import app.chompass.models.DailyEvidence
 import app.chompass.models.FoodEntry
 import app.chompass.models.evidenceWindow
-import app.chompass.models.summarizeEvidence
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -97,8 +94,6 @@ internal suspend fun PreferencesStore.coachContext(
         DailyEvidence(date, logged?.sumOf { it.calories }, status,
             schedule.scheduled, done != null, legacy, schedule.current?.id)
     }.toList()
-    val evidence = Json.encodeToString(summarizeEvidence(window, days))
-    val prompt = "Task evidence DATA ($zone). Report logged and confirmed-complete denominators separately. " +
-        "Missing is unknown. Count only known scheduled sessions. $evidence"
+    val prompt = evidencePrompt(window, days, zone)
     return CoachContext(baseline, turnId, window.taskType, prompt, sources)
 }

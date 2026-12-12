@@ -51,12 +51,6 @@ data class PlanNutrition(
     }
     fun targets() = DayTargets(calories, proteinG, carbsG, fatG)
     fun summary() = "每天 $calories kcal · 蛋白质 $proteinG g · 碳水 $carbsG g · 脂肪 $fatG g"
-    fun applyTo(profile: UserProfile) = profile.copy(
-        customCalories = calories, customProtein = proteinG, customCarbs = carbsG, customFat = fatG,
-        proteinTargetMode = ProteinTargetMode.GRAMS_PER_DAY, proteinGramsPerKg = null,
-        autoBalanceMacro = null, goalSource = GoalSource.MANUAL,
-        macroPlan = profile.macroPlan?.copy(enabled = false),
-    )
 }
 
 fun isPlanConfirmation(text: String): Boolean =

@@ -12,6 +12,8 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 
 - **Android module boundaries (2026-12-12):** [core:model](../android/core/model/build.gradle.kts) contains the JVM-only Luli memory, evidence, guide and chat models. [core:data](../android/core/data/build.gradle.kts) owns month files and recovery of malformed JSON. [core:ai](../android/core/ai/build.gradle.kts) depends on the model module for history selection, text and image budgets and model capacity. Room, Android DataStore and HTTP adapters live in the app. Both clients use the [request manifest contract](../contracts/context-manifest-1.0.schema.json). The app assembles [DiaryQuery and MealWriter](../android/app/src/main/java/app/chompass/data/DiaryOperations.kt) with FoodRepository and [FoodAnalysisSession](../android/app/src/main/java/app/chompass/services/ai/FoodAnalysisSession.kt) with FoodAnalysisService. Analysis progress belongs to the service. Demo-data generators live under debug sources and are available to release unit tests via the fixtures directory.
 
+- **Android feature modules (2026-12-12)** — The app depends on four JVM libraries. [Diary](../android/feature/diary/build.gradle.kts) owns logging dates and request lifetimes. [Coach](../android/feature/coach/build.gradle.kts) selects evidence windows, aggregates evidence and prepares the prompt. [Fitness](../android/feature/fitness/build.gradle.kts) interprets plan history through revision and check-in interfaces, calculates trends and adherence. [Settings](../android/feature/settings/build.gradle.kts) reads diary ZIP files and builds settings JSON. Compose, ViewModels, the Room implementations of the two interfaces, and [document I/O](../android/app/src/main/java/app/chompass/ui/settings/DataFileActions.kt) run in the app module.
+
 - **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `ChompassApp` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
 - **Domain and persistence:** `models/` contains food, nutrition, goals, body metrics, tracker, and chat types. `data/` repositories and preference stores own local persistence and feature-specific reads/writes. Export/import and merge logic live under `export/` and `sync/`.
 - **Capabilities:** `services/` contains calculations, barcode and food lookup, AI provider clients, notifications, Health Connect, offline indexes, and on-device inference. `services/ai/` adapts providers; feature code uses these services instead of embedding provider protocols in screens.
@@ -131,7 +133,7 @@ Android DataStore / Web IndexedDB 在一次事务内写正式计划、更新已�
 
 餐食卡片使用更紧凑的缩略图、时间与热量排版，原宏量数字标签替换为最多两个轻量鼓励标签。优质碳水、补充蛋白质、吃到蔬菜啦等依据食品名称及营养值生成，不能从名称可靠判断时使用「认真吃饭了」。详情中的营养数据保持可查。
 
-所有制定、修改、暂停和恢复训练计划的入口统一携带意图转入舟舟，移除独立计划编辑器；未连接百炼时先保留意图，连接后继续。舟舟生成包含完整计划的确认草案，用户确认后原子更新正式计划，今日摄入和我的健身计划订阅同一份正式数据。暂停只暂停训练并保留饮食目标；`paused` 仅接受布尔值。Android 使用进程内 CoachRequests，Web 使用会话内待处理请求，不新增云同步或自动应用未确认草案。实现见 [CoachRequests.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachRequests.kt)、[FitnessPlanScreen.kt](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。验证与回滚见 [本次审查](MEAL_CHAT_REVIEW_2026-12-07.md)。
+所有制定、修改、暂停和恢复训练计划的入口统一携带意图转入舟舟，移除独立计划编辑器；未连接百炼时先保留意图，连接后继续。舟舟生成包含完整计划的确认草案，用户确认后原子更新正式计划，今日摄入和我的健身计划订阅同一份正式数据。暂停只暂停训练并保留饮食目标；`paused` 仅接受布尔值。Android 使用进程内 CoachRequests，Web 使用会话内待处理请求，不新增云同步或自动应用未确认草案。实现见 [CoachRequests.kt](../android/feature/coach/src/main/kotlin/app/chompass/ui/coach/CoachRequests.kt)、[FitnessPlanScreen.kt](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt)、[coach-view.js](../web/app/src/components/coach-view.js)。验证与回滚见 [本次审查](MEAL_CHAT_REVIEW_2026-12-07.md)。
 
 ## 舟舟图片输入交互（2026-12-07）
 
@@ -252,6 +254,6 @@ Android [集合写入](../android/app/src/main/java/app/chompass/data/SyncCollec
 
 ## 按日训练任务与限时饮食（2026-12-12）
 
-[Android](../android/app/src/main/java/app/chompass/data/TrainingDay.kt) 和 [Web](../web/app/src/domain/queries/training-day.js) 只重放查询日期适用的不可变计划版本，以日期和触发版本生成稳定任务编号，推导取消时间、前任任务和当时处方。暂停后恢复同一临时训练也会生成新编号。Room v5 与 Web 完成证据保留 sessionId，撤销后重算，存量打卡仍可按原计划版本读取。无版本的旧日期保留未知计划。周视图与 Luli 使用同一解析器。[共享样例](../testdata/parity/coach_memory/training-day.json)
+[Android](../android/feature/fitness/src/main/kotlin/app/chompass/data/TrainingDay.kt) 和 [Web](../web/app/src/domain/queries/training-day.js) 只重放查询日期适用的不可变计划版本，以日期和触发版本生成稳定任务编号，推导取消时间、前任任务和当时处方。暂停后恢复同一临时训练也会生成新编号。Room v5 与 Web 完成证据保留 sessionId，撤销后重算，存量打卡仍可按原计划版本读取。无版本的旧日期保留未知计划。周视图与 Luli 使用同一解析器。[共享样例](../testdata/parity/coach_memory/training-day.json)
 
 临时饮食以独立的 nutrition 版本叠加到生效计划上，确认时写记录与回执，长期档案及训练沿用原值。今日摄入优先解析选中日的临时目标，截止日含当天。新临时安排仅替换同类覆盖，结束后取届时的长期基线。

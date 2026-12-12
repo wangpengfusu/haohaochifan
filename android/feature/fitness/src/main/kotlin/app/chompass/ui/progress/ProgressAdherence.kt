@@ -31,7 +31,7 @@ data class DayTypeAdherence(
  * journal's write-time snapshot. Null means neither knows the profile, so the
  * caller shows a generic label — never the raw [DayTypeAdherence.profileId].
  */
-internal fun adherenceDayTypeName(planName: String?, journalName: String?): String? =
+fun adherenceDayTypeName(planName: String?, journalName: String?): String? =
     planName?.takeIf { it.isNotBlank() } ?: journalName?.takeIf { it.isNotBlank() }
 
 /** One phase's overlap with the analyzed range. */
