@@ -10,6 +10,8 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 
 ## Architecture map
 
+- **Android module boundaries (2026-12-12):** [core:model](../android/core/model/build.gradle.kts) contains the JVM-only Luli memory, evidence and guide rules. The app assembles [DiaryQuery and MealWriter](../android/app/src/main/java/app/chompass/data/DiaryOperations.kt) with FoodRepository and [FoodAnalysisSession](../android/app/src/main/java/app/chompass/services/ai/FoodAnalysisSession.kt) with FoodAnalysisService. Analysis progress belongs to the service. Demo-data generators live under debug sources and are available to release unit tests via the fixtures directory.
+
 - **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `ChompassApp` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
 - **Domain and persistence:** `models/` contains food, nutrition, goals, body metrics, tracker, and chat types. `data/` repositories and preference stores own local persistence and feature-specific reads/writes. Export/import and merge logic live under `export/` and `sync/`.
 - **Capabilities:** `services/` contains calculations, barcode and food lookup, AI provider clients, notifications, Health Connect, offline indexes, and on-device inference. `services/ai/` adapts providers; feature code uses these services instead of embedding provider protocols in screens.

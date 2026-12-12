@@ -317,7 +317,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 val weights = container.weightRepository.entries.first()
                 val bodyFats = container.bodyFatRepository.entries.first()
                 val measurements = container.bodyMeasurementRepository.entries.first()
-                val foods = container.foodRepository.entriesBetween(
+                val foods = container.diaryQuery.entriesBetween(
                     today.minusDays(WeightForecast.MAX_LOOKBACK_DAYS.toLong()), today,
                 ).first().filterNot { it.planned }
                 val context = container.prefs.coachContext(text,
@@ -435,7 +435,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 EnergyFormat.quantity(unique.calories, unit).toString(),
                 unitLabel,
             )
-            container.foodRepository.addEntry(unique)
+            container.mealWriter.addEntry(unique)
             receipt
         }
     }

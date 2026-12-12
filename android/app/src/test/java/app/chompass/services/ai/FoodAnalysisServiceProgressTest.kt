@@ -2,8 +2,6 @@ package app.chompass.services.ai
 
 import kotlinx.coroutines.runBlocking
 import app.chompass.models.ServingUnitInferenceMode
-import app.chompass.ui.home.EntryAnalysisPhase
-import app.chompass.ui.home.FoodAnalysisProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

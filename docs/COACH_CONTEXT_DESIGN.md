@@ -236,7 +236,7 @@ Android 与 PWA 使用相同输入、时钟、预期来源 ID 和提交结果。
 ## 10. 当前源码入口
 
 - Android 记忆选取与历史边界、请求前后校验、草案写入协调。 [CoachViewModel.kt](../android/app/src/main/java/app/chompass/ui/coach/CoachViewModel.kt)
-- Android 现有记忆字段、选取预算和事务命令。 [CoachMemory.kt](../android/app/src/main/java/app/chompass/models/CoachMemory.kt)
+- Android 现有记忆字段、选取预算和事务命令。 [CoachMemory.kt](../android/core/model/src/main/kotlin/app/chompass/models/CoachMemory.kt)
 - 当前正式计划、营养生效日期与确认事务。 [FitnessPlan.kt](../android/app/src/main/java/app/chompass/models/FitnessPlan.kt) · [PreferencesStoreProfile.kt](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt)
 - Android 业务读取与已记录日摄入摘要。 [CoachTools.kt](../android/app/src/main/java/app/chompass/services/ai/CoachTools.kt) · [ChatService.kt](../android/app/src/main/java/app/chompass/services/ai/ChatService.kt)
 - PWA 请求组装与计划确认。 [coach.js](../web/app/src/lib/ai/coach.js) · [coach-plan.js](../web/app/src/lib/coach-plan.js)

@@ -698,67 +698,7 @@ open class MainActivity : ComponentActivity() {
                 app.container.prefs.setOnboardingCompleted(false)
                 app.container.prefs.setOnboardingDraft(null)
             }
-            if (actions.seedFull) {
-                container.testDataSeeder.seedFullyUtilized(
-                    keto = actions.seedKetoSettings,
-                    busyHome = actions.seedBusyHome,
-                    macroCycle = actions.seedFullMacroCycle,
-                    goalPhases = actions.seedGoalPhases,
-                )
-            } else {
-                if (actions.seedTestData) container.testDataSeeder.seedYear()
-                if (actions.seedBodyMetrics) container.testDataSeeder.seedBodyMetrics()
-                if (actions.seedBodyMetricsTwoYears) container.testDataSeeder.seedTwoYearsBodyMetrics()
-                if (actions.seedKetoSettings) container.testDataSeeder.seedKetoSettings()
-                if (actions.seedMacroCycle) {
-                    runCatching { container.testDataSeeder.seedMacroCycle() }
-                        .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedMacroCycle failed", it) }
-                }
-                if (actions.seedGoalPhases) {
-                    runCatching { container.testDataSeeder.seedGoalPhases() }
-                        .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedGoalPhases failed", it) }
-                }
-            }
-            if (actions.seedAnalysisQueue) {
-                runCatching { container.testDataSeeder.seedAnalysisQueue() }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedAnalysisQueue failed", it) }
-            }
-            if (actions.seedGapFixture) {
-                runCatching { container.testDataSeeder.seedGapFixture() }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedGapFixture failed", it) }
-            }
-            if (actions.defectGroups.isNotEmpty()) {
-                runCatching { container.testDataSeeder.seedDefects(actions.defectGroups) }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedDefects failed", it) }
-            }
-            if (actions.seedProfileVariant.isNotEmpty()) {
-                runCatching { container.testDataSeeder.seedProfileVariant(actions.seedProfileVariant) }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedProfileVariant failed", it) }
-            }
-            if (actions.resetFillMissingBanner) {
-                container.prefs.setFillMissingBannerShown(0L)
-                container.prefs.setFillMissingBannerDisabled(false)
-            }
-            if (actions.seedActiveCalories) {
-                runCatching { container.testDataSeeder.seedActiveCalories(actions.activeTodayOverride) }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "seedActiveCalories failed", it) }
-            }
-            if (actions.setGaugeMode.isNotEmpty()) {
-                runCatching { container.testDataSeeder.setGaugeMode(actions.setGaugeMode) }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "setGaugeMode failed", it) }
-            }
-            if (actions.setShowSteps) container.testDataSeeder.setShowSteps(true)
-            actions.setShowActiveCalories?.let {
-                runCatching { container.testDataSeeder.setShowActiveCalories(it) }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "setShowActiveCalories failed", it) }
-            }
-            if (actions.clearDebugActivity) {
-                runCatching { container.testDataSeeder.clearDebugActivity() }
-                    .onFailure { Log.e(PHOTO_IMPORT_TAG, "clearDebugActivity failed", it) }
-            }
-            actions.setShowRestingShade?.let { container.testDataSeeder.setShowRestingShade(it) }
-            if (actions.seedOverGoal) container.testDataSeeder.seedOverGoal()
-            if (actions.restoreRealData) container.testDataSeeder.restore()
+            container.sampleData.run(actions)
             // Release screenshot capture: keep the published Home on the core
             // surfaces (after the seed, which enables these trackers).
             if (actions.screenshotLean) {

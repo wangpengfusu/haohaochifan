@@ -1,5 +1,6 @@
 package app.chompass.ui.home
 
+import app.chompass.services.ai.EntryAnalysisPhase
 import app.chompass.ui.components.SplitDecimalWheelPicker
 
 import app.chompass.ui.components.NumericWheelPicker

@@ -2249,7 +2249,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         useActivity: Boolean,
         foodWater: Boolean,
     ): WaterGoalBreakdown {
-        val foodGrams = container.foodRepository.entriesForDate(LocalDate.now()).first()
+        val foodGrams = container.diaryQuery.entriesForDate(LocalDate.now()).first()
             .let(WaterGoalCalculator::estimateDiaryGrams)
         val profile = container.profileRepository.current()
         return WaterGoalCalculator.breakdown(
@@ -2942,7 +2942,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         val profile = container.profileRepository.current()
         val journal = container.prefs.goalJournal.first()
         val untracked = container.prefs.untrackedDays.first()
-        val totals = container.foodRepository.dailyTotalsBetween(start, end).first()
+        val totals = container.diaryQuery.dailyTotalsBetween(start, end).first()
         val slots = buildCalorieSlots(
             start = start,
             end = end,

@@ -12,6 +12,8 @@ import app.chompass.data.BodyMeasurementRepository
 import app.chompass.data.ChatRepository
 import app.chompass.data.FastingRepository
 import app.chompass.data.FoodRepository
+import app.chompass.data.DiaryQuery
+import app.chompass.data.MealWriter
 import app.chompass.data.KeyStore
 import app.chompass.data.ManualActiveRepository
 import app.chompass.data.CaffeineRepository
@@ -42,12 +44,13 @@ import app.chompass.services.LauncherShortcuts
 import app.chompass.services.NotificationService
 import app.chompass.services.PerfLog
 import app.chompass.services.ShortcutEntryAction
-import app.chompass.services.TestDataSeeder
+import app.chompass.services.SampleDataActions
 import app.chompass.services.WaterReminderPlanner
 import app.chompass.services.WidgetSnapshotWriter
 import app.chompass.data.CoachMemoryRepository
 import app.chompass.services.ai.ChatService
 import app.chompass.services.ai.FoodAnalysisService
+import app.chompass.services.ai.FoodAnalysisSession
 import app.chompass.services.ai.ProviderDirectory
 import app.chompass.services.grounding.FoodDatabaseSearch
 import app.chompass.services.grounding.GroundedFoodEntryService
@@ -267,6 +270,8 @@ class AppContainer(app: ChompassApp) {
     val profileRepository = ProfileRepository(prefs)
     val goalJournalService = GoalJournalService(prefs, profileRepository)
     val foodRepository = FoodRepository(prefs, health, imageStore, syncRepository)
+    val diaryQuery: DiaryQuery = foodRepository
+    val mealWriter: MealWriter = foodRepository
     val recipeRepository = RecipeRepository(prefs, foodRepository, syncRepository)
     val weightRepository = WeightRepository(prefs, profileRepository, health, syncRepository)
     val bodyFatRepository = BodyFatRepository(prefs, profileRepository, health, syncRepository)
@@ -336,6 +341,7 @@ class AppContainer(app: ChompassApp) {
         },
         providerDirectory = { providerDirectory },
     )
+    val foodAnalysisSession: FoodAnalysisSession = foodAnalysis
     /** AI fill-missing scan / banner / mass-fill session (Batch 2). */
     val fillGapsEngine = FillGapsEngine(foodRepository, prefs, foodAnalysis, appContext)
     /**
@@ -389,7 +395,7 @@ class AppContainer(app: ChompassApp) {
     }
 
     val widgetSnapshotWriter = WidgetSnapshotWriter(app, prefs, foodRepository, profileRepository, homeActivityReader, waterRepository, weatherRepository, caffeineRepository, notifications)
-    val testDataSeeder = TestDataSeeder(this)
+    internal val sampleData = SampleDataActions(this)
 
     private val healthConnectReadSync = HealthConnectReadSync(
         prefs = prefs,

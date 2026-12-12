@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Chompass"
-include(":app")
+include(":app", ":core:model")

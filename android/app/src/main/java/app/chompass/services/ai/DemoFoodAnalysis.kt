@@ -1,7 +1,5 @@
 package app.chompass.services.ai
 
-import app.chompass.ui.home.EntryAnalysisPhase
-import app.chompass.ui.home.FoodAnalysisProgress
 import kotlinx.coroutines.delay
 /**
  * Debug-only scripted food-analysis response for the `demo_ai` intent extra

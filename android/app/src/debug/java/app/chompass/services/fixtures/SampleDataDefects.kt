@@ -23,13 +23,6 @@ import java.time.ZoneId
 import java.util.UUID
 
 /**
- * Defect families the debug seeder can install (one launch flag each). `ALL`
- * is what the umbrella `seed_defects` extra runs; groups are applied in
- * declaration order.
- */
-internal enum class DefectGroup { GAPS, STALE_MICROS, LEGACY, DAYS, METRICS, TRACKERS }
-
-/**
  * Stored *defect* shapes — the rows, readings and marks a real device carries
  * after imports, failed syncs, foreign clients or plain data rot. The app has
  * to tolerate all of them; nothing here is reachable through the UI, so these

@@ -177,7 +177,7 @@ fun HomeScreen(
     val ui by vm.ui.collectAsState()
     val ctx = LocalContext.current
     val textInputDraft by vm.textInputDraft.collectAsState()
-    val seedingSampleData by container.testDataSeeder.seeding.collectAsState()
+    val seedingSampleData by container.sampleData.seeding.collectAsState()
     val weekStartDay by container.prefs.weekStartDay.collectAsState(initial = app.chompass.models.WeekStartDay.MONDAY)
     val heightUnit by container.prefs.heightUnit.collectAsState(initial = "cm")
     // Codeberg #20 phase 2: master AI-features switch — hides the AI entry tiles
