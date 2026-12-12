@@ -15,7 +15,6 @@ import java.time.YearMonth
  */
 class NotesRepository(
     private val prefs: PreferencesStore,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     val notes: Flow<List<DailyNote>> = prefs.noteEntries.map { list -> list.sortedBy { it.date } }
 
@@ -45,7 +44,6 @@ class NotesRepository(
         prefs.applyNoteBucketChanges(
             upsertsByMonth = mapOf(note.date.yearMonth() to listOf(note)),
         )
-        sync?.touch(note.id, "daily_note")
         onNotesChanged?.invoke()
     }
 
@@ -55,7 +53,6 @@ class NotesRepository(
         prefs.applyNoteBucketChanges(
             removalIdsByMonth = mapOf(existing.date.yearMonth() to setOf(existing.id)),
         )
-        sync?.tombstone(existing.id, "daily_note")
         onNotesChanged?.invoke()
     }
 

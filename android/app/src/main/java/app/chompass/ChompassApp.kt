@@ -269,17 +269,17 @@ class AppContainer(app: ChompassApp) {
     val syncRepository = SyncRepository(prefs, keyStore, appContext = appContext, imageStore = imageStore)
     val profileRepository = ProfileRepository(prefs)
     val goalJournalService = GoalJournalService(prefs, profileRepository)
-    val foodRepository = FoodRepository(prefs, health, imageStore, syncRepository)
+    val foodRepository = FoodRepository(prefs, health, imageStore)
     val diaryQuery: DiaryQuery = foodRepository
     val mealWriter: MealWriter = foodRepository
-    val recipeRepository = RecipeRepository(prefs, foodRepository, syncRepository)
-    val weightRepository = WeightRepository(prefs, profileRepository, health, syncRepository)
-    val bodyFatRepository = BodyFatRepository(prefs, profileRepository, health, syncRepository)
+    val recipeRepository = RecipeRepository(prefs, foodRepository)
+    val weightRepository = WeightRepository(prefs, profileRepository, health)
+    val bodyFatRepository = BodyFatRepository(prefs, profileRepository, health)
     val externalHealthSync by lazy {
         ExternalHealthSync(appContext, keyStore, weightRepository, bodyFatRepository)
     }
-    val bodyMeasurementRepository = BodyMeasurementRepository(prefs, syncRepository)
-    val bodyCompositionRepository = BodyCompositionRepository(prefs, profileRepository, health, syncRepository)
+    val bodyMeasurementRepository = BodyMeasurementRepository(prefs)
+    val bodyCompositionRepository = BodyCompositionRepository(prefs, profileRepository, health)
     // Native BLE scale sync (vendored openScale drivers, third_party/openscale/SNAPSHOT.md).
     val scaleSyncController = ScaleSyncController(
         appContext,
@@ -290,16 +290,16 @@ class AppContainer(app: ChompassApp) {
     )
     val chatRepository by lazy { ChatRepository(prefs) }
     val coachMemoryRepository = CoachMemoryRepository(prefs)
-    val waterRepository = WaterRepository(prefs, health, syncRepository).apply {
+    val waterRepository = WaterRepository(prefs, health).apply {
         // Re-arm the adaptive reminder chain after every water entry so the next
         // reminder reflects the new pace immediately (issue #3). `app.container`
         // is lateinit but always assigned before any entry can be added.
         onEntriesChanged = { WaterReminderPlanner.rearm(app.container) }
     }
     val manualActiveRepository = ManualActiveRepository(prefs)
-    val nicotineRepository = NicotineRepository(prefs, syncRepository)
-    val caffeineRepository = CaffeineRepository(prefs, syncRepository)
-    val notesRepository = NotesRepository(prefs, syncRepository)
+    val nicotineRepository = NicotineRepository(prefs)
+    val caffeineRepository = CaffeineRepository(prefs)
+    val notesRepository = NotesRepository(prefs)
     val fastingRepository = FastingRepository(prefs).apply {
         // Re-arm the one-shot goal alarm after every session change so the
         // armed fire time always matches the running fast + goal (start → arm,

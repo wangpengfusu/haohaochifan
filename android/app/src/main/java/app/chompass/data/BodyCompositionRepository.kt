@@ -51,7 +51,6 @@ class BodyCompositionRepository(
     private val prefs: PreferencesStore,
     private val profileRepository: ProfileRepository,
     private val health: HealthConnectManager? = null,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     /** Serializes read-decide-write sequences (per-day upsert, delete, import). */
     private val writeMutex = Mutex()
@@ -77,7 +76,6 @@ class BodyCompositionRepository(
             .sortedBy { it.date }
         if (sameDay.isEmpty()) {
             prefs.applyCompositionBucketChanges(upsertsByMonth = mapOf(safe.month() to listOf(safe)))
-            sync?.touch(safe.id, "composition")
         } else {
             val anchor = sameDay.first()
             val merged = sameDay.drop(1).fold(anchor) { acc, row -> acc.fillingGapsFrom(row) }
@@ -88,7 +86,6 @@ class BodyCompositionRepository(
                     anchor.month() to (sameDay.map { it.id } - merged.id).toSet()
                 ),
             )
-            sync?.touch(merged.id, "composition")
         }
         syncProfileLeanMassToLatest(prefer = safe)
     }
@@ -100,7 +97,6 @@ class BodyCompositionRepository(
                 removalIdsByMonth = mapOf(existing.month() to setOf(id)),
             )
         }
-        sync?.tombstone(id, "composition")
         syncProfileLeanMassToLatest()
     }
 

@@ -14,7 +14,6 @@ import java.util.UUID
 class WaterRepository(
     private val prefs: PreferencesStore,
     private val health: HealthConnectManager? = null,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     val entries: Flow<List<WaterEntry>> = prefs.waterEntries.map { list -> list.sortedBy { it.date } }
 
@@ -34,7 +33,6 @@ class WaterRepository(
                 upsertsByMonth = mapOf(entry.month() to listOf(entry)),
             )
         }
-        sync?.touch(entry.id, "water")
         if (shouldSyncHealth()) health?.writeHydration(entry)
         onEntriesChanged?.invoke()
     }
@@ -56,7 +54,6 @@ class WaterRepository(
                 upsertsByMonth = mapOf(updated.month() to listOf(updated)),
             )
         }
-        sync?.touch(id, "water")
         health?.deleteHydration(id)
         if (shouldSyncHealth()) health?.writeHydration(updated)
         onEntriesChanged?.invoke()
@@ -65,7 +62,6 @@ class WaterRepository(
     suspend fun delete(id: UUID) {
         val existing = prefs.waterEntries.first().firstOrNull { it.id == id } ?: return
         prefs.applyWaterBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
-        sync?.tombstone(id, "water")
         // Delete even when sync is off (food-log parity, best-effort) — a surviving
         // fudai-tagged record would resurrect through restoreFromHealthConnect.
         health?.deleteHydration(id)

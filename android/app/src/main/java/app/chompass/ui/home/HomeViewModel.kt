@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.chompass.AppContainer
+import app.chompass.data.editGoalJournal
 import app.chompass.R
 import app.chompass.data.SavedFoodIndexEntry
 import app.chompass.data.asSuggestion
@@ -3468,13 +3469,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             container.profileRepository.save(
                 current.copy(macroPlan = plan.copy(dayAssignments = restoredAssignments))
             )
-            val entries = container.prefs.goalJournal.first()
-            val updated = if (undo.journalEntry != null) {
-                GoalJournal.upsertRespectingFreeze(entries, undo.journalEntry, LocalDate.now())
-            } else {
-                entries.filterNot { it.date == todayKey }
+            container.prefs.editGoalJournal { entries ->
+                if (undo.journalEntry != null) {
+                    GoalJournal.upsertRespectingFreeze(entries, undo.journalEntry, LocalDate.now())
+                } else {
+                    entries.filterNot { it.date == todayKey }
+                }
             }
-            if (updated != entries) container.prefs.setGoalJournal(updated)
         }
     }
 

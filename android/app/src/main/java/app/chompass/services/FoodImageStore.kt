@@ -186,9 +186,16 @@ class FoodImageStore(context: Context) {
                     digest.update(buffer, 0, read)
                 }
             }
-            val hex = digest.digest().take(8).joinToString("") { "%02x".format(it) }
-            "photos/$hex.jpg"
+            photoRef(digest.digest())
         }.getOrNull()
+
+        internal fun contentRef(bytes: ByteArray): String =
+            photoRef(MessageDigest.getInstance("SHA-256").digest(bytes))
+
+        private fun photoRef(hash: ByteArray): String {
+            val hex = hash.take(8).joinToString("") { "%02x".format(it) }
+            return "photos/$hex.jpg"
+        }
 
         private const val DIR_NAME = "fudai-food-images"
         private const val THUMBNAIL_DIR_NAME = "fudai-food-thumbnails"

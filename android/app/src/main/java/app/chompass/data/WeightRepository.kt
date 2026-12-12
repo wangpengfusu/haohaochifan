@@ -29,7 +29,6 @@ class WeightRepository(
     private val prefs: PreferencesStore,
     private val profileRepository: ProfileRepository,
     private val health: HealthConnectManager? = null,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     val entries: Flow<List<WeightEntry>> = prefs.weightEntries.map { it.sortedBy { e -> e.date } }
 
@@ -48,7 +47,6 @@ class WeightRepository(
         val previousLatest = current.maxByOrNull { it.date }
         val stored = entry.copy(weightKg = UnitFormat.roundKgToHundredths(entry.weightKg))
         prefs.applyWeightBucketChanges(upsertsByMonth = mapOf(stored.month() to listOf(stored)))
-        sync?.touch(stored.id, "weight")
 
         syncProfileWeightToLatest()
         if (shouldSyncHealth()) {
@@ -77,7 +75,6 @@ class WeightRepository(
         // same deterministic id is filtered out instead of resurrecting the record.
         prefs.setHealthDeletedWeightIds(appendTombstoneId(prefs.healthDeletedWeightIds.first(), id))
         prefs.applyWeightBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
-        sync?.tombstone(id, "weight")
         syncProfileWeightToLatest()
         // Delete the HC record even when sync is off (iOS parity, best-effort) —
         // a surviving fudai-tagged record would resurrect through the own-record

@@ -16,24 +16,22 @@ import java.time.Instant
 class RecipeRepository(
     private val prefs: PreferencesStore,
     private val foodRepository: FoodRepository,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     val recipes: Flow<List<Recipe>> = prefs.recipes
 
     suspend fun saveRecipe(recipe: Recipe) {
-        prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+        prefs.editRecipes { current ->
             val next = current.toMutableList()
             val idx = next.indexOfFirst { it.id == recipe.id }
             if (idx >= 0) next[idx] = recipe else next.add(recipe)
             next
         }
-        sync?.touch(recipe.id, "recipe")
     }
 
     /** Upsert by id. Used by Mealie re-import so slugs replace instead of duplicating. */
     suspend fun upsertRecipes(incoming: List<Recipe>) {
         if (incoming.isEmpty()) return
-        prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+        prefs.editRecipes { current ->
             val next = current.toMutableList()
             for (recipe in incoming) {
                 val idx = next.indexOfFirst { it.id == recipe.id }
@@ -41,20 +39,18 @@ class RecipeRepository(
             }
             next
         }
-        for (recipe in incoming) sync?.touch(recipe.id, "recipe")
     }
 
     suspend fun deleteRecipe(recipe: Recipe) {
-        prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+        prefs.editRecipes { current ->
             current.filterNot { it.id == recipe.id }
         }
-        sync?.tombstone(recipe.id, "recipe")
     }
 
     suspend fun moveRecipe(from: Int, to: Int) {
-        prefs.editListPref(Keys.RECIPES, Recipe.serializer()) { current ->
+        prefs.editRecipes { current ->
             val list = current.toMutableList()
-            if (from !in list.indices) return@editListPref list
+            if (from !in list.indices) return@editRecipes list
             val item = list.removeAt(from)
             list.add(to.coerceIn(0, list.size), item)
             list

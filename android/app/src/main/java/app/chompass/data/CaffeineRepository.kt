@@ -3,7 +3,6 @@ package app.chompass.data
 import app.chompass.models.CaffeineEntry
 import app.chompass.models.CaffeineKind
 import app.chompass.services.PerfLog
-import app.chompass.sync.SyncRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -20,7 +19,6 @@ import java.util.UUID
  */
 class CaffeineRepository(
     private val prefs: PreferencesStore,
-    private val sync: SyncRepository? = null,
 ) {
     val entries: Flow<List<CaffeineEntry>> = prefs.caffeineEntries.map { list -> list.sortedBy { it.date } }
 
@@ -36,7 +34,6 @@ class CaffeineRepository(
                 upsertsByMonth = mapOf(entry.month() to listOf(entry)),
             )
         }
-        sync?.touch(entry.id, "caffeine")
     }
 
     /** Edits kind/mg of an existing log in place (same id, same timestamp). */
@@ -45,13 +42,11 @@ class CaffeineRepository(
         val existing = prefs.caffeineEntries.first().firstOrNull { it.id == id } ?: return
         val updated = existing.copy(kind = kind, mg = mg)
         prefs.applyCaffeineBucketChanges(upsertsByMonth = mapOf(updated.month() to listOf(updated)))
-        sync?.touch(id, "caffeine")
     }
 
     suspend fun delete(id: UUID) {
         val existing = prefs.caffeineEntries.first().firstOrNull { it.id == id } ?: return
         prefs.applyCaffeineBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
-        sync?.tombstone(id, "caffeine")
     }
 
     /** Food-delete path: drop the sidecar link, keep the caffeine log. */
@@ -62,7 +57,6 @@ class CaffeineRepository(
             list.map { it.copy(linkedFoodEntryId = null) }
         }
         prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
-        hits.forEach { sync?.touch(it.id, "caffeine") }
     }
 
     /**
@@ -77,7 +71,6 @@ class CaffeineRepository(
             list.map { it.copy(kind = to) }
         }
         prefs.applyCaffeineBucketChanges(upsertsByMonth = byMonth)
-        moved.forEach { sync?.touch(it.id, "caffeine") }
     }
 
     private fun CaffeineEntry.month(): YearMonth = YearMonth.from(date.atZone(ZoneId.systemDefault()))
