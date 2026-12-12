@@ -72,7 +72,7 @@ internal class ChatStore(
 
     // The wipe holds the food mutex and then takes the chat mutex. Release the latter
     // before requesting recovery so readers can finish an interrupted wipe safely.
-    private suspend fun <T> coordinate(prefs: PreferencesStore, block: suspend (Preferences) -> T): T {
+    internal suspend fun <T> coordinate(prefs: PreferencesStore, block: suspend (Preferences) -> T): T {
         while (true) {
             mutex.withLock {
                 val settings = prefs.dataStore.data.first()
@@ -255,7 +255,15 @@ internal class ChatStore(
     suspend fun reset() = withContext(Dispatchers.IO) {
         mutex.withLock {
             discardSnapshot()
-            replace(ChatArchive.create(emptyList()))
+            Files.deleteIfExists(planSnapshot.toPath())
+            Files.deleteIfExists(planTemporary.toPath())
+            database.withTransaction {
+                database.plans().clear()
+                replace(ChatArchive.create(emptyList()))
+            }
         }
     }
+
+    val planSnapshot get() = File(snapshot.parentFile, "luli-plans-migration-v1.json")
+    val planTemporary get() = File(snapshot.parentFile, "luli-plans-migration-v1.json.tmp")
 }

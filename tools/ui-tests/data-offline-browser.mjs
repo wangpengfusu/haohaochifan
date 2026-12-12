@@ -24,7 +24,8 @@ async function migrate() {
       const when = "2025-01-01T00:00:00.000Z";
       // A fixture-only constraint lets the draft write fail after the reply is queued.
       open.transaction.objectStore("prefs").createIndex("uniqueDraft", "coachPlanDraft.title", { unique: true });
-      open.transaction.objectStore("prefs").put({ id: "singleton", coachPlanDraft: draft, syncRevisions: {
+      open.transaction.objectStore("prefs").put({ id: "singleton", coachPlanDraft: draft,
+        fitnessCompletedDates: ["2024-01-01"], syncRevisions: {
         removed: { kind: "food", updatedAt: when, deletedAt: when },
         known: { kind: "water", updatedAt: when },
       } });
@@ -101,10 +102,33 @@ async function exerciseStorage() {
   check(await rejected(plan.confirmPlan(draft, draft, saved.planProposal.id)), "profile conflict");
   saved = await plan.savePlanDraft(draft);
   const id = saved.planProposal.id;
-  const confirmed = await Promise.all([plan.confirmPlan(draft, draft, id), plan.confirmPlan(draft, draft, id)]);
+  const message = { id: crypto.randomUUID(), role: "assistant", text: "confirmed" };
+  check(await rejected(plan.confirmPlan(draft, draft, id, [message, message])), "bad receipt");
+  check((await db.prefs.load()).planProposal.id === id, "receipt failure retains draft");
+  const confirm = () => plan.confirmPlan(draft, draft, id, [{ ...message, id: crypto.randomUUID() }]);
+  const confirmed = await Promise.all([confirm(), confirm()]);
+  check((await db.chat.load()).filter(item => item.text === message.text).length === 1, "one receipt");
   check(confirmed[0].receipt.committedAt === confirmed[1].receipt.committedAt &&
     (await db.prefs.load()).planRevision === 2, "plan retry");
   check(await rejected(plan.confirmPlan(draft, { ...draft, sessionMinutes: 50 }, id)), "plan operation mismatch");
+  const { planOn } = await import("./src/features/fitness/history.js");
+  const { shiftDate, todayIso } = await import("./src/lib/date.js");
+  const today = todayIso();
+  const initial = await db.prefs.schedule();
+  check(initial.completed.get("2024-01-01").zone === null && initial.versions.length === 2, "legacy date precision");
+  check(planOn(initial.versions, shiftDate(today, -1)) === null, "unknown historical plan");
+  const temporary = { ...draft, sessionMinutes: 15, through: shiftDate(today, 1), expectedRevision: initial.revision };
+  await db.prefs.updateFitnessPlan(initial.plan, temporary);
+  check(await rejected(db.prefs.updateFitnessPlan(initial.plan, temporary)), "stale temporary change");
+  await Promise.all([db.prefs.setFitnessCompleted(today, true), db.prefs.setFitnessCompleted(today, true)]);
+  await db.prefs.updateFitnessPlan(initial.plan, { ...draft, sessionMinutes: 50 });
+  const latest = await db.prefs.schedule();
+  check(planOn(latest.versions, shiftDate(today, 1)).sessionMinutes === 15 &&
+    planOn(latest.versions, shiftDate(today, 2)).sessionMinutes === 50, "exclusive temporary interval");
+  check(planOn(latest.versions, today, latest.completed.get(today)).sessionMinutes === 15, "preserved workout");
+  await db.prefs.setFitnessCompleted(today, false);
+  const evidence = (await all("sessionCompletions")).filter(row => row.localDate === today);
+  check(evidence.length === 1 && evidence[0].revokedAt && !evidence[0].activeDay, "revoke once");
   return [rows.length, revisions.length, receipts.length];
 }
 

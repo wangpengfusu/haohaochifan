@@ -1,5 +1,6 @@
 package app.chompass.data
 
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -112,10 +113,15 @@ internal interface ChatDao {
 }
 
 @Database(
-    entities = [ChatRow::class, ChatAttachment::class, ChatChunk::class, ChatState::class],
-    version = 1,
+    entities = [
+        ChatRow::class, ChatAttachment::class, ChatChunk::class, ChatState::class,
+        PlanState::class, PlanVersion::class, PlanReceipt::class, PlanCompletion::class,
+    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun chat(): ChatDao
+    abstract fun plans(): PlanDao
 }

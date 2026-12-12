@@ -50,6 +50,7 @@ import kotlinx.serialization.json.Json
 class PreferencesStore internal constructor(
     private val appContext: Context,
     internal val dataStore: DataStore<Preferences>,
+    databaseStore: ChatStore? = null,
 ) : NutritionSyncStore {
     constructor(appContext: Context) : this(appContext, appContext.fudaiDataStore)
     // coerceInputValues: an enum value this build does not know (e.g. a meal
@@ -679,7 +680,8 @@ class PreferencesStore internal constructor(
         upsertsByMonth: Map<YearMonth, List<BodyCompositionEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
     ) = applyCompositionBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    internal val chatStore by lazy { ChatStore.get(appContext) }
+    internal val chatStore by lazy { databaseStore ?: ChatStore.get(appContext) }
+    internal val plans by lazy { PlanStore(this, chatStore) }
     val chatHistory: Flow<List<ChatMessage>> get() = ChatRepository(this).messages
     suspend fun setChatHistory(history: List<ChatMessage>) = ChatRepository(this).replaceAll(history)
     val widgetSnapshot: Flow<WidgetSnapshot?> get() = widgetSnapshotImpl

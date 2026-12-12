@@ -4,6 +4,7 @@ import { appendChatMessages, getDatabase } from "./db.js";
 import { canonical, payloadHash } from "./sync-storage.js";
 import { commitAfterReads } from "../../vendor/idb.js";
 import { todayIso } from "./date.js";
+import { saveVersion } from "../features/fitness/history.js";
 
 export function validateNutrition(value) {
   for (const [field, min, max] of [["calories",1,10000],["proteinG",0,1000],["carbsG",0,2000],["fatG",0,1000]]) {
@@ -79,12 +80,14 @@ export class PlanConflict extends Error {
 
 /** @typedef {{message: {id: string, role: string, text?: string}, inputId: string}} DraftReply */
 
-/** @param {Function} update @param {AbortSignal} [signal] @param {string} [operationId] @param {DraftReply} [reply] */
+/** @typedef {{messages: DraftReply["message"][], inputId?: string}} ChatWrite */
+
+/** @param {Function} update @param {AbortSignal} [signal] @param {string} [operationId] @param {ChatWrite} [reply] */
 async function updateRecords(update, signal, operationId, reply) {
   const db = await getDatabase();
   signal?.throwIfAborted();
   const stores = ["prefs", "profile"];
-  if (operationId) stores.push("commandReceipts");
+  if (operationId) stores.push("commandReceipts", "planRevisions");
   if (reply) stores.push("chat");
   const tx = db.transaction(stores, "readwrite");
   const prefs = tx.objectStore("prefs");
@@ -100,18 +103,20 @@ async function updateRecords(update, signal, operationId, reply) {
     return await commitAfterReads(tx, reads, (raw, body, ...extra) => {
       const prior = operationId ? extra[0] : undefined;
       const result = update(raw ?? { id: "singleton" }, body, prior);
-      if (prior) return result;
-      if (reply) {
-        const history = appendChatMessages(extra.at(-1), [reply.message], reply.inputId);
-        tx.objectStore("chat").put(history);
-      }
+      const saved = reply ? extra.at(-1) : undefined;
+      if (prior) return { ...result, committedHistory: saved?.messages ?? [] };
+      const history = reply ? appendChatMessages(saved, reply.messages, reply.inputId) : undefined;
+      if (history) tx.objectStore("chat").put(history);
       if (result.profile) {
         profile.put(result.profile);
         result.prefs.profileRevision = (raw?.profileRevision ?? 0) + 1;
       }
       prefs.put(result.prefs);
-      if (result.record) tx.objectStore("commandReceipts").add(result.record);
-      return { ...result.prefs, receipt: result.record?.receipt };
+      if (result.record) {
+        saveVersion(tx, result.prefs, "coach");
+        tx.objectStore("commandReceipts").add(result.record);
+      }
+      return { ...result.prefs, receipt: result.record?.receipt, committedHistory: history?.messages };
     });
   } catch (error) {
     throw signal?.reason ?? error;
@@ -131,10 +136,11 @@ export async function savePlanDraft(value, signal, expected, refreshId, reply) {
         canonical(validatePlan(p.coachPlanDraft)) !== canonical(draft))) throw new PlanConflict();
     const planProposal = draft ? { id: crypto.randomUUID(), baseline: hash, createdAt: new Date().toISOString() } : null;
     return { prefs: { ...p, coachPlanDraft: draft, planProposal } };
-  }, signal, undefined, reply);
+  }, signal, undefined, reply ? { messages: [reply.message], inputId: reply.inputId } : undefined);
 }
 
-export async function confirmPlan(expected, edited, operationId) {
+/** @param {ChatWrite["messages"]} [messages] */
+export async function confirmPlan(expected, edited, operationId, messages) {
   if (!operationId) throw new PlanConflict();
   const plan = validatePlan(edited);
   const snapshot = await planBaseline();
@@ -157,7 +163,7 @@ export async function confirmPlan(expected, edited, operationId) {
         customCarbs: nutrition.carbsG, customFat: nutrition.fatG, proteinTargetMode: "gramsPerDay", proteinGramsPerKg: null,
         autoBalanceMacro: null, goalSource: "manual", macroPlan: body.macroPlan ? { ...body.macroPlan, enabled: false } : null } : null,
     };
-  }, undefined, operationId);
+  }, undefined, operationId, messages ? { messages } : undefined);
 }
 
 export async function confirmDetails(raw) {

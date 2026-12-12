@@ -33,16 +33,16 @@ val Context.fudaiDataStore: DataStore<Preferences>
     get() = ChompassDataStoreHolder.get(this)
 
 internal object ChompassDataStoreHolder {
-    @Volatile
-    private var instance: DataStore<Preferences>? = null
+    // Match Room and the monthly stores, including when the application data root changes.
+    private val stores = mutableMapOf<String, DataStore<Preferences>>()
 
-    fun get(context: Context): DataStore<Preferences> =
-        instance ?: synchronized(this) {
-            instance ?: create(context.applicationContext).also { instance = it }
-        }
+    @Synchronized
+    fun get(context: Context): DataStore<Preferences> {
+        val file = context.applicationContext.preferencesDataStoreFile(DATASTORE_NAME).canonicalFile
+        return stores.getOrPut(file.path) { create(file) }
+    }
 
-    private fun create(app: Context): DataStore<Preferences> {
-        val file = app.preferencesDataStoreFile(DATASTORE_NAME)
+    private fun create(file: File): DataStore<Preferences> {
         // See ConsistentDataStore: screens that start reading during a save must still
         // receive that save (AndroidX b/431787506).
         return ConsistentDataStore(

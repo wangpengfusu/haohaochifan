@@ -18,6 +18,16 @@ import kotlinx.serialization.json.encodeToStream
 private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 internal fun ByteArray.chatDigest(): String = MessageDigest.getInstance("SHA-256").digest(this).hex()
 
+@OptIn(ExperimentalSerializationApi::class)
+internal inline fun <reified T> archiveDigest(value: T): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    Json.encodeToStream(value, object : OutputStream() {
+        override fun write(value: Int) = digest.update(value.toByte())
+        override fun write(bytes: ByteArray, offset: Int, length: Int) = digest.update(bytes, offset, length)
+    })
+    return digest.digest().hex()
+}
+
 internal fun ChatMessage.row(sequence: Long, hash: String?) = ChatRow(
     messageId = id.toString(),
     conversationId = LULI_CONVERSATION,
@@ -62,14 +72,7 @@ internal data class ChatArchive(
     private data class Envelope(val digest: String, val archive: ChatArchive)
 
     // Hash the same UTF-8 representation as the v1 string format without materializing it.
-    fun digest(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        Json.encodeToStream(this, object : OutputStream() {
-            override fun write(value: Int) = digest.update(value.toByte())
-            override fun write(bytes: ByteArray, offset: Int, length: Int) = digest.update(bytes, offset, length)
-        })
-        return digest.digest().hex()
-    }
+    fun digest(): String = archiveDigest(this)
 
     fun encode(): String = Json.encodeToString(Envelope(digest(), this))
 

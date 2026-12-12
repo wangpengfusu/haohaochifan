@@ -228,11 +228,27 @@ try {
  await js(`const minutes=document.querySelector('#fitness-minutes');minutes.value='45';minutes.dispatchEvent(new Event('input'))`);
  await click('[data-rhythm] button[type="submit"]');
  await wait('!document.querySelector("[data-rhythm]") && document.querySelector("[data-duration]").textContent.includes("45")');
- // A past scheduled day can be marked, persisted across tabs, and undone.
+ // New plans cannot retroactively create a week of expected workouts.
+ await click('[data-previous-week]');
+ assert.equal(await js('document.querySelectorAll(".fitness-day.is-training").length'),0);
+ assert.match(await js('document.querySelector(".fitness-week-count").textContent'), /历史安排未知/);
+ // Supply an actual older prescription, then reopen the normal view and check its workout.
+ await js(`(async () => {
+   const { rawStore } = await import("./src/lib/db.js");
+   const view = document.querySelector("fitness-plan-view");
+   await (await rawStore("planRevisions")).put({ revision:0, validFrom:view.week, validTo:null, source:"migration",
+     zone:"Asia/Shanghai", recordedAt:new Date().toISOString(), basedOn:null,
+     content:{ trainingDays:[1], sessionMinutes:15, title:"上周", instructions:"上周散步" } });
+   return true;
+ })()`);
+ await click('#bottom-nav a[href="#/home"]');
+ await wait('!!document.querySelector("diary-view")');
+ await click('#bottom-nav a[href="#/fitness"]');
  await click('[data-previous-week]');
  const priorWorkout=await js('[...document.querySelectorAll(".fitness-day.is-training")][0].dataset.fitnessDate');
  await click(`[data-fitness-date="${priorWorkout}"]`);
  await click('[data-view-workout]');
+ assert.match(await js('document.querySelector(".fitness-actions").textContent'), /上周散步/);
  await click('[data-fitness-complete]');
  await wait('!document.querySelector(".fitness-dialog")');
  assert.match(await js(`document.querySelector('[data-fitness-date="${priorWorkout}"]').textContent`),/已练不欠/);

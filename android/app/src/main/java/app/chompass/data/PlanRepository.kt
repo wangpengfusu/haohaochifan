@@ -1,0 +1,200 @@
+package app.chompass.data
+
+import app.chompass.models.ChatMessage
+import app.chompass.models.CoachGuide
+import app.chompass.models.FitnessPlan
+import app.chompass.models.UserProfile
+import app.chompass.models.validatedDraft
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+
+@Serializable
+data class PlanBaseline(
+    val planRevision: Long,
+    val profileRevision: Long,
+    val planHash: String,
+    val profileHash: String,
+    val lineage: String = "",
+)
+
+@Serializable
+internal data class Proposal(val id: String, val baseline: PlanBaseline)
+
+data class PlanPreview(val plan: FitnessPlan, val id: String?, val needsReview: Boolean)
+
+class PlanConflict : IllegalStateException("计划或个人信息已更新，请重新预览草案。")
+
+private inline fun <reified T> PreferencesStore.field(crossinline select: (PlanState) -> String?): Flow<T?> =
+    plans.states.map { state ->
+        select(state)?.let { raw ->
+            try {
+                json.decodeFromString<T>(raw)
+            } catch (_: IllegalArgumentException) {
+                // A damaged pre-migration field is unavailable until the original data is repaired.
+                null
+            }
+        }
+    }.distinctUntilChanged()
+
+internal val PreferencesStore.userProfileImpl: Flow<UserProfile?> get() = field { it.profile }
+internal val PreferencesStore.fitnessPlanImpl: Flow<FitnessPlan?> get() = field { it.plan }
+val PreferencesStore.coachPlanDraft: Flow<FitnessPlan?> get() = field { it.draft }
+val PreferencesStore.coachGuide: Flow<CoachGuide>
+    get() = field<CoachGuide> { it.guide }.map { it ?: CoachGuide() }
+val PreferencesStore.fitnessCompletedDates: Flow<Set<String>> get() = plans.completed
+
+internal suspend fun PreferencesStore.setUserProfileImpl(profile: UserProfile) =
+    plans.write("profile") { it.withProfile(json.encodeToString(profile)) }
+
+internal suspend fun PreferencesStore.setFitnessPlanImpl(plan: FitnessPlan?) =
+    plans.write("edit") { state -> state.withPlan(plan?.let { json.encodeToString(it.normalized()) }) }
+
+suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean) =
+    plans.setCompleted(date, completed)
+
+internal suspend fun PreferencesStore.completeWelcome(defaultPlan: FitnessPlan) {
+    plans.write("welcome") { state ->
+        val start = if (!state.onboarded && state.plan == null) {
+            state.withPlan(json.encodeToString(defaultPlan))
+        } else state
+        start.copy(onboarded = true)
+    }
+}
+
+suspend fun PreferencesStore.updateFitnessPlan(
+    expected: FitnessPlan,
+    days: List<Int>,
+    minutes: Int,
+    title: String,
+    instructions: String,
+    temporaryThrough: LocalDate? = null,
+    expectedToken: String? = null,
+) {
+    val updated = expected.copy(trainingDays = days, sessionMinutes = minutes, title = title,
+        instructions = instructions).validatedDraft()
+    plans.write("edit") { state ->
+        if (state.plan?.let { json.decodeFromString<FitnessPlan>(it) } != expected) throw PlanConflict()
+        if (expectedToken != null && expectedToken != state.token) throw PlanConflict()
+        if (temporaryThrough == null) {
+            state.withPlan(json.encodeToString(updated))
+        } else {
+            require(temporaryThrough >= LocalDate.now())
+            val revision = state.planRevision + 1
+            val temporary = PlanVersion.current(state, "temporary").copy(
+                revision = revision, basedOn = state.planRevision,
+                content = json.encodeToString(updated.copy(nutrition = null)),
+                validTo = temporaryThrough.plusDays(1).toString(),
+            )
+            plans.dao.insertVersions(listOf(temporary))
+            state.copy(planRevision = revision)
+        }
+    }
+}
+
+suspend fun PreferencesStore.saveCoachGuide(value: CoachGuide) =
+    plans.write("guide") { it.copy(guide = json.encodeToString(value)) }
+
+suspend fun PreferencesStore.planBaseline() = plans.read { it.baseline() }
+
+val PreferencesStore.planPreview: Flow<PlanPreview?>
+    get() = plans.states.map { state ->
+        val draft = state.draft ?: return@map null
+        try {
+            val plan = json.decodeFromString<FitnessPlan>(draft)
+            val proposal = state.proposal?.let { json.decodeFromString<Proposal>(it) }
+            PlanPreview(plan, proposal?.id, proposal?.baseline != state.baseline())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }.distinctUntilChanged()
+
+internal fun PreferencesStore.propose(
+    state: PlanState,
+    plan: FitnessPlan?,
+    baseline: PlanBaseline?,
+    refresh: PlanPreview?,
+): PlanState {
+    if (plan == null) return state.copy(draft = null, proposal = null)
+    val current = state.baseline()
+    if (baseline != null && baseline != current) throw PlanConflict()
+    if (refresh != null) {
+        val id = state.proposal?.let { json.decodeFromString<Proposal>(it).id }
+        val saved = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
+        if (refresh.id != id || saved != refresh.plan) throw PlanConflict()
+    }
+    val proposal = Proposal(UUID.randomUUID().toString(), current)
+    return state.copy(draft = json.encodeToString(plan.validatedDraft()), proposal = json.encodeToString(proposal))
+}
+
+suspend fun PreferencesStore.storeCoachPlanDraft(
+    plan: FitnessPlan?,
+    baseline: PlanBaseline? = null,
+    refresh: PlanPreview? = null,
+) = plans.write("draft") { propose(it, plan, baseline, refresh) }
+
+suspend fun PreferencesStore.confirmCoachPlan(
+    expected: FitnessPlan,
+    edited: FitnessPlan,
+    operationId: String? = null,
+    message: ChatMessage? = null,
+): PlanReceipt {
+    val validated = edited.validatedDraft()
+    val payload = json.encodeToString(listOf(expected, validated)).toByteArray().chatDigest()
+    lateinit var receipt: PlanReceipt
+    suspend fun confirm(state: PlanState): PlanState {
+        val proposal = state.proposal?.let { json.decodeFromString<Proposal>(it) }
+        val id = operationId ?: proposal?.id ?: throw PlanConflict()
+        plans.dao.receipt(id)?.let {
+            if (it.payloadHash != payload) throw PlanConflict()
+            receipt = it
+            return state
+        }
+        val draft = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
+        if (draft != expected || proposal?.id != id || proposal.baseline != state.baseline()) throw PlanConflict()
+        val previous = state.plan?.let { json.decodeFromString<FitnessPlan>(it) }
+        val nutrition = validated.nutrition?.copy(effectiveFrom = LocalDate.now().toString())
+        val plan = validated.copy(nutrition = nutrition ?: previous?.nutrition)
+        val guide = state.guide?.let { json.decodeFromString<CoachGuide>(it) } ?: CoachGuide()
+        var next = state.withPlan(json.encodeToString(plan))
+        if (nutrition != null && state.profile != null) {
+            val profile = json.decodeFromString<UserProfile>(state.profile)
+            next = next.withProfile(json.encodeToString(nutrition.applyTo(profile)))
+        }
+        receipt = PlanReceipt(id, payload, next.planRevision)
+        plans.dao.insertReceipts(listOf(receipt))
+        return next.copy(draft = null, proposal = null,
+            guide = json.encodeToString(guide.copy(stage = CoachGuide.Stage.DONE)))
+    }
+    if (message == null) {
+        plans.write("coach", ::confirm)
+    } else {
+        chatStore.access(this) { chat -> plans.withChat(chat, message, ::confirm) }
+    }
+    return receipt
+}
+
+suspend fun PreferencesStore.confirmCoachDetails(patch: CoachGuide) {
+    plans.write("guide") { state ->
+        val old = state.guide?.let { json.decodeFromString<CoachGuide>(it) } ?: CoachGuide()
+        val guide = old.copy(
+            stage = if (old.stage == CoachGuide.Stage.DONE) old.stage else CoachGuide.Stage.PLAN,
+            heightCm = patch.heightCm ?: old.heightCm,
+            weightKg = patch.weightKg ?: old.weightKg,
+            fatPercent = patch.fatPercent ?: old.fatPercent,
+        )
+        val next = state.copy(guide = json.encodeToString(guide))
+        val previous = state.profile?.let { json.decodeFromString<UserProfile>(it) } ?: return@write next
+        next.withProfile(json.encodeToString(previous.copy(
+            heightCm = patch.heightCm ?: previous.heightCm,
+            weightKg = patch.weightKg ?: previous.weightKg,
+            bodyFatPercentage = patch.fatPercent?.div(100) ?: previous.bodyFatPercentage,
+            bodyFatUpdatedAt = if (patch.fatPercent != null) Instant.now() else previous.bodyFatUpdatedAt,
+        )))
+    }
+}

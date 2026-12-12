@@ -1,5 +1,6 @@
 // @ts-check
 import { openDB, Store, commitAfterReads, wrapTransaction } from "../../vendor/idb.js";
+import { migratePlans, readSchedule, saveVersion, setCompleted } from "../features/fitness/history.js";
 import { migrateSyncStorage, writeTracked, writeBatch, clearTracked, readCollection, readVersioned, canonical } from "./sync-storage.js";
 import {
   DEFAULT_OPTIONAL_NUTRIENT_GOALS,
@@ -18,7 +19,7 @@ const DB_NAME =
   typeof window !== "undefined" && /** @type {any} */ (window).CHOMPASS_DEMO
     ? "chompass-pwa-demo"
     : "chompass-pwa";
-const DB_VERSION = 11;
+const DB_VERSION = 12;
 
 /** @type {Promise<IDBDatabase>|null} */
 let dbPromise = null;
@@ -83,6 +84,7 @@ function openChompassDb() {
       }
     }
     if (oldVersion < 11) migrateSyncStorage(db, tx, oldVersion);
+    if (oldVersion < 12) migratePlans(db, tx);
   });
 }
 
@@ -592,7 +594,21 @@ function normalizePrefs(row) {
   return merged;
 }
 
+/** @param {(current:AppPrefs, tx: IDBTransaction) => AppPrefs} update */
+async function writePlanPrefs(update) {
+  const tx = (await db()).transaction(["prefs", "planRevisions"], "readwrite");
+  const preferences = tx.objectStore("prefs");
+  return commitAfterReads(tx, [preferences.get(PREFS_ID)], raw => {
+    const next = update(normalizePrefs(raw), tx);
+    preferences.put({ ...next, id: PREFS_ID });
+    return next;
+  });
+}
+
 export const prefs = {
+  async schedule() {
+    return readSchedule(await db());
+  },
   /** @returns {Promise<AppPrefs>} */
   async load() {
     const preferences = await store("prefs");
@@ -605,62 +621,55 @@ export const prefs = {
   },
   /** @param {NonNullable<AppPrefs["fitnessPlan"]>} defaultPlan */
   async completeWelcome(defaultPlan) {
-    await (await store("prefs")).update(PREFS_ID, raw => {
-      const current = normalizePrefs(raw);
-      return {
-        id: PREFS_ID,
-        ...current,
-        onboardingComplete: true,
-        planRevision: (current.planRevision ?? 0) + Number(!current.fitnessPlan && !current.onboardingComplete),
-        fitnessPlan: current.fitnessPlan ?? (current.onboardingComplete ? null : defaultPlan),
-      };
+    await writePlanPrefs((current, tx) => {
+      const next = { ...current, onboardingComplete: true };
+      if (!current.fitnessPlan && !current.onboardingComplete) {
+        next.fitnessPlan = defaultPlan;
+        next.planRevision = (current.planRevision ?? 0) + 1;
+        saveVersion(tx, next, "welcome");
+      }
+      return next;
     });
   },
-  /** @param {string} date @param {boolean} completed */
-  async setFitnessCompleted(date, completed) {
-    const row = await (await store("prefs")).update(PREFS_ID, raw => {
-      const current = normalizePrefs(raw);
-      const dates = new Set(current.fitnessCompletedDates);
-      if (completed) dates.add(date);
-      else dates.delete(date);
-      return { id: PREFS_ID, ...current, fitnessCompletedDates: [...dates] };
-    });
-    return normalizePrefs(row).fitnessCompletedDates;
+  /** @param {string} date @param {boolean} completed @param {number} [expectedRevision] */
+  async setFitnessCompleted(date, completed, expectedRevision) {
+    return setCompleted(await db(), date, completed, expectedRevision);
   },
   /**
    * @param {AppPrefs["fitnessPlan"]} expected
-   * @param {{trainingDays: number[], sessionMinutes: number, title: string, instructions: string}} changes
+   * @param {{trainingDays: number[], sessionMinutes: number, title: string, instructions: string, through?:string, expectedRevision?:number}} changes
    */
-  async updateFitnessPlan(expected, { trainingDays, sessionMinutes, title, instructions }) {
+  async updateFitnessPlan(expected, { trainingDays, sessionMinutes, title, instructions, through, expectedRevision }) {
     if (!trainingDays.length || new Set(trainingDays).size !== trainingDays.length ||
         trainingDays.some(day => !Number.isInteger(day) || day < 1 || day > 7) ||
         !Number.isInteger(sessionMinutes) || sessionMinutes < 10 || sessionMinutes > 180 ||
         !title.trim() || !instructions.trim() ||
         title.length > 100 || instructions.length > 5000) throw new Error("Invalid fitness plan");
-    const row = await (await store("prefs")).update(PREFS_ID, raw => {
-      const current = normalizePrefs(raw);
-      if (!current.fitnessPlan || JSON.stringify(current.fitnessPlan) !== JSON.stringify(expected)) throw new Error("The plan changed. Reopen the editor to try again.");
-      return {
-        id: PREFS_ID,
-        ...current,
-        planRevision: (current.planRevision ?? 0) + 1,
-        fitnessPlan: {
-          ...current.fitnessPlan,
-          trainingDays: [...trainingDays].sort(),
-          sessionMinutes,
-          title: title.trim(),
-          instructions: instructions.trim(),
-        },
-      };
+    const row = await writePlanPrefs((current, tx) => {
+      if (!current.fitnessPlan || canonical(current.fitnessPlan) !== canonical(expected) ||
+          (expectedRevision !== undefined && expectedRevision !== (current.planRevision ?? 0))) {
+        throw new Error("The plan changed. Reopen the editor to try again.");
+      }
+      const edited = { ...current.fitnessPlan, trainingDays: [...trainingDays].sort(), sessionMinutes,
+        title: title.trim(), instructions: instructions.trim() };
+      const next = { ...current, planRevision: (current.planRevision ?? 0) + 1 };
+      if (through) {
+        saveVersion(tx, next, "temporary", { ...edited, nutrition: null }, through);
+      } else {
+        if (canonical(edited) === canonical(current.fitnessPlan)) return current;
+        next.fitnessPlan = edited;
+        saveVersion(tx, next, "edit");
+      }
+      return next;
     });
-    return normalizePrefs(row).fitnessPlan;
+    return row.fitnessPlan;
   },
   /** @param {Partial<AppPrefs>} patch */
   async save(patch) {
-    await (await store("prefs")).update(PREFS_ID, row => {
-      const current = normalizePrefs(row);
+    await writePlanPrefs((current, tx) => {
       const next = { ...current, ...patch, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
       next.planRevision = (current.planRevision ?? 0) + Number(canonical(next.fitnessPlan) !== canonical(current.fitnessPlan));
+      if (next.planRevision !== (current.planRevision ?? 0)) saveVersion(tx, next, "settings");
       next.profileRevision = current.profileRevision;
       next.planProposal = current.planProposal;
       if (patch.optionalNutrientGoals) {

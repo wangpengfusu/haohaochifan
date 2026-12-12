@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,7 +65,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.chompass.AppContainer
 import app.chompass.R
-import app.chompass.data.fitnessCompletedDates
+import app.chompass.data.PlanHistory
+import app.chompass.data.planHistory
 import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
 import app.chompass.models.FitnessPlan
@@ -106,8 +108,9 @@ fun FitnessPlanScreen(
     onProgress: () -> Unit = {},
     onWatchSettings: () -> Unit = {},
 ) {
-    val savedPlan by container.prefs.fitnessPlan.collectAsState(initial = null)
-    val completed by container.prefs.fitnessCompletedDates.collectAsState(initial = emptySet())
+    val history by container.prefs.planHistory.collectAsState(initial = PlanHistory())
+    val savedPlan = history.versions.lastOrNull { it.version.validTo == null }?.plan
+    val completed = history.completed.keys
     val scope = rememberCoroutineScope()
     val calendar = remember { BringIntoViewRequester() }
     val today = LocalDate.now()
@@ -116,12 +119,14 @@ fun FitnessPlanScreen(
     val selected = LocalDate.parse(selectedKey)
     val monday = selected.minusDays((selected.dayOfWeek.value - 1).toLong())
     var editorPlan by remember { mutableStateOf<FitnessPlan?>(null) }
+    var editorToken by remember { mutableStateOf("") }
     var actionsOpen by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     fun discuss(prompt: String) = CoachRequests.open(prompt, onChat)
     fun showEditor() {
         error = false
+        editorToken = history.token
         editorPlan = savedPlan
     }
     fun selectWeek(delta: Long) {
@@ -146,8 +151,10 @@ fun FitnessPlanScreen(
         }
     }
 
-    val plan = savedPlan?.normalized()
-    val workout = plan?.instructions?.workout((plan.trainingDays.indexOf(selected.dayOfWeek.value) + 1))
+    val plan = history.on(today)?.normalized()
+    val selectedPlan = history.on(selected, preserveCompletion = true)?.normalized()
+    val workout = selectedPlan?.instructions?.workout(selectedPlan.trainingDays.indexOf(selected.dayOfWeek.value) + 1)
+    val temporaryEnd = history.temporaryOn(today)?.version?.validTo?.let { LocalDate.parse(it).minusDays(1) }
     val selectedDone = selectedKey in completed
     Box(
         Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
@@ -169,8 +176,9 @@ fun FitnessPlanScreen(
                 EmptyFitnessPlanCard { discuss("请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。") }
             } else {
                 PlanOverview(plan, onCalendar = { scope.launch { calendar.bringIntoView() } }, onDuration = ::showEditor)
+                if (temporaryEnd != null) Text(stringResource(R.string.fitness_temp_until, temporaryEnd))
                 TrainingWeek(
-                    plan = plan, monday = monday, thisMonday = thisMonday, today = today, selected = selected,
+                    plan = plan, history = history, monday = monday, thisMonday = thisMonday, today = today, selected = selected,
                     completed = completed, workout = workout, onSelect = { selectedKey = it.toString() },
                     onPrevious = { selectWeek(-1) }, onNext = { selectWeek(1) },
                     onOpen = { error = false; actionsOpen = true },
@@ -192,10 +200,10 @@ fun FitnessPlanScreen(
     editorPlan?.let { expected ->
         ModalBottomSheet(onDismissRequest = { if (!saving) editorPlan = null }) {
             FitnessRhythmEditor(
-                expected.normalized(), saving, error,
-                onSave = { days, minutes, title, instructions ->
+                expected.normalized(), saving, error, temporaryEnd,
+                onSave = { days, minutes, title, instructions, through ->
                     save(
-                        { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions) },
+                        { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions, through, editorToken) },
                         { editorPlan = null },
                     )
                 },
@@ -211,7 +219,7 @@ fun FitnessPlanScreen(
         ModalBottomSheet(onDismissRequest = { if (!saving) actionsOpen = false }) {
             WorkoutDetails(
                 title = workout?.title ?: stringResource(R.string.fitness_plan_training),
-                content = plan.instructions, workout = workout, done = selectedDone, canRecord = selected <= today,
+                content = selectedPlan?.instructions.orEmpty(), workout = workout, done = selectedDone, canRecord = selected <= today,
                 saving = saving, error = error,
                 onComplete = {
                     save({ container.prefs.setFitnessCompleted(selectedKey, !selectedDone) }, { actionsOpen = false })
@@ -270,6 +278,7 @@ private fun OverviewMetric(modifier: Modifier, value: String, label: String, onC
 @Composable
 private fun TrainingWeek(
     plan: FitnessPlan,
+    history: PlanHistory,
     monday: LocalDate,
     thisMonday: LocalDate,
     today: LocalDate,
@@ -284,9 +293,11 @@ private fun TrainingWeek(
     modifier: Modifier = Modifier,
 ) {
     val dates = weekdays.map { monday.plusDays((it - 1).toLong()) }
-    val done = dates.count { it.toString() in completed }
-    fun isPlanned(date: LocalDate) = !plan.paused && date.dayOfWeek.value in plan.trainingDays
-    val total = dates.count { isPlanned(it) || it.toString() in completed }
+    val schedule = dates.associateWith { history.on(it, preserveCompletion = true) }
+    fun isPlanned(date: LocalDate) = schedule[date]?.let { !it.paused && date.dayOfWeek.value in it.trainingDays } == true
+    val done = dates.count { isPlanned(it) && it.toString() in completed }
+    val total = dates.count { isPlanned(it) }
+    val selectedPlan = schedule[selected]
     val dateFormat = DateTimeFormatter.ofPattern("MMM d", LocalConfiguration.current.locales[0])
     val isDone = selected.toString() in completed
     val training = isPlanned(selected) || isDone
@@ -295,7 +306,7 @@ private fun TrainingWeek(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(if (plan.paused) R.string.fitness_paused else if (monday == thisMonday) R.string.fitness_plan_this_week else R.string.fitness_history),
+                        stringResource(if (monday != thisMonday) R.string.fitness_history else if (plan.paused) R.string.fitness_paused else R.string.fitness_plan_this_week),
                         style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     )
                     Text("${monday.format(dateFormat)} – ${dates.last().format(dateFormat)}", style = MaterialTheme.typography.labelSmall)
@@ -305,7 +316,8 @@ private fun TrainingWeek(
                 IconButton(onClick = onPrevious, modifier = Modifier.size(34.dp).semantics { contentDescription = previous }) { Text("‹") }
                 IconButton(onClick = onNext, enabled = monday < thisMonday, modifier = Modifier.size(34.dp).semantics { contentDescription = next }) { Text("›") }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(stringResource(R.string.fitness_week_progress, done, total), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(if (schedule.values.all { it == null }) stringResource(R.string.fitness_unknown)
+                        else stringResource(R.string.fitness_week_progress, done, total), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat() / total }, modifier = Modifier.size(45.dp, 4.dp))
                 }
             }
@@ -319,9 +331,15 @@ private fun TrainingWeek(
                         pastBadge -> stringResource(R.string.fitness_trained)
                         date == today -> stringResource(if (trained) R.string.fitness_done else R.string.fitness_today)
                         planned -> "•"
+                        schedule[date] == null -> "–"
                         else -> " "
                     }
-                    val status = if (trained) R.string.fitness_done else if (planned) R.string.fitness_plan_training else R.string.fitness_plan_rest
+                    val status = when {
+                        trained -> R.string.fitness_done
+                        schedule[date] == null -> R.string.fitness_unknown
+                        planned -> R.string.fitness_plan_training
+                        else -> R.string.fitness_plan_rest
+                    }
                     val spoken = "${date.format(dateFormat)}, ${stringResource(status)}"
                     val foreground = if (focused) planCream else MaterialTheme.colorScheme.onSurface
                     val background = when {
@@ -358,18 +376,22 @@ private fun TrainingWeek(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                if (training) workout?.title ?: stringResource(R.string.fitness_plan_training) else stringResource(R.string.fitness_plan_rest),
+                                when {
+                                    selectedPlan == null -> stringResource(R.string.fitness_unknown)
+                                    training -> workout?.title ?: stringResource(R.string.fitness_plan_training)
+                                    else -> stringResource(R.string.fitness_plan_rest)
+                                },
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                             )
-                            if (training) Text(
-                                stringResource(R.string.fitness_plan_minutes, plan.sessionMinutes) +
+                            if (training && selectedPlan != null) Text(
+                                stringResource(R.string.fitness_plan_minutes, selectedPlan.sessionMinutes) +
                                     if (isDone) " · " + stringResource(R.string.fitness_done) else "",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         if (training) Button(onClick = onOpen) { Text(stringResource(R.string.fitness_view_actions)) }
                     }
-                    LuliTip(if (training) workout?.sections?.get("提示").orEmpty().ifBlank { stringResource(R.string.fitness_training_tip) }
+                    if (selectedPlan != null) LuliTip(if (training) workout?.sections?.get("提示").orEmpty().ifBlank { stringResource(R.string.fitness_training_tip) }
                         else stringResource(R.string.fitness_rest_tip))
                 }
             }
@@ -385,13 +407,16 @@ private fun FitnessRhythmEditor(
     plan: FitnessPlan,
     saving: Boolean,
     error: Boolean,
-    onSave: (List<Int>, Int, String, String) -> Unit,
+    temporaryEnd: LocalDate?,
+    onSave: (List<Int>, Int, String, String, LocalDate?) -> Unit,
     onEditContent: () -> Unit,
 ) {
     var days by remember(plan) { mutableStateOf(plan.trainingDays.toSet()) }
     var minutes by remember(plan) { mutableStateOf(plan.sessionMinutes) }
     var title by remember(plan) { mutableStateOf(plan.title) }
     var instructions by remember(plan) { mutableStateOf(plan.instructions) }
+    var through by remember(plan) { mutableStateOf<LocalDate?>(null) }
+    val context = LocalContext.current
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),
@@ -433,10 +458,26 @@ private fun FitnessRhythmEditor(
             maxLines = 6,
             enabled = !saving,
         )
+        TextButton(onClick = {
+            val now = LocalDate.now()
+            val end = through ?: temporaryEnd ?: now
+            android.app.DatePickerDialog(context, { _, year, month, day ->
+                through = LocalDate.of(year, month + 1, day)
+            }, end.year, end.monthValue - 1, end.dayOfMonth).apply {
+                datePicker.minDate = now.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            }.show()
+        }, enabled = !saving) {
+            Text(through?.let { stringResource(R.string.fitness_temp_until, it) }
+                ?: stringResource(R.string.fitness_temp_choose))
+        }
+        if (through != null) {
+            if (temporaryEnd != null) Text(stringResource(R.string.fitness_temp_replace))
+            TextButton(onClick = { through = null }, enabled = !saving) { Text(stringResource(R.string.fitness_permanent)) }
+        }
         if (error) SaveError()
         TextButton(onClick = onEditContent, enabled = !saving) { Text(stringResource(R.string.fitness_edit_with_luli)) }
         Button(
-            onClick = { onSave(days.toList(), minutes, title, instructions) },
+            onClick = { onSave(days.toList(), minutes, title, instructions, through) },
             enabled = !saving && days.isNotEmpty() && title.isNotBlank() && instructions.isNotBlank() &&
                 title.length <= 100 && instructions.length <= 5000,
             modifier = Modifier.fillMaxWidth(),

@@ -212,7 +212,7 @@ fun DataSettingsScreen(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             runCatching {
-                val buckets = SettingsExportFile.split(container.prefs.rawSnapshot().asMap())
+                val buckets = SettingsExportFile.split(container.prefs.plans.settingsSnapshot().asMap())
                 val json = SettingsExportFile.buildSettingsExportJson(
                     buckets.strings,
                     buckets.booleans,
@@ -261,6 +261,7 @@ fun DataSettingsScreen(
         )
 
         ChatArchiveSection(container.chatRepository)
+        PlanArchiveSection(container.prefs)
 
         // Codeberg #117: document a setup as JSON — export-only, no restore path.
         SectionCard(title = stringResource(R.string.export_settings_section)) {
