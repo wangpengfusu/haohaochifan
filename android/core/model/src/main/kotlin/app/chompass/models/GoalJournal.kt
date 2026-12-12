@@ -51,7 +51,7 @@ object GoalJournal {
         return UUID.fromString("00000000-0000-0000-0000-" + days.toString(16).padStart(12, '0'))
     }
 
-    internal fun parseDateOrNull(iso: String): LocalDate? =
+    fun parseDateOrNull(iso: String): LocalDate? =
         runCatching { LocalDate.parse(iso) }.getOrNull()
 
     private fun entrySignature(e: GoalJournalEntry): String =

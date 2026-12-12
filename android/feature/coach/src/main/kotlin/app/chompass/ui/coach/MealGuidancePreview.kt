@@ -1,8 +1,8 @@
 package app.chompass.ui.coach
 
-internal data class MealGuidancePreview(val text: String, val hasMore: Boolean)
+data class MealGuidancePreview(val text: String, val hasMore: Boolean)
 
-internal fun mealGuidancePreview(
+fun mealGuidancePreview(
     value: String,
     sentenceLimit: Int = 2,
     characterLimit: Int = 120,

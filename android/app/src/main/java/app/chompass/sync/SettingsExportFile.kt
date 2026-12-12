@@ -5,9 +5,6 @@ import android.net.Uri
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 
 /**
  * Codeberg #117 (export half): writes the raw user preferences to a
@@ -23,9 +20,6 @@ object SettingsExportFile {
     const val SUGGESTED_FILE_NAME = "好好吃饭-settings.json"
     private const val MIME_JSON = "application/json"
 
-    /** Case-insensitive name fragments that keep a preference out of exports. */
-    private val EXCLUDED_NAME_FRAGMENTS = listOf("key", "token", "secret", "password")
-
     /** Raw preferences split by stored value type for the export buckets. */
     data class Buckets(
         val strings: Map<String, String>,
@@ -34,8 +28,7 @@ object SettingsExportFile {
         val floats: Map<String, Double>,
     )
 
-    fun isExcluded(keyName: String): Boolean =
-        EXCLUDED_NAME_FRAGMENTS.any { keyName.contains(it, ignoreCase = true) }
+    fun isExcluded(keyName: String): Boolean = SettingsDocument.isExcluded(keyName)
 
     /**
      * Splits [prefs] into the four typed buckets keyed by preference name,
@@ -63,40 +56,13 @@ object SettingsExportFile {
         return Buckets(strings, booleans, ints, floats)
     }
 
-    /**
-     * Builds `{"version":1,"exportedAt":…,"strings":{…},"booleans":{…},
-     * "ints":{…},"floats":{…}}` with keys sorted inside every bucket for
-     * stable, diff-friendly output.
-     */
     fun buildSettingsExportJson(
         strings: Map<String, String>,
         booleans: Map<String, Boolean>,
         ints: Map<String, Long>,
         floats: Map<String, Double>,
         exportedAt: String,
-    ): String {
-        fun bucket(map: Map<String, Any?>): JsonObject = buildJsonObject {
-            for (name in map.keys.sorted()) {
-                put(
-                    name,
-                    when (val value = map.getValue(name)) {
-                        is String -> JsonPrimitive(value)
-                        is Boolean -> JsonPrimitive(value)
-                        is Number -> JsonPrimitive(value)
-                        else -> error("Unsupported settings export value for $name")
-                    },
-                )
-            }
-        }
-        return buildJsonObject {
-            put("version", JsonPrimitive(1))
-            put("exportedAt", JsonPrimitive(exportedAt))
-            put("strings", bucket(strings))
-            put("booleans", bucket(booleans))
-            put("ints", bucket(ints))
-            put("floats", bucket(floats))
-        }.toString()
-    }
+    ): String = SettingsDocument.buildSettingsExportJson(strings, booleans, ints, floats, exportedAt)
 
     /**
      * Writes [json] to the SAF document at [uri] and reads it back to prove

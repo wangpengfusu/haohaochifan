@@ -3,22 +3,6 @@ package app.chompass.models
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** Plain per-day target numbers, no provenance. */
-data class DayTargets(
-    val calories: Int,
-    val proteinG: Int,
-    val carbsG: Int,
-    val fatG: Int,
-)
-
-/** One day's resolved targets plus which day-type profile produced them. */
-data class ResolvedDayTargets(
-    val targets: DayTargets,
-    /** Day-type profile in effect; null = base targets (plan off, empty, or fallback). */
-    val profileId: String?,
-    val profileName: String?,
-)
-
 /**
  * Pure macro day-plan resolution (Codeberg #60, docs/local/MACRO_PROFILES_DESIGN.md).
  *
