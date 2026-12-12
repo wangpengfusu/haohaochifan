@@ -53,6 +53,7 @@ import {
 } from "../lib/ai/calculate-goals.js";
 import { openConfirm } from "../lib/ui/dialog.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
+import { bindLuliArchive } from "../features/settings/luli-archive.js";
 import { downloadJson, downloadText } from "../lib/download.js";
 import {
   buildLocalSyncDocument,
@@ -79,7 +80,7 @@ import {
   mergeOptionalGoals,
   MAX_CUSTOM_GOAL_BY_KEY,
 } from "../lib/home-nutrients.js";
-import { LOCALES, t, formatNumber } from "../lib/i18n/index.js";
+import { LOCALES, t, formatNumber, getActiveLocale } from "../lib/i18n/index.js";
 import { energyToKcal, energyUnitFromPrefs, energyUnitLabel, energyQuantity, formatEnergy } from "../lib/energy-format.js";
 import {
   setPlanEnabled,
@@ -1755,6 +1756,7 @@ export class SettingsView extends HTMLElement {
   }
 
   async renderData() {
+    const zh = getActiveLocale().startsWith("zh");
     this.innerHTML = `
       ${subpageBar(t("settings.hub.data"), { backHref: SETTINGS_PARENT.data })}
       <div class="card">
@@ -1799,12 +1801,22 @@ export class SettingsView extends HTMLElement {
             <input type="file" accept="application/json" id="import-body" style="display:none;" />
           </label>
         </div>
+        <p>${zh ? "Luli 备份包含聊天、记忆、个人资料、计划、打卡和记录完整度。" :
+          "Luli backups include chats, memory, profile, plans, check-ins and diary coverage."}</p>
+        <div class="btn-row">
+          <button class="btn btn--ghost" id="export-diagnostics" type="button">${zh ? "导出 Luli 请求编号、来源统计和预算" : "Export Luli request IDs, counts and budgets"}</button>
+          <button class="btn btn--ghost" id="export-luli" type="button">${zh ? "导出 Luli 备份" : "Export Luli backup"}</button>
+          <label class="btn btn--ghost">${zh ? "恢复 Luli 备份" : "Restore Luli backup"}
+            <input type="file" accept="application/json" id="import-luli" hidden />
+          </label>
+        </div>
         <p id="import-status" role="status" aria-live="polite" style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;"></p>
         <button class="btn btn--danger" id="clear-all" style="margin-top:0.8rem;" type="button">${t("settings.data.clear_all")}</button>
       </div>
       <nav class="settings-nav" aria-label="${t("settings.sync.title")}">
         <a href="#/settings?section=sync">${t("settings.sync.title")} <span>${t("settings.data.sync_hint")}</span></a>
       </nav>`;
+    bindLuliArchive(this, zh);
     this.querySelector("#export-diary")?.addEventListener("click", () => this.onExportDiary());
     this.querySelector("#export-body")?.addEventListener("click", () => this.onExportBodyMetrics());
     this.querySelector("#import-diary")?.addEventListener("change", (ev) => this.onImportDiary(ev));

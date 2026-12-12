@@ -2,6 +2,8 @@ package app.chompass.services.ai
 
 import android.app.Application
 import app.chompass.data.PreferencesStore
+import app.chompass.data.coachBaseline
+import app.chompass.data.coachDiagnostics
 import app.chompass.models.CoachMemoryCommand
 import app.chompass.models.CoachMemoryState
 import kotlinx.coroutines.runBlocking
@@ -30,15 +32,25 @@ class CoachMemoryContextTest {
                 .body("""{"choices":[{"message":{"role":"assistant","content":"hello"},"finish_reason":"stop"}]}""".toResponseBody()).build()
         }.build()
         val memory=CoachMemoryState().apply(CoachMemoryCommand("a",0,"save",key="food",value="No coriander"),1000)
+        val context = prefs.coachContext("上周", "test-turn", emptyList(), prefs.coachBaseline(), listOf("a"))
         var checks=0
         val result=ChatService(prefs,foodAnalysisService=FoodAnalysisService(prefs= prefs,keyLookup={"fake"}),keyLookup={"fake"},preparedClient=client).sendMessage(
             history=emptyList(),newUserMessage="Dinner?",profile=null,weights=emptyList(),bodyFats=emptyList(),foods=emptyList(),heightMetric=true,weightMetric=true,
-            memoryData=memory.prompt(1500),assertMemoryContext={ checks++ },
+            context=context, memoryData=context.prompt + memory.prompt(1500),assertMemoryContext={ checks++ },
         )
         assertEquals("hello",result.reply)
         val prompt=JSONObject(body).getJSONArray("messages").getJSONObject(0).getString("content")
         assertTrue(prompt.contains("No coriander"));assertTrue(prompt.contains("has not provided a profile"));assertFalse(prompt.contains("2000 kcal"))
         assertTrue(checks>=3)
+        val manifest = prefs.chatStore.database.evidence().manifests().last()
+        assertEquals("weeklyReview", JSONObject(manifest.content).getString("taskId"))
+        assertFalse(manifest.content.contains("No coriander"))
+        assertFalse(manifest.content.contains("Dinner?"))
+        val diagnostics = prefs.coachDiagnostics()
+        assertTrue(diagnostics.contains(manifest.requestId))
+        assertFalse(diagnostics.contains("memory:a"))
+        assertFalse(diagnostics.contains("dependencyRefs"))
+        assertTrue(prompt.contains("unknownScheduleDays"))
         assertFalse(JSONObject(body).getBoolean("enable_thinking"))
     }
     @Test fun changedMemoryRejectsReturnedReply() = runBlocking {

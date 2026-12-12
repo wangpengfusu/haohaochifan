@@ -57,9 +57,14 @@ object RetryPolicy {
      * The retry ladder mirrors [open]; kept separate because success returns a fully
      * read body while open() hands over a live streaming [Response].
      */
-    internal suspend fun executeText(retryDelaysMs: LongArray = delays, callFactory: () -> Call): AiHttpText {
+    internal suspend fun executeText(
+        retryDelaysMs: LongArray = delays,
+        beforeAttempt: suspend (Int) -> Unit = {},
+        callFactory: () -> Call,
+    ): AiHttpText {
         var lastMessage = "Request failed"
         for (attempt in 0..retryDelaysMs.size) {
+            beforeAttempt(attempt)
             val buffered = try {
                 callFactory().awaitBody()
             } catch (io: IOException) {

@@ -136,17 +136,20 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
   if (new Set(inputs.map(item => item.key)).size !== inputs.length) throw new Error("批次内有重复记录。");
   const hash = await payloadHash({ kind, inputs, expectedEpoch: options.expectedEpoch });
   const ids = inputs.map(item => kind === journal ? goalJournalIdFor(item.key) : item.key);
-  const tx = db.transaction([name, "entityRevisions", "collectionEpochs", "commandReceipts"], "readwrite");
+  const guard = options.guard;
+  const stores = new Set([name, "entityRevisions", "collectionEpochs", "commandReceipts", ...(guard?.stores ?? [])]);
+  const tx = db.transaction([...stores], "readwrite");
   const revisions = tx.objectStore("entityRevisions");
   const epochs = tx.objectStore("collectionEpochs");
   const receipts = tx.objectStore("commandReceipts");
   const reads = [receipts.get(operationId), epochs.get(kind), epochs.get("sync"),
-    ...ids.map(id => revisions.get([kind, id]))];
+    ...ids.map(id => revisions.get([kind, id])), ...(guard?.reads(tx) ?? [])];
   return commitAfterReads(tx, reads, (prior, scope, sync, ...previous) => {
     if (prior) {
       if (prior.payloadHash !== hash) throw new WriteConflict();
       return prior.receipt;
     }
+    guard?.verify(previous.slice(ids.length));
     if (options.expectedEpoch != null && (scope?.epoch ?? 0) !== options.expectedEpoch) throw new WriteConflict();
     const changed = inputs.map(({ key, entry, expectedRevision }, index) => {
       const old = previous[index];

@@ -1439,6 +1439,8 @@ für dich ein</string>
     <string name="chat_archive_restore">Chatverlauf wiederherstellen</string>
     <string name="chat_archive_confirm">Den gesamten Chatverlauf durch %1$d Nachrichten aus dieser Datei ersetzen?</string>
     <string name="chat_archive_changed">Der Chatverlauf hat sich geändert. Bitte die Datei erneut auswählen.</string>
+    <string name="coach_diagnostics">Luli-Anfrage-IDs, Statistik und Budgets exportieren</string>
+    <string name="coach_diagnostics_exported">Diagnose exportiert und geprüft.</string>
     <string name="chat_archive_exported">Chatverlauf exportiert und geprüft.</string>
     <string name="chat_archive_restored">Chatverlauf wiederhergestellt.</string>
     <string name="chat_archive_failed">Vorgang fehlgeschlagen. Bitte Datei und Speicherplatz prüfen.</string>
@@ -4647,4 +4649,10 @@ für dich ein</string>
     <string name="fitness_instructions_label">Trainingsanleitung</string>
     <string name="sync_error_strong_etag">Synchronisierung ausstehend. Der WebDAV-Server muss einen starken ETag zurückgeben.</string>
     <string name="sync_pending_local_changes">Neue lokale Änderungen warten auf die Synchronisierung.</string>
+    <string name="coverage_title">Tagesprotokoll · %1$s</string>
+    <string name="coverage_unknown">Unbekannt</string>
+    <string name="coverage_partial">Teilweise</string>
+    <string name="coverage_complete">Vollständig</string>
+    <string name="coverage_fasted">Gefastet</string>
+    <string name="coverage_error">Das Tagebuch wurde geändert. Tag prüfen und erneut versuchen.</string>
 </resources>

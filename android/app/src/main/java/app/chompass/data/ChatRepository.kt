@@ -1,5 +1,6 @@
 package app.chompass.data
 
+import androidx.room.withTransaction
 import app.chompass.models.ChatMessage
 import app.chompass.models.FitnessPlan
 import java.util.UUID
@@ -113,7 +114,10 @@ class ChatRepository internal constructor(
         store.access(prefs) { state ->
             if (state != turn.expected) throw ChatChanged()
             if (draft == null) {
-                store.append(state, message)
+                store.database.withTransaction {
+                    if (baseline?.dependencies != null) prefs.requireCurrent(checkNotNull(store.database.plans().state()), baseline)
+                    store.append(state, message)
+                }
             } else {
                 PlanStore(prefs, store).withChat(state, message) {
                     prefs.propose(it, draft, requireNotNull(baseline), null)

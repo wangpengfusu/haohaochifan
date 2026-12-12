@@ -81,12 +81,13 @@ export function readSchedule(db) {
 /** @param {IDBDatabase} db @param {string} day @param {boolean} completed @param {number} [expectedRevision] */
 export function setCompleted(db, day, completed, expectedRevision) {
   if (shiftDate(day, 0) !== day) throw new Error("Invalid training date");
-  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions"], "readwrite");
+  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions", "collectionEpochs"], "readwrite");
   const prefs = tx.objectStore("prefs");
   const events = tx.objectStore("sessionCompletions");
   return commitAfterReads(tx, [
     prefs.get("singleton"), tx.objectStore("planRevisions").getAll(), events.index("activeDay").get(day),
-  ], (state, /** @type {Version[]} */ versions, active) => {
+    tx.objectStore("collectionEpochs").get("context"),
+  ], (state, /** @type {Version[]} */ versions, active, context) => {
     const dates = new Set(/** @type {string[]} */ (state?.fitnessCompletedDates ?? []));
     if (Boolean(active) === completed) return [...dates];
     if (expectedRevision !== undefined && (state?.planRevision ?? 0) !== expectedRevision) {
@@ -104,6 +105,7 @@ export function setCompleted(db, day, completed, expectedRevision) {
       events.put({ ...active, revokedAt: now });
       dates.delete(day);
     }
+    tx.objectStore("collectionEpochs").put({ ...context, scope: "context", epoch: (context?.epoch ?? 0) + 1 });
     prefs.put({ ...state, id: "singleton", fitnessCompletedDates: [...dates] });
     return [...dates];
   });

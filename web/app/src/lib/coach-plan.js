@@ -5,6 +5,7 @@ import { canonical, payloadHash } from "./sync-storage.js";
 import { commitAfterReads } from "../../vendor/idb.js";
 import { todayIso } from "./date.js";
 import { saveVersion } from "../features/fitness/history.js";
+import { contextKey, emptyMemory } from "./memory/core.js";
 
 export function validateNutrition(value) {
   for (const [field, min, max] of [["calories",1,10000],["proteinG",0,1000],["carbsG",0,2000],["fatG",0,1000]]) {
@@ -62,20 +63,38 @@ export function validateDetails(value) {
   return result;
 }
 
-function baseline(prefs, profile) {
-  return canonical([prefs?.planRevision ?? 0, prefs?.profileRevision ?? 0, prefs?.fitnessPlan ?? null, profile ?? null]);
+export const contextStores = ["prefs", "profile", "collectionEpochs", "coachMemory", "untrackedDays"];
+
+/** @param {IDBTransaction} tx */
+export function contextReads(tx) {
+  return [
+    tx.objectStore("prefs").get("singleton"), tx.objectStore("profile").get("singleton"),
+    tx.objectStore("collectionEpochs").get("sync"), tx.objectStore("coachMemory").get("state"),
+    tx.objectStore("collectionEpochs").get("context"), tx.objectStore("untrackedDays").getAll(),
+  ];
+}
+
+function baseline(values) {
+  const [prefs, profile, sync, memory, context, untracked] = values;
+  return canonical([prefs?.planRevision ?? 0, prefs?.profileRevision ?? 0, prefs?.fitnessPlan ?? null,
+    profile ?? null, prefs?.coachGuide ?? null, prefs?.aiFeaturesEnabled ?? true, prefs?.userContext ?? "",
+    sync?.epoch ?? 0, context?.epoch ?? 0, context?.lineage ?? "", contextKey(memory?.state ?? emptyMemory(), Date.now()),
+    untracked, todayIso(), Intl.DateTimeFormat().resolvedOptions().timeZone]);
 }
 
 export async function planBaseline() {
-  const tx = (await getDatabase()).transaction(["prefs", "profile"], "readonly");
-  return commitAfterReads(tx, [
-    tx.objectStore("prefs").get("singleton"),
-    tx.objectStore("profile").get("singleton"),
-  ], baseline);
+  const tx = (await getDatabase()).transaction(contextStores, "readonly");
+  return commitAfterReads(tx, contextReads(tx), (...values) => baseline(values));
+}
+
+/** @param {string} expected @param {string | unknown[]} current */
+export function checkBaseline(expected, current) {
+  const value = typeof current === "string" ? current : baseline(current);
+  if (expected !== value) throw new PlanConflict();
 }
 
 export class PlanConflict extends Error {
-  constructor() { super("计划或个人信息已更新，请核对最新内容并重新预览草案。"); }
+  constructor() { super("相关记录已更新，请核对最新内容并重新预览草案。"); }
 }
 
 /** @typedef {{message: {id: string, role: string, text?: string}, inputId: string}} DraftReply */
@@ -86,13 +105,14 @@ export class PlanConflict extends Error {
 async function updateRecords(update, signal, operationId, reply) {
   const db = await getDatabase();
   signal?.throwIfAborted();
-  const stores = ["prefs", "profile"];
+  const stores = [...contextStores];
   if (operationId) stores.push("commandReceipts", "planRevisions");
   if (reply) stores.push("chat");
   const tx = db.transaction(stores, "readwrite");
   const prefs = tx.objectStore("prefs");
   const profile = tx.objectStore("profile");
-  const reads = [prefs.get("singleton"), profile.get("singleton")];
+  const reads = contextReads(tx);
+  const count = reads.length;
   if (operationId) reads.push(tx.objectStore("commandReceipts").get(operationId));
   if (reply) reads.push(tx.objectStore("chat").get("singleton"));
   const abort = () => {
@@ -100,10 +120,11 @@ async function updateRecords(update, signal, operationId, reply) {
   };
   signal?.addEventListener("abort", abort, { once: true });
   try {
-    return await commitAfterReads(tx, reads, (raw, body, ...extra) => {
-      const prior = operationId ? extra[0] : undefined;
-      const result = update(raw ?? { id: "singleton" }, body, prior);
-      const saved = reply ? extra.at(-1) : undefined;
+    return await commitAfterReads(tx, reads, (...values) => {
+      const [raw, body] = values;
+      const prior = operationId ? values[count] : undefined;
+      const result = update(raw ?? { id: "singleton" }, body, prior, values.slice(0, count));
+      const saved = reply ? values.at(-1) : undefined;
       if (prior) return { ...result, committedHistory: saved?.messages ?? [] };
       const history = reply ? appendChatMessages(saved, reply.messages, reply.inputId) : undefined;
       if (history) tx.objectStore("chat").put(history);
@@ -130,13 +151,21 @@ export async function savePlanDraft(value, signal, expected, refreshId, reply) {
   const draft = value == null ? null : validatePlan(value);
   const snapshot = expected ?? await planBaseline();
   const hash = await payloadHash(snapshot);
-  return updateRecords((p, body) => {
-    if (snapshot !== baseline(p, body)) throw new PlanConflict();
+  return updateRecords((p, body, prior, dependencies) => {
+    checkBaseline(snapshot, dependencies);
     if (refreshId !== undefined && ((p.planProposal?.id ?? null) !== refreshId ||
         canonical(validatePlan(p.coachPlanDraft)) !== canonical(draft))) throw new PlanConflict();
     const planProposal = draft ? { id: crypto.randomUUID(), baseline: hash, createdAt: new Date().toISOString() } : null;
     return { prefs: { ...p, coachPlanDraft: draft, planProposal } };
   }, signal, undefined, reply ? { messages: [reply.message], inputId: reply.inputId } : undefined);
+}
+
+/** @param {DraftReply} reply @param {string} expected @param {AbortSignal} signal */
+export async function saveReply(reply, expected, signal) {
+  return updateRecords((p, body, prior, dependencies) => {
+    checkBaseline(expected, dependencies);
+    return { prefs: p };
+  }, signal, undefined, { messages: [reply.message], inputId: reply.inputId });
 }
 
 /** @param {ChatWrite["messages"]} [messages] */
@@ -145,13 +174,14 @@ export async function confirmPlan(expected, edited, operationId, messages) {
   const plan = validatePlan(edited);
   const snapshot = await planBaseline();
   const [hash, inputHash] = await Promise.all([payloadHash(snapshot), payloadHash({ expected, plan })]);
-  return updateRecords((p, body, prior) => {
+  return updateRecords((p, body, prior, dependencies) => {
     if (prior) {
       if (prior.payloadHash !== inputHash || prior.receipt.commandType !== "confirmPlan") throw new PlanConflict();
       return { ...p, receipt: prior.receipt };
     }
+    checkBaseline(snapshot, dependencies);
     if (p.planProposal?.id !== operationId || p.planProposal.baseline !== hash ||
-        snapshot !== baseline(p, body) || canonical(p.coachPlanDraft) !== canonical(expected)) throw new PlanConflict();
+        canonical(p.coachPlanDraft) !== canonical(expected)) throw new PlanConflict();
     const nutrition = plan.nutrition ? { ...plan.nutrition, effectiveFrom: todayIso() } : p.fitnessPlan?.nutrition ?? null;
     const planRevision = (p.planRevision ?? 0) + 1;
     const receipt = { operationId, commandType: "confirmPlan", planRevision, committedAt: new Date().toISOString() };
@@ -166,14 +196,23 @@ export async function confirmPlan(expected, edited, operationId, messages) {
   }, undefined, operationId, messages ? { messages } : undefined);
 }
 
-export async function confirmDetails(raw) {
+/** @param {string} expected */
+export function proposalGuard(expected) {
+  return { stores: contextStores, reads: contextReads, verify: values => checkBaseline(expected, values) };
+}
+
+/** @param {object} raw @param {string} [expected] */
+export async function confirmDetails(raw, expected) {
   const patch = validateDetails(raw);
-  return updateRecords((p, body) => ({
+  return updateRecords((p, body, prior, dependencies) => {
+    if (expected) checkBaseline(expected, dependencies);
+    return {
     prefs:{...p,coachGuide:{...p.coachGuide,...patch,stage:p.coachGuide?.stage === "done" ? "done":"plan"}},
     profile: body ? {...body,
       ...(patch.heightCm != null ? {heightCm:patch.heightCm}:{}),
       ...(patch.weightKg != null ? {weightKg:patch.weightKg}:{}),
       ...(patch.fatPercent != null ? {bodyFatPercentage:patch.fatPercent/100,bodyFatUpdatedAt:new Date().toISOString()}:{}),
     } : null
-  }));
+    };
+  });
 }

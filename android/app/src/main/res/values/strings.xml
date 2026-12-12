@@ -1052,6 +1052,8 @@
     <string name="chat_archive_restore">Restore chat history</string>
     <string name="chat_archive_confirm">Replace the current chat history with %1$d messages from this file?</string>
     <string name="chat_archive_changed">New messages or changes detected. Select the file again to review the restore.</string>
+    <string name="coach_diagnostics">Export Luli request IDs, counts and budgets</string>
+    <string name="coach_diagnostics_exported">Request diagnostics exported and verified.</string>
     <string name="chat_archive_exported">Chat history exported and verified.</string>
     <string name="chat_archive_restored">Chat history restored.</string>
     <string name="chat_archive_failed">Couldn’t complete the operation. Check the file and available storage.</string>
@@ -3199,4 +3201,10 @@
     <string name="fitness_title_label">Plan name</string>
     <string name="fitness_instructions_label">Workout instructions</string>
     <string name="sync_pending_local_changes">New local changes are waiting to sync.</string>
+    <string name="coverage_title">Diary coverage · %1$s</string>
+    <string name="coverage_unknown">Unknown</string>
+    <string name="coverage_partial">Partial</string>
+    <string name="coverage_complete">Complete</string>
+    <string name="coverage_fasted">Fasted</string>
+    <string name="coverage_error">Diary changed. Check the day and try again.</string>
 </resources>

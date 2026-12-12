@@ -48,8 +48,16 @@ if ! command -v hugo >/dev/null 2>&1; then
   exit 1
 fi
 
-if ! command -v rsync >/dev/null 2>&1; then
-  echo "rsync not found (needed to copy web/app/ into the pages tree). Run inside devenv shell, or: nix-shell -p rsync --run './scripts/deploy_pages.sh'" >&2
+node web/offline-manifest.mjs --check
+ARCHIVE="$ROOT/website/.last-app"
+PREVIOUS="${PAGES_PREVIOUS_APP:-}"
+if [[ -z "$PREVIOUS" && -f "$ARCHIVE/current" ]]; then
+  read -r previous_id < "$ARCHIVE/current"
+  [[ "$previous_id" =~ ^[a-f0-9]{20}$ ]] || exit 1
+  PREVIOUS="$ARCHIVE/$previous_id"
+fi
+if [[ -n "$PREVIOUS" && ! -f "$PREVIOUS/release.json" ]]; then
+  echo "Previous PWA release metadata missing" >&2
   exit 1
 fi
 
@@ -68,9 +76,8 @@ if [[ ! -f "$ROOT/web/app/index.html" ]]; then
   exit 1
 fi
 
-echo "==> Copying PWA (web/app/) into $PUBLIC/app/"
-mkdir -p "$PUBLIC/app"
-rsync -a --delete "$ROOT/web/app/" "$PUBLIC/app/"
+echo "==> Building versioned PWA in $PUBLIC/app/"
+node web/build-release.mjs "$PUBLIC/app" "$PREVIOUS"
 
 REMOTE_URL="$(git remote get-url "$REMOTE")"
 # Rewrite bare codeberg.org → fitguy host alias so ssh-agent does not auth as KewLE.
@@ -118,5 +125,15 @@ fi
 echo "==> Force-pushing $BRANCH as fitguy via $PUSH_URL"
 git -C "$WORKDIR" push -f origin "HEAD:refs/heads/$BRANCH"
 
+# Only a successful push advances the pointer used by the next build.
+mkdir -p "$ARCHIVE"
+published_id="$(node -p 'require("./website/public/app/release.json").buildId')"
+if [[ ! -d "$ARCHIVE/$published_id" ]]; then
+  staging="$(mktemp -d "$ARCHIVE/staging.XXXXXXXX")"
+  cp -R "$PUBLIC/app/releases" "$PUBLIC/app/release.json" "$staging/"
+  mv "$staging" "$ARCHIVE/$published_id"
+fi
+printf '%s\n' "$published_id" > "$ARCHIVE/current.$$"
+mv "$ARCHIVE/current.$$" "$ARCHIVE/current"
 echo "Done. Site: $BASE_URL"
 echo "If this is the first deploy, ensure the Forgejo webhook (branch filter: pages) is configured."

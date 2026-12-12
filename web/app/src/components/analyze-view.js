@@ -1,4 +1,5 @@
 // @ts-check
+import { takeTextDraft } from "../lib/update-prompt.js";
 import { ANALYSIS_PHASE, isAbortError } from "../lib/ai/analysis-phase.js";
 // The real AI request stack (key-storage, food-analyze, off-prompt-context,
 // image) is imported dynamically inside runAnalysis so the demo hero — which
@@ -64,6 +65,7 @@ export class AnalyzeView extends HTMLElement {
     this.pendingNote = params.get("prefill")
       ? decodeURIComponent(params.get("prefill") || "")
       : "";
+    this.pendingNote = takeTextDraft("note") || this.pendingNote;
     this.notePrefill = this.pendingNote;
 
     // Photo deep-link: hand off to in-app camera / multi-photo flow (Android

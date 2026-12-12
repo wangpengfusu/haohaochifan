@@ -132,6 +132,54 @@ async function exerciseStorage() {
   return [rows.length, revisions.length, receipts.length];
 }
 
+async function contextAndArchive() {
+  const { chat, prefs, rawStore, foodEntries } = await import("./src/lib/db.js");
+  const { prepareContext } = await import("./src/features/coach/context.js");
+  const { exportLuli, previewLuli, requestDiagnostics } = await import("./src/features/settings/luli-archive.js");
+  const { markCoverage } = await import("./src/features/diary/coverage.js");
+  const { savePlanDraft, confirmPlan, confirmDetails, proposalGuard } = await import("./src/lib/coach-plan.js");
+  const { todayIso } = await import("./src/lib/date.js");
+  const check = (ok, label) => { if (!ok) throw new Error(label); };
+  const rejected = promise => promise.then(() => false, () => true);
+  const today = todayIso();
+  const input = { id: crypto.randomUUID(), role: "user", text: "上周复盘" };
+  await chat.append([input]);
+  const context = await prepareContext(input.text, input.id, []);
+  await context.record(0, { textTokens: 10 }, [], [], []);
+  await context.record(1, { textTokens: 20 }, [], [], ["tool:get_food_entries:1"]);
+  const manifests = await (await rawStore("contextManifests")).getAll();
+  check(manifests.length === 2 && manifests[0].requestId !== manifests[1].requestId &&
+    !JSON.stringify(manifests).includes(input.text), "per-request manifest");
+  const report = await requestDiagnostics();
+  check(report[1].sourceCount > 0 && !JSON.stringify(report).includes("tool:"), "redacted diagnostics");
+  const draft = (await prefs.load()).fitnessPlan;
+  const saved = await savePlanDraft(draft, undefined, context.baseline);
+  await foodEntries.put({ id: crypto.randomUUID(), date: today, time: "12:00", calories: 0, name: "water" });
+  check(await rejected(context.check()), "new row invalidates context");
+  const { applyProposal } = await import("./src/lib/ai/coach.js");
+  check(await rejected(applyProposal({ name: "propose_log_water", input: { amountMl: 120 } },
+    { guard: proposalGuard(context.baseline) })), "stale water");
+  check(await rejected(confirmDetails({ heightCm: 170 }, context.baseline)), "stale profile");
+  check(await rejected(confirmPlan(saved.coachPlanDraft, draft, saved.planProposal.id)), "stale evidence blocks confirmation");
+  check(await rejected(markCoverage(today, "fasted")), "inconsistent fast");
+  await markCoverage(today, "complete");
+  const refreshed = await prepareContext("记录", input.id, []);
+  check(refreshed.prompt.includes('"completeDays":1'), "complete day missing");
+  const file = JSON.parse(JSON.stringify(await exportLuli()));
+  check(!JSON.stringify(file).includes("webdav"), "settings leaked into archive");
+  check(await rejected(previewLuli({ ...file, digest: "broken" })), "damaged archive");
+  const stale = await previewLuli(file);
+  await chat.clear();
+  check(await rejected(stale.restore()), "stale archive preview");
+  const preview = await previewLuli(file);
+  await preview.restore();
+  check((await chat.load()).at(-1).id === input.id && !(await prefs.load()).planProposal &&
+    (await (await rawStore("diaryCoverage")).get(today)).status === "complete", "archive round trip");
+  check(await rejected(refreshed.check()), "restore invalidates previously open turn");
+  check((await (await rawStore("contextManifests")).getAll()).length === 0, "clear diagnostics");
+  return true;
+}
+
 async function webDav() {
   const { water } = await import("./src/lib/db.js");
   const sync = await import("./src/lib/sync.js");
@@ -268,6 +316,8 @@ try {
       states: ["weak_etag", "missing_etag", "conflict", "local_changes", null],
     });
     console.log("WebDAV validators, bounded conflicts and edit during PUT passed");
+    assert.ok(await evaluate(js, contextAndArchive));
+    console.log("Context expiry, coverage, manifest isolation, stale restore and archive round trip passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     await call("Network.enable");
     await call("Network.setCacheDisabled", { cacheDisabled: true });

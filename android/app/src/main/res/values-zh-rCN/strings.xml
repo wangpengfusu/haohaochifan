@@ -457,6 +457,8 @@
     <string name="chat_archive_restore">恢复聊天记录</string>
     <string name="chat_archive_confirm">用文件中的 %1$d 条消息替换当前全部聊天记录？</string>
     <string name="chat_archive_changed">聊天记录已更新，请重新选择文件并确认。</string>
+    <string name="coach_diagnostics">导出 Luli 请求编号、来源统计和预算</string>
+    <string name="coach_diagnostics_exported">请求诊断已导出并校验。</string>
     <string name="chat_archive_exported">聊天记录已导出并校验。</string>
     <string name="chat_archive_restored">聊天记录已恢复。</string>
     <string name="chat_archive_failed">操作失败，请检查文件和可用存储空间。</string>
@@ -3052,4 +3054,10 @@
     <string name="fitness_watch_settings">同步设置</string>
     <string name="fitness_watch_settings_title">Apple Watch 同步设置</string>
     <string name="sync_pending_local_changes">有新的本地更改待同步。</string>
+    <string name="coverage_title">记录完整度 · %1$s</string>
+    <string name="coverage_unknown">未知</string>
+    <string name="coverage_partial">部分记录</string>
+    <string name="coverage_complete">记录完整</string>
+    <string name="coverage_fasted">全天禁食</string>
+    <string name="coverage_error">记录发生变化，请核对当天记录后重试。</string>
 </resources>

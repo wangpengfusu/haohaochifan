@@ -2,7 +2,10 @@ package app.chompass.ui.coach
 
 import app.chompass.data.coachPlanDraft
 import app.chompass.data.planPreview
-import app.chompass.data.planBaseline
+import app.chompass.data.coachBaseline
+import app.chompass.data.planHistory
+import app.chompass.services.ai.coachContext
+import app.chompass.services.WeightForecast
 import app.chompass.data.PlanPreview
 import app.chompass.data.PlanConflict
 import app.chompass.data.confirmCoachDetails
@@ -71,6 +74,7 @@ sealed class CoachError {
 
 data class CoachUiState(
     val pendingDetails: CoachGuide? = null,
+    val pendingBaseline: app.chompass.data.PlanBaseline? = null,
     val savedNotice: String? = null,
     val connected: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
@@ -307,12 +311,18 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             }
             _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
                 val turn = container.chatRepository.turn(if (sameRetry) checkNotNull(retry).id else userMsg.id, historyKey)
-                val baseline = container.prefs.planBaseline()
+                val baseline = container.prefs.coachBaseline()
+                val today = java.time.LocalDate.parse(requireNotNull(baseline.dependencies).day)
                 val profile = container.profileRepository.current()
                 val weights = container.weightRepository.entries.first()
                 val bodyFats = container.bodyFatRepository.entries.first()
                 val measurements = container.bodyMeasurementRepository.entries.first()
-                val foods = container.foodRepository.entries.first()
+                val foods = container.foodRepository.entriesBetween(
+                    today.minusDays(WeightForecast.MAX_LOOKBACK_DAYS.toLong()), today,
+                ).first().filterNot { it.planned }
+                val context = container.prefs.coachContext(text,
+                    (if (sameRetry) checkNotNull(retry).id else userMsg.id).toString(),
+                    foods, baseline, memorySelection.map { it.id })
                 val heightMetric = container.prefs.heightUnit.first() == "cm"
                 val weightMetric = container.prefs.weightUnit.first() == "kg"
 
@@ -327,13 +337,15 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     heightMetric = heightMetric,
                     weightMetric = weightMetric,
                     imageBytes = imageBytes,
-                    memoryData = listOf(memory.promptRows(memorySelection),
+                    context = context,
+                    memoryData = listOf(context.prompt, memory.promptRows(memorySelection),
                         container.prefs.coachGuide.first().facts(),
-                        "Current fitness plan DATA: " + container.prefs.fitnessPlan.first().toString(),
+                        "Current fitness plan DATA: " + container.prefs.planHistory.first().on(today).toString(),
                         "Current fitness draft DATA: " + container.prefs.coachPlanDraft.first().toString()
                     ).filter(String::isNotBlank).joinToString("\n"),
                     assertMemoryContext = {
                         container.chatRepository.checkTurn(turn)
+                        if (container.prefs.coachBaseline() != baseline) throw PlanConflict()
                         val current = container.coachMemoryRepository.current()
                         val now = System.currentTimeMillis()
                         check(memoryHistoryKey(current.contextKey(now), current.selectForContext(text, now)) == historyKey) { "Memory changed" }
@@ -344,6 +356,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.value = _ui.value.copy(
                     sending = false,
                     memorySources = memorySelection,
+                    pendingBaseline = baseline,
                     pendingDetails = result.proposedDetails,
                     pendingFood = result.proposedFood,
                     pendingWeight = result.proposedWeight,
@@ -453,13 +466,14 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
         viewModelScope.launch {
             try {
+                if (_ui.value.pendingBaseline != container.prefs.coachBaseline()) throw PlanConflict()
                 val receipt = commit()
                 _ui.value = clear(_ui.value)
                 runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt)) }
             } catch (e: Exception) {
                 ensureActive()
                 logFailure(e)
-                _ui.value = _ui.value.copy(error = "保存失败，请重试。")
+                _ui.value = _ui.value.copy(error = if (e is PlanConflict) e.message else "保存失败，请重试。")
             } finally {
                 _ui.value = _ui.value.copy(sending = false)
             }
@@ -482,7 +496,8 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
 
     fun confirmDetails(details: CoachGuide) {
         saveConfirmed("已确认，我的健身计划里的个人信息已更新。") {
-            container.prefs.confirmCoachDetails(details)
+            val expected = _ui.value.takeIf { it.pendingDetails != null }?.pendingBaseline
+            container.prefs.confirmCoachDetails(details, expected)
             _ui.value = _ui.value.copy(pendingDetails = null)
         }
     }

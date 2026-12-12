@@ -15,7 +15,7 @@ import { removeFillGapsBanner } from "./components/fill-gaps-view.js";
 import { maybeSeedFromUrl } from "./lib/dev-seed.js";
 import { prefs, profile } from "./lib/db.js";
 import { initInstallPrompt, maybeShowInstallBanner } from "./lib/install-prompt.js";
-import { initUpdatePrompt } from "./lib/update-prompt.js";
+import { initUpdatePrompt, showUpgradeNotice } from "./lib/update-prompt.js";
 import { activateFromPrefs, getActiveLocale, t } from "./lib/i18n/index.js";
 import { maybeAutoSyncWebDav } from "./lib/sync.js";
 import { refreshGoalJournal } from "./lib/goal-journal-store.js";
@@ -201,6 +201,7 @@ async function render() {
   }
 }
 
+window.addEventListener("chompass-upgrade", showUpgradeNotice);
 window.addEventListener("hashchange", () => {
   render();
 });

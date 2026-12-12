@@ -1,6 +1,7 @@
 package app.chompass.services.ai
 
 import app.chompass.data.KeyStore
+import kotlinx.coroutines.withTimeoutOrNull
 import app.chompass.data.OpenRouterReasoningEffort
 import app.chompass.data.PreferencesStore
 import app.chompass.models.AIProvider
@@ -104,6 +105,7 @@ class ChatService(
         weightMetric: Boolean,
         imageBytes: ByteArray? = null,
         memoryData: String = "",
+        context: CoachContext? = null,
         assertMemoryContext: suspend () -> Unit = {},
     ): ChatResult {
         // One snapshot for the whole call (see [AiCallConfig]) — read BEFORE
@@ -130,7 +132,8 @@ class ChatService(
         } else {
             baseSystemPrompt
         }
-        val tools = CoachTools(weights = weights, bodyFats = bodyFats, foods = foods, foodAnalysisService = foodAnalysisService)
+        val tools = CoachTools(weights, bodyFats, foods, foodAnalysisService,
+            diary = if (context == null) null else prefs)
 
         val provider = cfg.provider
         // Coach's own slot wins for text; an image still prefers the vision
@@ -165,7 +168,10 @@ class ChatService(
         val reply = when (provider.apiFormat) {
             AIProvider.ApiFormat.GEMINI -> runGeminiToolLoop(httpClient, baseUrl, model, apiKey!!, systemPrompt, history, newUserMessage, tools, imageBytes, geminiGoogleSearch, maxTokens)
             AIProvider.ApiFormat.ANTHROPIC -> runAnthropicToolLoop(httpClient, baseUrl, model, apiKey!!, systemPrompt, history, newUserMessage, tools, imageBytes, maxTokens)
-            AIProvider.ApiFormat.OPENAI_COMPATIBLE -> runOpenAIToolLoop(httpClient, baseUrl, model, apiKey, systemPrompt, history, newUserMessage, provider, tools, imageBytes, maxTokens, cfg.reasoningEffort, assertMemoryContext)
+            AIProvider.ApiFormat.OPENAI_COMPATIBLE -> withTimeoutOrNull(180_000L) {
+                runOpenAIToolLoop(httpClient, baseUrl, model, apiKey, systemPrompt, history, newUserMessage,
+                    provider, tools, imageBytes, maxTokens, cfg.reasoningEffort, context, assertMemoryContext)
+            } ?: throw AiError.Api("Coach request timed out.")
             AIProvider.ApiFormat.ON_DEVICE -> error("unreachable — guarded above")
         }
         assertMemoryContext()
@@ -194,6 +200,7 @@ class ChatService(
         imageBytes: ByteArray?,
         maxTokens: Int,
         reasoningEffort: OpenRouterReasoningEffort,
+        context: CoachContext?,
         assertMemoryContext: suspend () -> Unit = {},
     ): String {
         val url = "$baseUrl/chat/completions"
@@ -213,7 +220,11 @@ class ChatService(
         // assistant tool-call turns + role:tool result rows on each loop pass.
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
-        for (msg in history) {
+        val toolsSize = estimateText(toolsArr.toString())
+        val historyLimit = COACH_TOKEN_LIMIT - toolsSize - estimateText(systemPrompt) -
+            estimateText(newUserMessage) - maxTokens - 4096
+        val kept = recentExchanges(history, historyLimit.coerceAtMost(8192))
+        for (msg in kept) {
             val role = if (msg.role == ChatMessage.Role.USER) "user" else "assistant"
             messages.put(JSONObject().put("role", role).put("content", msg.content))
         }
@@ -221,7 +232,6 @@ class ChatService(
 
         repeat(MAX_TOOL_ROUNDS) { round ->
             suspend fun request(compactRetry: Boolean): OpenAITextResponse {
-                assertMemoryContext()
                 val body = JSONObject().apply {
                     put("model", model)
                     put("messages", messages)
@@ -247,7 +257,10 @@ class ChatService(
                     builder.addHeader("HTTP-Referer", "https://github.com/wangpengfusu/haohaochifan")
                     builder.addHeader("X-Title", "Fud AI")
                 }
-                val http = RetryPolicy.executeText { client.newCall(builder.build()) }
+                val http = RetryPolicy.executeText(beforeAttempt = { attempt ->
+                    assertMemoryContext()
+                    context?.record(prefs, round, attempt, messages, toolsSize, maxTokens, imageBytes, history, kept)
+                }) { client.newCall(builder.build()) }
                 assertMemoryContext()
                 return OpenAIResponseParser.parseBody(http.body, http.contentType)
             }
@@ -281,7 +294,10 @@ class ChatService(
                     }
                     val argsString = function.optString("arguments", "{}")
                     val args = runCatching { JSONObject(argsString) }.getOrNull() ?: JSONObject()
-                    val result = tools.execute(name, args)
+                    assertMemoryContext()
+                    val output = tools.execute(name, args)
+                    val result = if (estimateText(output) <= TOOL_RESULT_LIMIT) output
+                        else """{"error":"tool_result_limit","retry":"narrow date range or limit"}"""
                     messages.put(JSONObject().apply {
                         put("role", "tool")
                         put("tool_call_id", id)
@@ -778,7 +794,7 @@ internal fun buildSystemPrompt(
         lines.add("")
     }
     lines.add("## Data available")
-    lines.add("- ${weights.size} weight entries, ${bodyFats.size} body-fat readings, ${foods.size} food entries logged total. Use get_data_summary to see exact date ranges.")
+    lines.add("- ${weights.size} weight entries, ${bodyFats.size} body-fat readings, ${foods.size} food entries in the supplied window. Use get_data_summary to see exact date ranges.")
     // #60 phase 6 follow-up: concise default intake context so the coach can
     // judge "how am I doing" without a tool call. Volatile by design (changes
     // with logging), so it lives below the cache marker like the rest of this

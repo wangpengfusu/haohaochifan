@@ -14,6 +14,8 @@ import kotlinx.serialization.encodeToString
 // prevents a favorite and its source food from overwriting each other's clock.
 internal fun revisionKey(kind: String, id: String) = if (kind == "food") id else "$kind:$id"
 
+data class DiarySummary(val count: Int, val firstAt: Long?, val lastAt: Long?)
+
 internal fun Map<String, SyncRevision>.toRows() = map { (key, value) ->
     RevisionRow(value.kind, key.removePrefix("${value.kind}:"), value.updatedAt, value.deletedAt)
 }

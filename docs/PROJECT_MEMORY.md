@@ -229,3 +229,9 @@ PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompl
 [Room v3](../android/app/schemas/app.chompass.data.ChatDatabase/3.json) 接管记餐行、日汇总、输入与分析草稿、按 kind 和实体 ID 区分的修订、待处理营养镜像。已有月文件在首次访问时按月核对哈希并导入，保留为切换前来源。[迁移](../android/app/src/main/java/app/chompass/data/FoodMigration.kt) 保存包含旧偏好和文件摘要的私有快照，损坏来源阻止激活。旧日志和清空命令继续通过 [FoodPersistence](../android/app/src/main/java/app/chompass/data/FoodPersistence.kt) 恢复。普通写入在 [FoodStore](../android/app/src/main/java/app/chompass/data/FoodStore.kt) 的一个数据库事务中更新涉及的日期和修订，最后操作标识用于处理 Room 完成后日志未消费的中断。
 
 [NutritionHealthRetry](../android/app/src/main/java/app/chompass/data/NutritionHealthRetry.kt) 共用进程内投递锁，外部调用期间允许本地编辑，按任务标识确认，保留更新和删除任务。数据设置的[记餐 ZIP](../android/app/src/main/java/app/chompass/data/FoodArchive.kt) 保存记餐、可用图片、草稿、对应修订和待处理操作。恢复前后核对归档、预览版本和队列，按内容哈希安装图片，事务中重建日汇总。未引用的图片由既有清理入口回收。
+
+## Luli 证据与离线版本（2026-12-12）
+
+[Room v4](../android/app/src/main/java/app/chompass/data/CoachEvidence.kt) 与 [IndexedDB v14](../web/app/src/lib/db.js) 保存用户标记的自然日完整度和最近 100 个请求的来源、依赖及预算。历史天默认未知，零热量与空白分开计算，预记餐排除，未记录日按部分记录解释。[双端样例](../testdata/parity/coach_memory/evidence.json) 约定本地自然周、滚动七天、跨年和夏令时。发送、工具返回与计划确认检查生成依赖，设置中的请求诊断只导出编号、时间、计数和预算。网页端的[Luli 备份](../web/app/src/features/settings/luli-archive.js) 在独立事务内恢复计划、个人档案、打卡、聊天、记忆和完整度，恢复后需重新预览草案。
+
+[PWA 构建](../web/build-release.mjs) 用源码提交、清单、构建器及 worker 生成版本路径，入口与已安装应用共用根作用域。[发布脚本](../scripts/deploy_pages.sh) 从上次成功发布的本地快照或 PAGES_PREVIOUS_APP 读取前版，保留前版静态资源。[离线测试](../tools/ui-tests/release-browser.mjs) 同时运行两个版本的窗口，覆盖断网后懒加载。

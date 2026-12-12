@@ -86,6 +86,9 @@ internal interface FoodDao {
     @Query("SELECT * FROM food_entries ORDER BY occurredAt, rowid")
     suspend fun all(): List<FoodRow>
 
+    @Query("SELECT COUNT(*) AS count, MIN(occurredAt) AS firstAt, MAX(occurredAt) AS lastAt FROM food_entries")
+    suspend fun summary(): DiarySummary
+
     @Query("SELECT * FROM food_entries WHERE localDate = :day ORDER BY occurredAt, rowid")
     suspend fun day(day: String): List<FoodRow>
 

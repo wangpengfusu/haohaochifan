@@ -5,13 +5,48 @@
 //      someone noticing a toast (sw.js waits for the same reason);
 //   2. a worker that installs mid-session raises the Reload toast, so the
 //      switch happens when the user chooses;
-//   3. when the deploy is newer but no worker can take over, Reload drops the
-//      worker and the shell cache and reloads. The diary, settings and keys
-//      live in IndexedDB and are not touched.
+//   3. when no worker can take over, Reload retries from the network and
+//      preserves the ready shells used by other windows.
 import { t } from "./i18n/index.js";
 import { APP_VERSION, parseSwVersion } from "./version.js";
 
 let reloadTriggered = false;
+const draftKey = "chompass.reloadText.v1";
+
+function saveTextDraft() {
+  const editor = /** @type {HTMLTextAreaElement} */ (document.querySelector("textarea#coach-text, #analyze-form textarea#note"));
+  if (!editor?.value || /sk-/i.test(editor.value)) return;
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify({ route: location.hash, id: editor.id, text: editor.value }));
+  } catch { /* session storage is optional */ }
+}
+
+/** @param {string} id */
+export function takeTextDraft(id) {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey) ?? "null");
+    if (draft?.route !== location.hash || draft.id !== id) return "";
+    sessionStorage.removeItem(draftKey);
+    return String(draft.text);
+  } catch { return ""; }
+}
+
+function reloadPage() {
+  saveTextDraft();
+  location.reload();
+}
+
+export function showUpgradeNotice() {
+  if (document.getElementById("refresh-release")) return;
+  const button = document.createElement("button");
+  button.id = "refresh-release";
+  button.className = "update-toast";
+  button.textContent = document.documentElement.lang.startsWith("zh")
+    ? "页面需要更新。点击保留输入文字并刷新，图片请重新选择。"
+    : "Update required. Reload with draft text and reselect photos.";
+  button.onclick = reloadPage;
+  document.body.append(button);
+}
 
 // Session key for the "already dropped the cached shell for this build" guard.
 const REPAIRED_KEY = "chompass.shellRepaired";
@@ -20,6 +55,16 @@ const REPAIRED_KEY = "chompass.shellRepaired";
  * @param {ServiceWorkerRegistration} registration
  */
 export function initUpdatePrompt(registration) {
+  const announce = () => {
+    const id = document.querySelector('meta[name="app-build"]')?.getAttribute("content");
+    if (id) navigator.serviceWorker.controller?.postMessage({ type: "app-build", id });
+  };
+  navigator.serviceWorker.addEventListener("message", event => {
+    if (event.data?.type === "report-build") announce();
+    if (event.data?.type === "release-unavailable") showUpgradeNotice();
+  });
+  window.addEventListener("pageshow", announce);
+  announce();
   // Step 1: apply a worker that installed while the app was closed. It runs
   // at startup, so a stale client cannot sit on the old shell forever. An
   // active worker for the scope means this is an update, not a first install.
@@ -47,7 +92,8 @@ export function initUpdatePrompt(registration) {
   });
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (reloadTriggered) location.reload();
+    if (reloadTriggered) reloadPage();
+    else announce();
   });
 
   const checkDeployed = () => {
@@ -195,7 +241,7 @@ function repairedThisSession() {
 }
 
 /**
- * Drop the worker and every shell cache, then reload onto the served build.
+ * Unregister the stalled worker, then reload onto the served build.
  * This is the last resort when the cached copy is what is stale. The diary,
  * settings and keys live in IndexedDB and are left alone.
  * @param {ServiceWorkerRegistration} registration
@@ -211,11 +257,5 @@ async function repairShell(registration) {
   } catch {
     // A failed unregister still leaves the reload below to fetch what it can.
   }
-  try {
-    const keys = await caches.keys();
-    await Promise.all(keys.map((name) => caches.delete(name)));
-  } catch {
-    // Same as above: reload anyway.
-  }
-  location.reload();
+  reloadPage();
 }

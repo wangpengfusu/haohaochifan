@@ -234,6 +234,7 @@ internal class ChatStore(
     suspend fun replace(archive: ChatArchive) {
         database.withTransaction {
             dao.deleteMessages()
+            database.evidence().clearManifests()
             dao.deleteAttachments()
             insertRows(archive.records, archive.attachments)
             verify(archive)
@@ -259,6 +260,7 @@ internal class ChatStore(
             Files.deleteIfExists(planTemporary.toPath())
             database.withTransaction {
                 database.plans().clear()
+                database.evidence().clearCoverage()
                 replace(ChatArchive.create(emptyList()))
             }
         }
