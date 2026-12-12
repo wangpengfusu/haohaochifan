@@ -289,9 +289,9 @@ try {
       await click("welcome-view button");
       await wait(exists("#coach-text"));
       await click('#bottom-nav a[href="#/home"]');
-      await wait(exists("diary-view"));
+      await wait(exists("diary-view [data-week-pager] [aria-pressed=true]"));
       await click('#bottom-nav a[href="#/fitness"]');
-      await wait(exists("fitness-plan-view"));
+      await wait(exists("fitness-plan-view #fitness-title"));
       assert.ok(await js("document.querySelector('#view').innerText.length > 5"));
       console.log(lang, "offline welcome, coach, home and fitness passed");
     }
