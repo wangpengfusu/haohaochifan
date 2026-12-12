@@ -1,6 +1,6 @@
 /** @typedef {{calories:number,proteinG:number,carbsG:number,fatG:number,guidance:string,effectiveFrom?:string}} PlanNutrition */
 // @ts-check
-import { getDatabase } from "./db.js";
+import { appendChatMessages, getDatabase } from "./db.js";
 import { canonical, payloadHash } from "./sync-storage.js";
 import { commitAfterReads } from "../../vendor/idb.js";
 import { todayIso } from "./date.js";
@@ -77,25 +77,34 @@ export class PlanConflict extends Error {
   constructor() { super("计划或个人信息已更新，请核对最新内容并重新预览草案。"); }
 }
 
-/** @param {Function} update @param {AbortSignal} [signal] @param {string} [operationId] */
-async function updateRecords(update, signal, operationId) {
+/** @typedef {{message: {id: string, role: string, text?: string}, inputId: string}} DraftReply */
+
+/** @param {Function} update @param {AbortSignal} [signal] @param {string} [operationId] @param {DraftReply} [reply] */
+async function updateRecords(update, signal, operationId, reply) {
   const db = await getDatabase();
   signal?.throwIfAborted();
   const stores = ["prefs", "profile"];
   if (operationId) stores.push("commandReceipts");
+  if (reply) stores.push("chat");
   const tx = db.transaction(stores, "readwrite");
   const prefs = tx.objectStore("prefs");
   const profile = tx.objectStore("profile");
   const reads = [prefs.get("singleton"), profile.get("singleton")];
   if (operationId) reads.push(tx.objectStore("commandReceipts").get(operationId));
+  if (reply) reads.push(tx.objectStore("chat").get("singleton"));
   const abort = () => {
     try { tx.abort(); } catch (error) { if (error.name !== "InvalidStateError") throw error; }
   };
   signal?.addEventListener("abort", abort, { once: true });
   try {
-    return await commitAfterReads(tx, reads, (raw, body, prior) => {
+    return await commitAfterReads(tx, reads, (raw, body, ...extra) => {
+      const prior = operationId ? extra[0] : undefined;
       const result = update(raw ?? { id: "singleton" }, body, prior);
       if (prior) return result;
+      if (reply) {
+        const history = appendChatMessages(extra.at(-1), [reply.message], reply.inputId);
+        tx.objectStore("chat").put(history);
+      }
       if (result.profile) {
         profile.put(result.profile);
         result.prefs.profileRevision = (raw?.profileRevision ?? 0) + 1;
@@ -111,8 +120,8 @@ async function updateRecords(update, signal, operationId) {
   }
 }
 
-/** @param {any} value @param {AbortSignal} [signal] @param {string} [expected] @param {string|null} [refreshId] */
-export async function savePlanDraft(value, signal, expected, refreshId) {
+/** @param {any} value @param {AbortSignal} [signal] @param {string} [expected] @param {string|null} [refreshId] @param {DraftReply} [reply] */
+export async function savePlanDraft(value, signal, expected, refreshId, reply) {
   const draft = value == null ? null : validatePlan(value);
   const snapshot = expected ?? await planBaseline();
   const hash = await payloadHash(snapshot);
@@ -122,7 +131,7 @@ export async function savePlanDraft(value, signal, expected, refreshId) {
         canonical(validatePlan(p.coachPlanDraft)) !== canonical(draft))) throw new PlanConflict();
     const planProposal = draft ? { id: crypto.randomUUID(), baseline: hash, createdAt: new Date().toISOString() } : null;
     return { prefs: { ...p, coachPlanDraft: draft, planProposal } };
-  }, signal);
+  }, signal, undefined, reply);
 }
 
 export async function confirmPlan(expected, edited, operationId) {

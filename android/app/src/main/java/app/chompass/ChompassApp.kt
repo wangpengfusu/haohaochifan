@@ -283,7 +283,7 @@ class AppContainer(app: ChompassApp) {
         bodyFatRepository,
         bodyCompositionRepository,
     )
-    val chatRepository = ChatRepository(prefs)
+    val chatRepository by lazy { ChatRepository(prefs) }
     val coachMemoryRepository = CoachMemoryRepository(prefs)
     val waterRepository = WaterRepository(prefs, health, syncRepository).apply {
         // Re-arm the adaptive reminder chain after every water entry so the next

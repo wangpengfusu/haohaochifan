@@ -4,7 +4,13 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
     alias(libs.plugins.screenshot)
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // Release signing config is read from android/keystore.properties (gitignored).
@@ -46,6 +52,12 @@ val jevDebugApiKey: String = (secretsProps.getProperty("JEV_API_KEY") ?: "").tri
 // Full (non-F-Droid) releases are ARM-only: arm64-v8a + armeabi-v7a. x86/x86_64
 // stay in debug for emulators and are omitted from the Codeberg universal APK.
 val releaseAbi: String? = providers.gradleProperty("releaseAbi").orNull
+val sourceSha = if (rootProject.file("../.git").exists()) {
+    providers.exec {
+        commandLine("git", "--no-pager", "rev-parse", "HEAD")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim().ifBlank { "unknown" }
+} else "unknown"
 
 android {
     namespace = "app.chompass"
@@ -72,6 +84,7 @@ android {
         targetSdk = 36
         versionCode = 124
         versionName = "6.3.1"
+        buildConfigField("String", "SOURCE_SHA", bcString(sourceSha))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (releaseAbi != null) {
@@ -247,11 +260,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.vico.compose.m3)
-    // Vendored openScale BLE drivers (third_party/openscale/SNAPSHOT.md):
-    // blessed-kotlin (MIT) drives GATT; room-common supplies annotation classes
-    // referenced by vendored MeasurementType.kt — annotations only, no Room runtime.
+    // Vendored openScale BLE drivers (third_party/openscale/SNAPSHOT.md).
     implementation(libs.blessed.kotlin)
-    implementation(libs.androidx.room.common)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

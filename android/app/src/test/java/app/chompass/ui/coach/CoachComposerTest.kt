@@ -1,6 +1,8 @@
 package app.chompass.ui.coach
 
 import android.app.Application
+import androidx.compose.foundation.lazy.rememberLazyListState
+import app.chompass.models.ChatMessage
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,30 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CoachComposerTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun historyControlRetriesAndPrependsWithoutLosingTheExistingMessage() {
+        val latest = ChatMessage(role = ChatMessage.Role.USER, content = "Latest")
+        val earlier = ChatMessage(role = ChatMessage.Role.USER, content = "Previous")
+        var items by mutableStateOf(listOf(latest))
+        var failed by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                MessageList(
+                    messages = items, sending = false, error = null, listState = rememberLazyListState(),
+                    historyFailed = failed,
+                    onLoadHistory = if (items.size == 1) ({
+                        if (failed) items = listOf(earlier, latest)
+                        failed = !failed
+                    }) else null,
+                )
+            }
+        }
+        compose.onNodeWithText("Load earlier messages").performClick()
+        compose.onNodeWithText("Retry").performClick()
+        compose.onNodeWithText("Previous").assertIsDisplayed()
+        compose.onNodeWithText("Latest").assertIsDisplayed()
+        compose.onNodeWithText("Load earlier messages").assertDoesNotExist()
+    }
     @Test fun imageOnlySendRemainsClickableInsideSmallScreenCardAndCanRetry() {
         var sends = 0
         val image = java.io.ByteArrayOutputStream().use { out ->

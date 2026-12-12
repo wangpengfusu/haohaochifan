@@ -22,6 +22,8 @@ async function migrate() {
         open.result.createObjectStore(name, { keyPath }).createIndex("date", "date");
       }
       const when = "2025-01-01T00:00:00.000Z";
+      // A fixture-only constraint lets the draft write fail after the reply is queued.
+      open.transaction.objectStore("prefs").createIndex("uniqueDraft", "coachPlanDraft.title", { unique: true });
       open.transaction.objectStore("prefs").put({ id: "singleton", coachPlanDraft: draft, syncRevisions: {
         removed: { kind: "food", updatedAt: when, deletedAt: when },
         known: { kind: "water", updatedAt: when },
@@ -145,6 +147,65 @@ async function competingEdit() {
     .then(() => "committed", error => error.constructor.name);
 }
 
+async function loadLegacyChat() {
+  const { chat } = await import("./src/lib/db.js");
+  return (await chat.load()).map(message => message.id);
+}
+
+async function appendChat() {
+  const { chat } = await import("./src/lib/db.js");
+  const message = { id: crypto.randomUUID(), role: "user", text: "same text" };
+  await chat.append([message]);
+  await chat.append([message]);
+  return message.id;
+}
+
+async function checkChat() {
+  const { chat, prefs, rawStore } = await import("./src/lib/db.js");
+  const rows = await chat.load();
+  const stale = rows[0];
+  const rejected = async promise => promise.then(() => false, () => true);
+  assertCondition(await rejected(chat.append([{ ...stale, text: "modified" }])), "ID reused with different input");
+  assertCondition(await rejected(chat.append([{ role: "assistant", text: "stale" }], stale.id)), "stale reply");
+  const { savePlanDraft } = await import("./src/lib/coach-plan.js");
+  const before = (await prefs.load()).planProposal?.id;
+  const draft = { title: "Walk", instructions: "Walk", trainingDays: [1], sessionMinutes: 20 };
+  const message = { id: crypto.randomUUID(), role: "assistant", text: "draft" };
+  assertCondition(await rejected(savePlanDraft(draft, undefined, undefined, undefined,
+    { message, inputId: stale.id })), "stale plan reply");
+  assertCondition((await prefs.load()).planProposal?.id === before, "stale draft was saved");
+  assertCondition(JSON.stringify(rows) === JSON.stringify(await chat.load()), "aborted append");
+  assertCondition(rows[0].localOnly && rows[0].memoryContextKey === "local" &&
+    rows[0].image.base64 === "AQID", "legacy fields lost");
+  const reply = { message, inputId: rows.at(-1).id };
+  const settings = await rawStore("prefs");
+  await settings.put({ id: "conflicting-draft", coachPlanDraft: draft });
+  try {
+    const error = await savePlanDraft(draft, undefined, undefined, undefined, reply).catch(reason => reason);
+    assertCondition(error.name === "ConstraintError", "draft write failure");
+  } finally { await settings.delete("conflicting-draft"); }
+  assertCondition(JSON.stringify(rows) === JSON.stringify(await chat.load()) &&
+    (await prefs.load()).planProposal?.id === before, "reply and draft rollback");
+  const saved = await savePlanDraft(draft, undefined, undefined, undefined, reply);
+  assertCondition((await prefs.load()).planProposal?.id === saved.planProposal.id &&
+    (await chat.load()).at(-1).id === message.id, "reply and draft commit");
+  await chat.append([{ role: "user", text: "new turn" }]);
+  assertCondition(await rejected(savePlanDraft(draft, undefined, undefined, undefined, reply)) &&
+    (await prefs.load()).planProposal?.id === saved.planProposal.id, "reply replay replaced the draft");
+  await savePlanDraft(null);
+  const additions = Array.from({ length: 41 }, (_, i) => ({ role: "assistant", text: String(i) }));
+  const tail = await chat.append(additions);
+  assertCondition(tail.length === 40 && tail[0].text === "1" && tail.at(-1).text === "40", "retention");
+  assertCondition(new Set(tail.map(row => row.id)).size === 40, "missing reply IDs");
+  await chat.clear();
+  assertCondition(!(await chat.load()).length, "chat clear");
+  return rows.map(row => row.id);
+
+  function assertCondition(ok, label) {
+    if (!ok) throw new Error(label);
+  }
+}
+
 try {
   await cp(resolve(import.meta.dirname, "../../web/app"), site, { recursive: true });
   await writeFile(join(site, "test.html"), "<!doctype html><title>Local fixture</title>");
@@ -161,6 +222,21 @@ try {
       for (let i = 0; i < 100 && !await other.js('document.title === "Local fixture"'); i++) await sleep(40);
       const results = await Promise.all([evaluate(js, competingEdit), evaluate(other.js, competingEdit)]);
       assert.deepEqual(results.sort(), ["WriteConflict", "committed"]);
+      await js(`(async () => {
+        const { rawStore } = await import("./src/lib/db.js");
+        await (await rawStore("chat")).put({ id: "singleton", messages: [
+          { id: "original", role: "user", text: "kept", localOnly: true, memoryContextKey: "local", image: { base64: "AQID" } },
+          { role: "assistant", text: "reply" }, { role: "assistant", text: "reply" },
+        ] });
+        return true;
+      })()`);
+      const [left, right] = await Promise.all([evaluate(js, loadLegacyChat), evaluate(other.js, loadLegacyChat)]);
+      assert.deepEqual(left, right);
+      assert.equal(left[0], "original");
+      assert.ok(left.every(Boolean) && new Set(left).size === 3);
+      const added = await Promise.all([evaluate(js, appendChat), evaluate(other.js, appendChat)]);
+      assert.deepEqual((await evaluate(js, checkChat)).sort(), [...left, ...added].sort());
+      console.log("Chat IDs, two-tab append, replay, stale replies, atomic draft rollback/commit, retention and clear passed");
     } finally { other.socket.close(); }
     console.log("20 rows, 20 revisions, 20 receipts, abort, cross-tab edit, tombstone and plan replay passed");
     assert.deepEqual(await evaluate(js, webDav), {

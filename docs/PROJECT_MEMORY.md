@@ -209,3 +209,11 @@ Android 修订映射的读取和更新共同进入 DataStore edit，离线修改
 Android 记餐持久化采用同路径共享写锁、月文件缓存与提交通知。写文件前将完整命令持久化到 DataStore，随后幂等应用月文件、重建日汇总，在最后一次 edit 共同提交修订、草稿和日志消费。所有记餐 facade 读写先恢复 pending command，未知或损坏命令保留并报告失败。同步从锁内导出记录与修订，并保护导出后发生的本地增删改。照片传输使用窄字段更新，远端应用在同一写锁内合并最新本地照片路径。JVM 故障注入覆盖六个持久化阶段、关闭重开 DataStore 和冷缓存、取消写入及持续订阅。设备进程终止、突然断电与其他集合的整库清空并发仍需专项验证。实现见 [可重放命令](../android/app/src/main/java/app/chompass/data/FoodPersistence.kt)、[记餐 facade](../android/app/src/main/java/app/chompass/data/PreferencesStoreFood.kt) 和 [恢复回归](../android/app/src/test/java/app/chompass/data/FoodWriteRecoveryTest.kt)。
 
 PWA 离线清单由 TypeScript AST 遍历模块依赖并纳入 HTML、CSS、语言包和显式 WASM 入口。Service Worker 校验资源摘要后标记就绪，沿用用户触发更新流程。按 buildId 归档发布资源和活跃旧标签页保留策略属于后续发布批次。生成与验证命令见 [Web 开发说明](../web/README.md)。[统一专项验证入口](../scripts/verify.py) 记录源码指纹、工具版本、逐步结果及日志。
+
+## Luli 本地聊天与恢复（2026-12-12）
+
+Android 的 [ChatRepository](../android/app/src/main/java/app/chompass/data/ChatRepository.kt) 与旧 PreferencesStore 聊天接口共用 [Room v1](../android/app/src/main/java/app/chompass/data/ChatDatabase.kt)。[迁移入口](../android/app/src/main/java/app/chompass/data/ChatStore.kt) 在首次访问时先恢复未完成的清空操作，再将旧 JSON 写为可校验快照，按 100 条事务续传。回读核对消息、来源指纹和附件后激活数据库并移除旧键。消息按会话内序号分页，每页 40 条。恢复或清空会更换会话版本，使旧游标、待写入回复和恢复预览失效。模型读取最近 20 条中的同一记忆上下文，过滤当前输入、本地来源和缩略图。
+
+缩略图按 SHA-256 去重并分为 128 KiB 数据块。[独立聊天归档](../android/app/src/main/java/app/chompass/data/ChatArchive.kt) 包含版本、来源提交、时间、消息和缩略图，[数据设置](../android/app/src/main/java/app/chompass/ui/settings/ChatArchiveSection.kt) 提供导出与确认覆盖恢复。迁移快照保留至清空，后续新写入以当前 Room 和新导出为准。计划草案仍在 DataStore，Android 的草案与消息跨库写入需要后续计划迁移共同处理。
+
+PWA 在 [IndexedDB 聊天入口](../web/app/src/lib/db.js) 持久化旧消息补齐的 ID，追加时在事务内合并最新记录，保留最近 40 条。[计划草案](../web/app/src/lib/coach-plan.js) 与对应模型回复在同一事务内检查输入消息和计划基线并写入。双端聊天均为客户端本地数据。

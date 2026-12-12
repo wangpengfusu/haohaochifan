@@ -429,6 +429,17 @@
     <string name="coach_reset_confirm">重置</string>
     <string name="coach_no_profile_error">尚无个人资料。请先完成引导设置。</string>
     <string name="coach_chat_failed">聊天失败</string>
+    <string name="coach_history_earlier">查看更早的消息</string>
+    <string name="coach_history_failed">聊天记录加载失败。</string>
+    <string name="coach_history_changed">聊天记录已更新，请重新发送消息。</string>
+    <string name="chat_archive_title">Luli 聊天记录</string>
+    <string name="chat_archive_contents">归档包含聊天文字和图片缩略图。</string>
+    <string name="chat_archive_restore">恢复聊天记录</string>
+    <string name="chat_archive_confirm">用文件中的 %1$d 条消息替换当前全部聊天记录？</string>
+    <string name="chat_archive_changed">聊天记录已更新，请重新选择文件并确认。</string>
+    <string name="chat_archive_exported">聊天记录已导出并校验。</string>
+    <string name="chat_archive_restored">聊天记录已恢复。</string>
+    <string name="chat_archive_failed">操作失败，请检查文件和可用存储空间。</string>
 
     <string name="welcome_title">Luli只希望你</string>
     <string name="welcome_wish_food">好好吃饭</string>

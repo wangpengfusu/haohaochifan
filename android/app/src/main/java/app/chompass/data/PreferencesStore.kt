@@ -679,8 +679,9 @@ class PreferencesStore internal constructor(
         upsertsByMonth: Map<YearMonth, List<BodyCompositionEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
     ) = applyCompositionBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    val chatHistory: Flow<List<ChatMessage>> get() = chatHistoryImpl
-    suspend fun setChatHistory(history: List<ChatMessage>) = setChatHistoryImpl(history)
+    internal val chatStore by lazy { ChatStore.get(appContext) }
+    val chatHistory: Flow<List<ChatMessage>> get() = ChatRepository(this).messages
+    suspend fun setChatHistory(history: List<ChatMessage>) = ChatRepository(this).replaceAll(history)
     val widgetSnapshot: Flow<WidgetSnapshot?> get() = widgetSnapshotImpl
     suspend fun setWidgetSnapshot(snapshot: WidgetSnapshot) = setWidgetSnapshotImpl(snapshot)
     suspend fun clearWidgetSnapshot() = clearWidgetSnapshotImpl()

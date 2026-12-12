@@ -338,6 +338,8 @@ internal object Keys {
         val BODY_FAT_ENTRIES = stringPreferencesKey("bodyFatEntries")
         val BODY_MEASUREMENTS = stringPreferencesKey("bodyMeasurements")
         val CHAT_HISTORY = stringPreferencesKey("coachChatHistory")
+        val CHAT_IN_ROOM = booleanPreferencesKey("coachChatInRoomV1")
+        val PENDING_CHAT_RESET = booleanPreferencesKey("pendingChatResetV1")
         val WIDGET_SNAPSHOT = stringPreferencesKey("widget_snapshot_v1")
         val TEST_SEED_BACKUP = stringPreferencesKey("test_seed_backup_v1")
         val DEBUG_ACTIVITY_DAYS = stringPreferencesKey("debugActivityDays")

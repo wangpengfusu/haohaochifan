@@ -671,14 +671,64 @@ export const prefs = {
   },
 };
 
+// The Web client retains the last 40 messages. Older singleton rows may lack
+// identifiers, especially for assistant responses and plan receipts.
+export const CHAT_LIMIT = 40;
+
+/** @param {Array<{id?: string, role: string, text?: string}>} messages */
+function identifyChatMessages(messages) {
+  if (!Array.isArray(messages)) throw new Error("无法读取聊天记录。");
+  const seen = new Set();
+  return messages.map(message => {
+    const id = message.id || crypto.randomUUID();
+    if (typeof id !== "string" || seen.has(id)) throw new Error("聊天消息标识冲突。");
+    seen.add(id);
+    return { ...message, id };
+  });
+}
+
+/** Synchronous transform for both single-store writes and plan-draft transactions. */
+export function appendChatMessages(current, messages, expectedLastId = null) {
+  const additions = identifyChatMessages(messages);
+  const saved = identifyChatMessages(current ? current.messages : []);
+  // Check the turn before deduplication. Other stores in this transaction
+  // (such as the draft) must also reject a replay of an old response.
+  if (expectedLastId !== null && saved.at(-1)?.id !== expectedLastId) {
+    throw new Error("聊天记录已更新，请重新发送。");
+  }
+  for (const message of additions) {
+    const existing = saved.find(item => item.id === message.id);
+    if (existing) {
+      if (canonical(existing) !== canonical(message)) throw new Error("聊天消息标识冲突。");
+      continue;
+    }
+    saved.push(message);
+  }
+  return { ...current, id: CHAT_ID, messages: saved.slice(-CHAT_LIMIT) };
+}
+
 export const chat = {
   async load() {
-    const row = await (await store("chat")).get(CHAT_ID);
-    return row?.messages ?? [];
+    const history = await store("chat");
+    const row = await history.get(CHAT_ID);
+    if (!row) return [];
+    if (row.messages.every(message => message.id)) return identifyChatMessages(row.messages);
+    // Re-read under the write lock. Two tabs upgrading the same row must
+    // observe the same generated IDs, including for repeated identical text.
+    const migrated = await history.update(CHAT_ID, current => ({
+      ...current, id: CHAT_ID, messages: identifyChatMessages(current ? current.messages : []),
+    }));
+    return migrated.messages;
   },
-  /** @param {any[]} messages */
+  /** @param {Parameters<typeof identifyChatMessages>[0]} messages */
   async save(messages) {
-    return (await store("chat")).put({ id: CHAT_ID, messages });
+    return (await store("chat")).put({ id: CHAT_ID, messages: identifyChatMessages(messages) });
+  },
+  /** Append just this turn's additions to the latest committed history. */
+  async append(messages, expectedLastId = null) {
+    const row = await (await store("chat")).update(CHAT_ID, current =>
+      appendChatMessages(current, messages, expectedLastId));
+    return row.messages;
   },
   async clear() {
     return (await store("chat")).delete(CHAT_ID);

@@ -1411,6 +1411,17 @@ für dich ein</string>
     <string name="coach_no_profile_error">Noch kein Profil. Schließe zuerst die Ersteinrichtung ab.</string>
 
     <string name="coach_chat_failed">Chat fehlgeschlagen</string>
+    <string name="coach_history_earlier">Ältere Nachrichten laden</string>
+    <string name="coach_history_failed">Chatverlauf konnte nicht geladen werden.</string>
+    <string name="coach_history_changed">Der Chatverlauf hat sich geändert. Bitte sende die Nachricht erneut.</string>
+    <string name="chat_archive_title">Luli-Chatverlauf</string>
+    <string name="chat_archive_contents">Enthält Nachrichten und Bildvorschauen.</string>
+    <string name="chat_archive_restore">Chatverlauf wiederherstellen</string>
+    <string name="chat_archive_confirm">Den gesamten Chatverlauf durch %1$d Nachrichten aus dieser Datei ersetzen?</string>
+    <string name="chat_archive_changed">Der Chatverlauf hat sich geändert. Bitte die Datei erneut auswählen.</string>
+    <string name="chat_archive_exported">Chatverlauf exportiert und geprüft.</string>
+    <string name="chat_archive_restored">Chatverlauf wiederhergestellt.</string>
+    <string name="chat_archive_failed">Vorgang fehlgeschlagen. Bitte Datei und Speicherplatz prüfen.</string>
 
     <string name="coach_confirm_log_food_title">Diese Mahlzeit eintragen?</string>
 
