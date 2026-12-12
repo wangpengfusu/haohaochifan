@@ -247,6 +247,10 @@ object SyncDocument {
             anyPhotos -> FORMAT_VERSION_PHOTOS
             else -> FORMAT_VERSION
         }
+        val byKind = revisions.entries.groupBy { it.value.kind }.mapValues { (kind, rows) ->
+            rows.associate { it.key.removePrefix("$kind:") to it.value }
+        }
+        fun clocks(kind: String) = byKind[kind].orEmpty()
         val root = buildJsonObject {
             put(
                 "export",
@@ -257,13 +261,13 @@ object SyncDocument {
                     put("generated_at", generatedAt.toString())
                 },
             )
-            put("food_entries", foodArray(foodEntries, revisions, zone))
-            put("favorites", foodArray(favorites, revisions, zone))
+            put("food_entries", foodArray(foodEntries, clocks("food"), zone))
+            put("favorites", foodArray(favorites, clocks("favorite"), zone))
             put(
                 "weights",
                 buildJsonArray {
                     for (w in weights) {
-                        val meta = metaFor(w.id.toString(), revisions, w.date.toString())
+                        val meta = metaFor(w.id.toString(), clocks("weight"), w.date.toString())
                         add(
                             buildJsonObject {
                                 put("id", w.id.toString())
@@ -274,14 +278,14 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "weight", weights.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("weight"), "weight", weights.map { it.id.toString() }.toSet())
                 },
             )
             put(
                 "body_fat",
                 buildJsonArray {
                     for (b in bodyFats) {
-                        val meta = metaFor(b.id.toString(), revisions, b.date.toString())
+                        val meta = metaFor(b.id.toString(), clocks("bodyfat"), b.date.toString())
                         add(
                             buildJsonObject {
                                 put("id", b.id.toString())
@@ -292,14 +296,14 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "bodyfat", bodyFats.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("bodyfat"), "bodyfat", bodyFats.map { it.id.toString() }.toSet())
                 },
             )
             put(
                 "measurements",
                 buildJsonArray {
                     for (m in measurements) {
-                        val meta = metaFor(m.id.toString(), revisions, m.date.toString())
+                        val meta = metaFor(m.id.toString(), clocks("measure"), m.date.toString())
                         add(
                             buildJsonObject {
                                 put("id", m.id.toString())
@@ -317,14 +321,14 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "measure", measurements.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("measure"), "measure", measurements.map { it.id.toString() }.toSet())
                 },
             )
             put(
                 "body_composition",
                 buildJsonArray {
                     for (c in compositions) {
-                        val meta = metaFor(c.id.toString(), revisions, c.date.toString())
+                        val meta = metaFor(c.id.toString(), clocks("composition"), c.date.toString())
                         add(
                             buildJsonObject {
                                 put("id", c.id.toString())
@@ -339,7 +343,7 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "composition", compositions.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("composition"), "composition", compositions.map { it.id.toString() }.toSet())
                 },
             )
             put(
@@ -347,7 +351,7 @@ object SyncDocument {
                 buildJsonArray {
                     for (w in water) {
                         val day = w.date.atZone(zone).toLocalDate().toString()
-                        val meta = metaFor(w.id.toString(), revisions, "${day}T00:00:00Z")
+                        val meta = metaFor(w.id.toString(), clocks("water"), "${day}T00:00:00Z")
                         add(
                             buildJsonObject {
                                 put("id", w.id.toString())
@@ -358,14 +362,14 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "water", water.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("water"), "water", water.map { it.id.toString() }.toSet())
                 },
             )
             put(
                 "daily_notes",
                 buildJsonArray {
                     for (n in dailyNotes) {
-                        val meta = metaFor(n.id.toString(), revisions, "${n.date}T00:00:00Z")
+                        val meta = metaFor(n.id.toString(), clocks("daily_note"), "${n.date}T00:00:00Z")
                         add(
                             buildJsonObject {
                                 put("id", n.id.toString())
@@ -376,7 +380,7 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "daily_note", dailyNotes.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("daily_note"), "daily_note", dailyNotes.map { it.id.toString() }.toSet())
                 },
             )
             put(
@@ -384,7 +388,7 @@ object SyncDocument {
                 buildJsonArray {
                     for (n in nicotine) {
                         val day = n.date.atZone(zone).toLocalDate().toString()
-                        val meta = metaFor(n.id.toString(), revisions, "${day}T00:00:00Z")
+                        val meta = metaFor(n.id.toString(), clocks("nicotine"), "${day}T00:00:00Z")
                         add(
                             buildJsonObject {
                                 put("id", n.id.toString())
@@ -397,7 +401,7 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "nicotine", nicotine.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("nicotine"), "nicotine", nicotine.map { it.id.toString() }.toSet())
                 },
             )
             put(
@@ -405,7 +409,7 @@ object SyncDocument {
                 buildJsonArray {
                     for (c in caffeine) {
                         val day = c.date.atZone(zone).toLocalDate().toString()
-                        val meta = metaFor(c.id.toString(), revisions, "${day}T00:00:00Z")
+                        val meta = metaFor(c.id.toString(), clocks("caffeine"), "${day}T00:00:00Z")
                         add(
                             buildJsonObject {
                                 put("id", c.id.toString())
@@ -418,14 +422,14 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "caffeine", caffeine.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("caffeine"), "caffeine", caffeine.map { it.id.toString() }.toSet())
                 },
             )
             put(
                 "recipes",
                 buildJsonArray {
                     for (r in recipes) {
-                        val meta = metaFor(r.id.toString(), revisions, r.createdAt.toString())
+                        val meta = metaFor(r.id.toString(), clocks("recipe"), r.createdAt.toString())
                         add(
                             buildJsonObject {
                                 put("id", r.id.toString())
@@ -466,7 +470,7 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "recipe", recipes.map { it.id.toString() }.toSet())
+                    appendTombstones(clocks("recipe"), "recipe", recipes.map { it.id.toString() }.toSet())
                 },
             )
             put(
@@ -476,7 +480,7 @@ object SyncDocument {
                         val date = runCatching { LocalDate.parse(e.date) }.getOrNull()
                         val id = date?.let { GoalJournal.idFor(it).toString() } ?: e.date
                         val fallback = Instant.ofEpochMilli(e.updatedAtMillis).toString()
-                        val meta = metaFor(id, revisions, fallback)
+                        val meta = metaFor(id, clocks("goal_journal"), fallback)
                         add(
                             buildJsonObject {
                                 put("id", id)
@@ -493,7 +497,7 @@ object SyncDocument {
                             },
                         )
                     }
-                    appendTombstones(revisions, "goal_journal", goalJournal.mapNotNull { g ->
+                    appendTombstones(clocks("goal_journal"), "goal_journal", goalJournal.mapNotNull { g ->
                         runCatching { GoalJournal.idFor(LocalDate.parse(g.date)).toString() }.getOrNull()
                     }.toSet())
                 },
@@ -524,8 +528,8 @@ object SyncDocument {
             }
         }
         // Also emit food/favorite tombstones not already present
-        val withFoodTombs = injectListTombstones(root, revisions, "food", "food_entries")
-        val withFavTombs = injectListTombstones(withFoodTombs, revisions, "favorite", "favorites")
+        val withFoodTombs = injectListTombstones(root, clocks("food"), "food", "food_entries")
+        val withFavTombs = injectListTombstones(withFoodTombs, clocks("favorite"), "favorite", "favorites")
         return json.encodeToString(JsonObject.serializer(), withFavTombs)
     }
 

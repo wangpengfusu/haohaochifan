@@ -308,8 +308,23 @@ private class FakeNutritionSyncStore(
     val pending = MutableStateFlow(pending)
     val entries = MutableStateFlow(entries)
     override val healthConnectEnabled: Flow<Boolean> = MutableStateFlow(enabled)
-    override val pendingNutritionHealthWrites: Flow<Set<String>> = this.pending
-    override suspend fun setPendingNutritionHealthWrites(ids: Set<String>) { pending.value = ids }
+    override val deliveryMutex = kotlinx.coroutines.sync.Mutex()
+    private val actions = mutableMapOf<String, String>()
+    override suspend fun pending(ids: Set<String>?, action: String?): List<NutritionEffect> {
+        if (ids != null && action != null) {
+            pending.value += ids
+            ids.forEach { actions[it] = action }
+        }
+        return (ids ?: pending.value).mapNotNull { current(it) }
+    }
+    override suspend fun current(id: String) = if (id in pending.value) {
+        NutritionEffect(id, id, actions[id] ?: "update", "")
+    } else null
+    override suspend fun complete(effect: NutritionEffect): Boolean {
+        if (effect.entityId !in pending.value) return false
+        pending.value -= effect.entityId
+        return true
+    }
     override suspend fun foodEntryById(id: UUID): FoodEntry? =
         entries.value.firstOrNull { it.id == id }
 }

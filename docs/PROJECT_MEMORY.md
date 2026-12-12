@@ -223,3 +223,9 @@ PWA 在 [IndexedDB 聊天入口](../web/app/src/lib/db.js) 持久化旧消息补
 Android [Room v2](../android/app/schemas/app.chompass.data.ChatDatabase/2.json) 将个人档案、引导、草案、计划、版本、回执和打卡共同迁移。[PlanStore](../android/app/src/main/java/app/chompass/data/PlanStore.kt) 首次读取时校验旧源私有快照与事务回读结果，激活后移除偏好旧键。设置可单独导出及恢复计划归档，恢复使未确认的旧预览失效。[PlanRepository](../android/app/src/main/java/app/chompass/data/PlanRepository.kt) 与聊天共用一个数据库事务，草案与模型回复、正式计划与确认回执分别共同提交。DataStore 与 Room 按实际文件路径复用。
 
 PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompletions 保存历史，同一事务提交确认及聊天回执。[Android](../android/app/src/main/java/app/chompass/data/PlanHistory.kt) 与 [Web](../web/app/src/features/fitness/history.js) 都按本地日历左闭右开区间解析计划。临时训练从今天起替换既有临时安排，到期恢复查询日有效的长期版本。打卡保留完成时的训练版本，撤销保留时间。旧日期打卡保留未知时区与未知处方，缺少历史依据的日期不计入应练分母。
+
+## 记餐持久化与健康同步（2026-12-12）
+
+[Room v3](../android/app/schemas/app.chompass.data.ChatDatabase/3.json) 接管记餐行、日汇总、输入与分析草稿、按 kind 和实体 ID 区分的修订、待处理营养镜像。已有月文件在首次访问时按月核对哈希并导入，保留为切换前来源。[迁移](../android/app/src/main/java/app/chompass/data/FoodMigration.kt) 保存包含旧偏好和文件摘要的私有快照，损坏来源阻止激活。旧日志和清空命令继续通过 [FoodPersistence](../android/app/src/main/java/app/chompass/data/FoodPersistence.kt) 恢复。普通写入在 [FoodStore](../android/app/src/main/java/app/chompass/data/FoodStore.kt) 的一个数据库事务中更新涉及的日期和修订，最后操作标识用于处理 Room 完成后日志未消费的中断。
+
+[NutritionHealthRetry](../android/app/src/main/java/app/chompass/data/NutritionHealthRetry.kt) 共用进程内投递锁，外部调用期间允许本地编辑，按任务标识确认，保留更新和删除任务。数据设置的[记餐 ZIP](../android/app/src/main/java/app/chompass/data/FoodArchive.kt) 保存记餐、可用图片、草稿、对应修订和待处理操作。恢复前后核对归档、预览版本和队列，按内容哈希安装图片，事务中重建日汇总。未引用的图片由既有清理入口回收。

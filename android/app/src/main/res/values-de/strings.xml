@@ -1419,6 +1419,14 @@ für dich ein</string>
     <string name="fitness_temp_replace">Beim Speichern wird der bisherige vorübergehende Plan ab heute ersetzt.</string>
     <string name="fitness_permanent">Langfristigen Plan bearbeiten</string>
     <string name="fitness_unknown">Plan unbekannt</string>
+    <string name="diary_archive_title">Ernährungstagebuch und Fotos</string>
+    <string name="diary_archive_contents">Enthält Mahlzeiten, verfügbare Fotos, Entwürfe, Revisionen und ausstehende Gesundheitsaktionen.</string>
+    <string name="diary_archive_restore">Tagebuch wiederherstellen</string>
+    <string name="diary_archive_exported">Tagebuch exportiert und geprüft.</string>
+    <string name="diary_archive_restored">Tagebuch wiederhergestellt.</string>
+    <string name="diary_archive_confirm">Tagebuch und Entwürfe durch %1$d Mahlzeiten ersetzen? %2$d Fotos fehlen. %3$d ausstehende Gesundheitsaktionen werden wiederhergestellt, darunter mögliche Löschungen.</string>
+    <string name="diary_archive_changed">Tagebuch geändert. Datei erneut auswählen.</string>
+    <string name="diary_archive_failed">Tagebucharchiv konnte nicht gelesen oder geschrieben werden.</string>
     <string name="plan_archive_title">Pläne und Profil</string>
     <string name="plan_archive_contents">Enthält Pläne, Profil, Einführung, Entwurf, Bestätigungen und Trainingseinträge.</string>
     <string name="plan_archive_restore">Pläne und Profil wiederherstellen</string>

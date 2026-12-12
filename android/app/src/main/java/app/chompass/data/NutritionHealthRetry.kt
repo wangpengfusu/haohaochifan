@@ -27,181 +27,105 @@ interface NutritionHealthSync {
     suspend fun delete(entryId: UUID): Boolean
 }
 
-/** The slice of persistence the retry needs. Implemented by [PreferencesStore]. */
-interface NutritionSyncStore {
+/** Room records actions in the diary transaction. Deliveries share one process mutex,
+ * but release the diary writer during IPC so edits never wait on the remote service. */
+internal interface NutritionSyncStore {
+    val deliveryMutex: Mutex
     val healthConnectEnabled: Flow<Boolean>
-    val pendingNutritionHealthWrites: Flow<Set<String>>
-    suspend fun setPendingNutritionHealthWrites(ids: Set<String>)
-
-    /** Latest persisted snapshot of [id], or null once the row is gone. */
+    suspend fun pending(ids: Set<String>?, action: String?): List<NutritionEffect>
+    suspend fun current(id: String): NutritionEffect?
+    suspend fun complete(effect: NutritionEffect): Boolean
     suspend fun foodEntryById(id: UUID): FoodEntry?
 }
 
-/**
- * Keeps food entries whose Health Connect write was never confirmed, and
- * re-attempts them on the next foreground sync (port of upstream fud-ai
- * 51d9c2e1 + c7f09602, #204/#312).
- *
- * Before this existed, [FoodRepository.addEntry] called `writeNutrition` and
- * discarded the result, and the permission probe in front of it turned an
- * unreachable Health Connect service into "no permission". Either path dropped
- * the mirror write with no exception, no log and no retry: the food log kept
- * the entry, Health Connect never heard about it, and nothing in the app knew
- * the two had diverged — until a reinstall rebuilt the diary from the
- * incomplete mirror.
- *
- * Ordering rules (upstream c7f09602): every path that deliberately removes a
- * row or its HC record must drop the queue key under [mutex] FIRST — an
- * in-flight retry must not be able to recreate what the user just deleted.
- * A write that completes after its row vanished is rolled back with a targeted
- * delete instead, so the restore path can never resurrect it.
- */
-class NutritionHealthRetry(
+internal class RoomNutritionOutbox(private val prefs: PreferencesStore) : NutritionSyncStore {
+    override val deliveryMutex get() = prefs.foodPersistence.deliveryMutex
+    override val healthConnectEnabled get() = prefs.healthConnectEnabled
+    override suspend fun foodEntryById(id: UUID) = prefs.foodEntryById(id)
+
+    override suspend fun pending(ids: Set<String>?, action: String?) = prefs.withFoodRead {
+        val dao = prefs.diary.dao
+        ids?.mapNotNull { dao.effect(it) } ?: dao.effects()
+    }
+
+    override suspend fun current(id: String) = prefs.withFoodRead { prefs.diary.dao.effect(id) }
+
+    override suspend fun complete(effect: NutritionEffect) = prefs.withFoodRead {
+        prefs.diary.dao.acknowledge(effect.entityId, effect.effectId) == 1
+    }
+}
+
+internal class NutritionHealthRetry(
     private val store: NutritionSyncStore,
     private val health: NutritionHealthSync?,
 ) {
-    private val mutex = Mutex()
+    suspend fun sync(entry: FoodEntry, isUpdate: Boolean): Boolean = syncAll(listOf(entry), isUpdate)
 
-    /**
-     * Push [entry] to Health Connect, queueing it when the write is not confirmed.
-     *
-     * On [NutritionWriteGate.UNKNOWN] the write is attempted anyway. Health Connect
-     * enforces its own permissions, so the worst case is a rejection we then queue
-     * and resolve on the next pass — strictly better than assuming the answer and
-     * dropping the entry.
-     *
-     * @return true when the write was confirmed (or nothing was owed: Health
-     *   Connect absent / sync switched off); false when the entry stayed queued
-     *   for the next retry pass.
-     */
-    suspend fun sync(entry: FoodEntry, isUpdate: Boolean): Boolean =
-        syncAll(listOf(entry), isUpdate)
+    suspend fun syncAll(entries: List<FoodEntry>, isUpdate: Boolean): Boolean =
+        deliver(entries.mapTo(mutableSetOf()) { it.id.toString() }, if (isUpdate) "update" else "write")
 
-    /**
-     * Push several entries in one pass. A bulk log (Log meal / Copy From Day)
-     * can carry dozens of entries, and resolving the gate per entry would mean
-     * one Health Connect IPC round-trip each, so the gate and the queue are
-     * resolved once for the batch.
-     *
-     * @return true when every entry was confirmed or nothing was owed; false
-     *   when at least one entry stayed queued.
-     */
-    suspend fun syncAll(entries: List<FoodEntry>, isUpdate: Boolean): Boolean {
-        val adapter = health ?: return true
-        if (entries.isEmpty()) return true
-        val queue = mutex.withLock { syncAllLocked(adapter, entries, isUpdate) }
-        return entries.none { it.id.toString() in queue }
+    suspend fun delete(ids: Collection<UUID>) {
+        deliver(ids.mapTo(mutableSetOf()) { it.toString() }, "delete")
     }
 
-    /** Drop [id] from the queue — the write landed, or the entry no longer exists. */
-    suspend fun forget(id: UUID) = forgetAll(listOf(id))
-
-    /** Batch form of [forget], so a bulk delete does not rewrite the queue once per entry. */
-    suspend fun forgetAll(ids: Collection<UUID>) {
-        if (ids.isEmpty()) return
-        val keys = ids.mapTo(mutableSetOf()) { it.toString() }
-        mutex.withLock { updateQueueLocked { it - keys } }
-    }
-
-    /**
-     * Keep queue keys only for [ids] — used when the whole log is replaced
-     * (clear / seed / backup restore), so the queue never describes rows that
-     * no longer exist. Called BEFORE the local rows disappear.
-     */
-    suspend fun retainAll(ids: Collection<UUID>) {
-        val keys = ids.mapTo(mutableSetOf()) { it.toString() }
-        mutex.withLock { updateQueueLocked { it intersect keys } }
-    }
-
-    /**
-     * Re-attempt every queued write. Called from the Health Connect read-sync
-     * coordinator on app foreground and (opt-in) periodic background sync.
-     */
     suspend fun retryPending() {
-        val adapter = health ?: return
-        mutex.withLock { retryPendingLocked(adapter) }
+        deliver(null, null)
     }
 
-    private suspend fun syncAllLocked(
-        adapter: NutritionHealthSync,
-        entries: List<FoodEntry>,
-        isUpdate: Boolean,
-    ): Set<String> {
-        if (!store.healthConnectEnabled.first()) return emptySet()
-        if (adapter.writeGate() == NutritionWriteGate.DENIED) return emptySet()
+    suspend fun retainAll(ids: Collection<UUID>) = store.deliveryMutex.withLock {
+        val keep = ids.mapTo(hashSetOf()) { it.toString() }
+        store.pending(null, null).filter { it.entityId !in keep && it.action != "delete" }
+            .forEach { store.complete(it) }
+    }
 
-        val keys = entries.map { it.id.toString() }
-        updateQueueLocked { it + keys }
-
-        val written = mutableSetOf<String>()
-        val failed = mutableSetOf<String>()
-        for (entry in entries) {
-            val key = entry.id.toString()
-            if (!isStillPending(key)) continue
-            // Re-read the persisted row: the user may have edited it since this
-            // call captured its snapshot, and a row that already disappeared is
-            // not worth writing at all.
-            val currentEntry = store.foodEntryById(entry.id) ?: continue
-
-            val ok = if (isUpdate) adapter.update(currentEntry) else adapter.write(currentEntry)
-            when {
-                !isStillPending(key) -> undoWriteIfNeeded(adapter, entry.id, ok)
-                store.foodEntryById(entry.id) == null -> undoWriteIfNeeded(adapter, entry.id, ok)
-                ok -> written += key
-                else -> failed += key
+    private suspend fun deliver(ids: Set<String>?, action: String?): Boolean {
+        val adapter = health ?: return true
+        if (ids?.isEmpty() == true) return true
+        return store.deliveryMutex.withLock {
+            val enabled = store.healthConnectEnabled.first()
+            if (!enabled && action != null && action != "delete" && action != "update") return@withLock true
+            val queue = store.pending(ids, action)
+            if (queue.isEmpty()) return@withLock true
+            val gate = if (enabled && queue.any { it.action != "delete" }) adapter.writeGate() else null
+            var confirmed = true
+            for (effect in queue) {
+                val id = runCatching { UUID.fromString(effect.entityId) }.getOrNull()
+                if (id == null) {
+                    store.complete(effect)
+                    continue
+                }
+                if (store.current(effect.entityId) != effect) continue
+                if (effect.action == "delete") {
+                    if (adapter.delete(id)) store.complete(effect) else confirmed = false
+                    continue
+                }
+                if (!enabled) continue
+                if (gate == NutritionWriteGate.DENIED) {
+                    store.complete(effect)
+                    continue
+                }
+                if (gate == NutritionWriteGate.UNKNOWN && action == null) continue
+                val entry = store.foodEntryById(id)
+                if (entry == null) {
+                    store.complete(effect)
+                    continue
+                }
+                // A resumed write might already have reached Health Connect.
+                val insert = action == "write" && effect.action == "write"
+                val ok = if (insert) adapter.write(entry) else adapter.update(entry)
+                if (!ok) {
+                    confirmed = false
+                    continue
+                }
+                val acknowledged = store.complete(effect)
+                val replacement = store.current(effect.entityId)
+                if (replacement?.action == "delete") {
+                    if (adapter.delete(id)) store.complete(replacement)
+                } else if (replacement == null && (!acknowledged || store.foodEntryById(id) == null)) {
+                    adapter.delete(id)
+                }
             }
+            confirmed
         }
-        return updateQueueLocked { (it - written) + failed }
-    }
-
-    private suspend fun retryPendingLocked(adapter: NutritionHealthSync) {
-        val pending = store.pendingNutritionHealthWrites.first()
-        if (pending.isEmpty()) return
-        if (!store.healthConnectEnabled.first()) return
-        when (adapter.writeGate()) {
-            // Still cannot reach the service. Keep the queue and try again on the next
-            // pass — discarding it here is the exact bug this retry exists to fix.
-            NutritionWriteGate.UNKNOWN -> return
-            // Nutrition write was revoked. Nothing is retryable any more, and an
-            // unbounded queue would otherwise outlive the permission forever.
-            NutritionWriteGate.DENIED -> {
-                store.setPendingNutritionHealthWrites(emptySet())
-                return
-            }
-            NutritionWriteGate.ALLOWED -> Unit
-        }
-
-        val remaining = mutableSetOf<String>()
-        for (key in pending) {
-            // Lenient decode discipline: a malformed key is dropped, never allowed
-            // to crash the foreground sync (it can only come from a corrupt pref).
-            val id = runCatching { UUID.fromString(key) }.getOrNull() ?: continue
-            if (!isStillPending(key)) continue
-            val entry = store.foodEntryById(id) ?: continue
-
-            val ok = adapter.update(entry)
-            when {
-                !isStillPending(key) -> undoWriteIfNeeded(adapter, id, ok)
-                store.foodEntryById(id) == null -> undoWriteIfNeeded(adapter, id, ok)
-                ok -> Unit
-                else -> remaining += key
-            }
-        }
-        if (remaining != pending) store.setPendingNutritionHealthWrites(remaining)
-    }
-
-    private suspend fun isStillPending(key: String): Boolean =
-        key in store.pendingNutritionHealthWrites.first()
-
-    private suspend fun undoWriteIfNeeded(adapter: NutritionHealthSync, entryId: UUID, writeSucceeded: Boolean) {
-        if (writeSucceeded) adapter.delete(entryId)
-    }
-
-    /** Read-modify-write of the queue. Caller must hold [mutex]. Returns the resulting queue. */
-    private suspend fun updateQueueLocked(transform: (Set<String>) -> Set<String>): Set<String> {
-        val current = store.pendingNutritionHealthWrites.first()
-        val next = transform(current)
-        if (next != current) store.setPendingNutritionHealthWrites(next)
-        return next
     }
 }

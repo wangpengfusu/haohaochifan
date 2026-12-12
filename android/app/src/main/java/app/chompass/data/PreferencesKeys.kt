@@ -332,6 +332,7 @@ internal object Keys {
         val FAVORITE_KEYS = stringPreferencesKey("favorites")
         val FAVORITE_ENTRIES = stringPreferencesKey("favoriteFoodEntries")
         val RECIPES = stringPreferencesKey("recipes")
+        val FOOD_IN_ROOM = booleanPreferencesKey("foodInRoomV1")
         val PENDING_FOOD_WRITE = stringPreferencesKey("pendingFoodWriteV1")
         val PENDING_FOOD_ANALYSIS_DRAFT = stringPreferencesKey("pendingFoodAnalysisDraft")
         val PENDING_FOOD_INPUT_DRAFT = stringPreferencesKey("pendingFoodInputDraft")

@@ -262,6 +262,7 @@ fun DataSettingsScreen(
 
         ChatArchiveSection(container.chatRepository)
         PlanArchiveSection(container.prefs)
+        DiaryArchiveSection(container.prefs)
 
         // Codeberg #117: document a setup as JSON — export-only, no restore path.
         SectionCard(title = stringResource(R.string.export_settings_section)) {

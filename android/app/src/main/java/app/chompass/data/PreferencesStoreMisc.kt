@@ -146,11 +146,11 @@ internal suspend fun PreferencesStore.setNumericPickerEntryImpl(mode: String) =
 internal suspend fun PreferencesStore.clearAllImpl(tombstones: Map<String, SyncRevision>?) = withFoodRead {
     val revisions = if (tombstones == null) emptyMap() else {
         val now = java.time.Instant.now().toString()
-        val current = syncRevisionsFrom(dataStore.data.first()).mapValues { (_, rev) ->
+        val current = diary.revisions().mapValues { (_, rev) ->
             if (rev.deletedAt == null) rev.copy(updatedAt = now, deletedAt = now) else rev
         }.toMutableMap()
         tombstones.forEach { (id, revision) -> current.putIfAbsent(id, revision) }
-        foodBucketStore.readAll().forEach { entry ->
+        diary.all().forEach { entry ->
             current.putIfAbsent(entry.id.toString(), SyncRevision(now, now, "food"))
         }
         current

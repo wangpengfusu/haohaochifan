@@ -15,6 +15,11 @@ import androidx.compose.ui.res.stringResource
 import app.chompass.R
 import app.chompass.data.ChatArchive
 import app.chompass.data.ChatChanged
+import app.chompass.data.DiaryChanged
+import app.chompass.data.DiaryRestore
+import app.chompass.data.FoodArchive
+import app.chompass.data.restoreDiary
+import app.chompass.services.FoodImageStore
 import app.chompass.data.ChatRepository
 import app.chompass.data.ChatRestore
 import app.chompass.data.PlanArchive
@@ -44,7 +49,7 @@ internal fun ChatArchiveSection(repository: ChatRepository) {
         read = { ChatArchive.readFrom(it) },
         previewRestore = { repository.previewRestore(it) },
         confirm = { stringResource(R.string.chat_archive_confirm, it.archive.records.size) },
-        apply = repository::confirmRestore,
+        apply = { preview, _ -> repository.confirmRestore(preview) },
     )
 }
 
@@ -62,7 +67,36 @@ internal fun PlanArchiveSection(prefs: PreferencesStore) {
         read = { PlanArchive.readFrom(it, prefs.json) },
         previewRestore = prefs.plans::preview,
         confirm = { stringResource(R.string.plan_archive_confirm, it.archive.snapshot.versions.size) },
-        apply = prefs.plans::restore,
+        apply = { preview, _ -> prefs.plans.restore(preview) },
+    )
+}
+
+@Composable
+internal fun DiaryArchiveSection(prefs: PreferencesStore) {
+    val context = LocalContext.current
+    val images = remember(context) { FoodImageStore(context.applicationContext) }
+    ArchiveSection<FoodArchive, DiaryRestore>(
+        name = "Luli-diary.zip",
+        mime = "application/zip",
+        title = R.string.diary_archive_title,
+        contents = R.string.diary_archive_contents,
+        restoreLabel = R.string.diary_archive_restore,
+        exported = R.string.diary_archive_exported,
+        restored = R.string.diary_archive_restored,
+        exportSnapshot = { FoodArchive.create(prefs, images) },
+        write = { archive, stream -> archive.write(stream, images) },
+        read = { FoodArchive.read(it) },
+        previewRestore = { it.preview(prefs) },
+        confirm = { preview ->
+            val data = preview.archive
+            stringResource(R.string.diary_archive_confirm, data.entries.size, data.images.values.count { it == null },
+                data.effects.size)
+        },
+        apply = { preview, uri ->
+            withContext(Dispatchers.IO) {
+                checkNotNull(context.contentResolver.openInputStream(uri)).use { prefs.restoreDiary(preview, it, images) }
+            }
+        },
     )
 }
 
@@ -79,13 +113,15 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
     read: (InputStream) -> Archive,
     previewRestore: suspend (Archive) -> Preview,
     confirm: @Composable (Preview) -> String,
-    apply: suspend (Preview) -> Unit,
+    apply: suspend (Preview, android.net.Uri) -> Unit,
+    mime: String = "application/json",
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<Int?>(null) }
-    var preview by remember { mutableStateOf<Preview?>(null) }
+    var preview by remember { mutableStateOf<Pair<Preview, android.net.Uri>?>(null) }
+    val format = if (mime == "application/zip") "ZIP" else "JSON"
 
     fun perform(action: suspend () -> Int?) {
         if (busy) return
@@ -94,20 +130,22 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
         scope.launch {
             try {
                 status = action()
+            } catch (_: DiaryChanged) {
+                status = R.string.diary_archive_changed
             } catch (_: PlanConflict) {
                 status = R.string.plan_archive_changed
             } catch (_: ChatChanged) {
                 status = R.string.chat_archive_changed
             } catch (_: Exception) {
                 ensureActive()
-                status = R.string.chat_archive_failed
+                status = if (mime == "application/zip") R.string.diary_archive_failed else R.string.chat_archive_failed
             } finally {
                 busy = false
             }
         }
     }
 
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
         if (uri != null) perform {
             withContext(Dispatchers.IO) {
                 val archive = exportSnapshot()
@@ -123,7 +161,7 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
         if (uri != null) perform {
             preview = withContext(Dispatchers.IO) {
                 val stream = checkNotNull(context.contentResolver.openInputStream(uri))
-                previewRestore(stream.use(read))
+                previewRestore(stream.use(read)) to uri
             }
             null
         }
@@ -133,17 +171,17 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
         if (busy) {
             LinearProgressIndicator()
         } else {
-            SettingRow(stringResource(R.string.export_action), "JSON") {
+            SettingRow(stringResource(R.string.export_action), format) {
                 export.launch(name)
             }
-            SettingRow(stringResource(restoreLabel), "JSON") {
-                restore.launch(arrayOf("application/json", "text/plain"))
+            SettingRow(stringResource(restoreLabel), format) {
+                restore.launch(if (mime == "application/zip") arrayOf(mime) else arrayOf(mime, "text/plain"))
             }
         }
         SettingFootnote(stringResource(status ?: contents))
     }
 
-    preview?.let { plan ->
+    preview?.let { (plan, uri) ->
         ChompassDialog(onDismissRequest = { preview = null }) {
             Text(confirm(plan))
             ChompassDialogActions(
@@ -151,7 +189,7 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
                 onPrimary = {
                     preview = null
                     perform {
-                        apply(plan)
+                        apply(plan, uri)
                         restored
                     }
                 },
