@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "requestId": "request-1",
+  "turnId": "test-turn",
+  "taskId": "weeklyReview",
+  "generatedAt": "2026-12-12T12:00:00Z",
+  "zone": "Asia/Shanghai",
+  "round": 0,
+  "attempt": 0,
+  "sourceRefs": ["diary:2026-12-01", "chat:test-turn"],
+  "dependencyRefs": { "epoch": 12, "day": "2026-12-12", "plan": 2, "profile": 1, "memory": 3 },
+  "budget": {
+    "textTokens": 4000,
+    "toolsTokens": 3000,
+    "imageEstimate": 0,
+    "outputReserved": 4096,
+    "estimationMethod": "utf8-upper-v1"
+  },
+  "omissions": [{ "sourceRef": "chat:older", "reason": "history_window" }]
+}

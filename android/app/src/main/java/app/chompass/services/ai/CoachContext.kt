@@ -21,26 +21,6 @@ import kotlinx.serialization.json.Json
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal const val COACH_TOKEN_LIMIT = 32768
-internal const val TOOL_RESULT_LIMIT = 16000
-
-// UTF-8 byte length is deliberately conservative for mixed CJK and Latin text.
-internal fun estimateText(value: String) = value.toByteArray().size
-
-internal fun recentExchanges(history: List<ChatMessage>, limit: Int): List<ChatMessage> {
-    var remaining = limit
-    var first = history.size
-    while (first >= 2) {
-        val question = history[first - 2]
-        val answer = history[first - 1]
-        if (question.role != ChatMessage.Role.USER || answer.role != ChatMessage.Role.ASSISTANT) break
-        remaining -= estimateText(question.content) + estimateText(answer.content) + 96
-        if (remaining < 0) break
-        first -= 2
-    }
-    return history.drop(first)
-}
-
 class CoachContext internal constructor(
     val baseline: PlanBaseline,
     val turnId: String,
@@ -53,9 +33,7 @@ class CoachContext internal constructor(
         tools: Int, output: Int, image: ByteArray?, history: List<ChatMessage>, kept: List<ChatMessage>,
     ) {
         val deps = requireNotNull(baseline.dependencies)
-        val imageEstimate = if (image == null) 0 else 2048
-        val textTokens = estimateText(messages.toString()) - (image?.size?.toLong()?.times(4)?.div(3) ?: 0L)
-        check(textTokens + tools + output + imageEstimate <= COACH_TOKEN_LIMIT) { "Coach context exceeds budget" }
+        val budget = coachBudget(messages.toString(), image?.size, tools, output)
         val requestId = UUID.randomUUID().toString()
         val now = Instant.now()
         val toolRefs = (0 until messages.length()).mapNotNull { index ->
@@ -63,6 +41,7 @@ class CoachContext internal constructor(
             if (message?.optString("role") == "tool") "tool:" + message.optString("tool_call_id") else null
         }
         val manifest = JSONObject().apply {
+            put("schemaVersion", 1)
             put("requestId", requestId)
             put("turnId", turnId)
             put("taskId", task)
@@ -79,8 +58,8 @@ class CoachContext internal constructor(
             put("omissions", JSONArray(history.dropLast(kept.size).map {
                 JSONObject().put("sourceRef", "chat:${it.id}").put("reason", "history_window")
             }))
-            put("budget", JSONObject().put("textTokens", textTokens).put("toolsTokens", tools)
-                .put("imageEstimate", imageEstimate).put("outputReserved", output).put("estimationMethod", "utf8-upper-v1"))
+            put("budget", JSONObject().put("textTokens", budget.textTokens).put("toolsTokens", tools)
+                .put("imageEstimate", budget.imageEstimate).put("outputReserved", output).put("estimationMethod", budget.estimationMethod))
         }
         prefs.recordManifest(ContextManifest(requestId, turnId, now.toEpochMilli(), manifest.toString()), baseline)
     }

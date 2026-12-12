@@ -40,7 +40,7 @@ import java.util.UUID
  *   that could not be fully decoded, its raw bytes are copied aside
  *   (PersistedJsonGuard), so leniency never turns into a silent wipe.
  */
-internal class JsonBucketStore<T>(
+class JsonBucketStore<T>(
     private val root: File,
     private val json: Json,
     private val serializer: KSerializer<T>,

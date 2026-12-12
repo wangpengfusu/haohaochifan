@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Luli request evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "requestId", "turnId", "taskId", "generatedAt", "zone",
+    "round", "attempt", "sourceRefs", "dependencyRefs", "budget", "omissions"],
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "id": { "type": "string", "minLength": 1 },
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "requestId": { "$ref": "#/$defs/id" },
+    "turnId": { "$ref": "#/$defs/id" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "zone": { "$ref": "#/$defs/id" },
+    "taskId": { "enum": ["weeklyReview", "mealAdvice", "adjustPlan", "logMeal"] },
+    "round": { "$ref": "#/$defs/count" },
+    "attempt": { "$ref": "#/$defs/count" },
+    "sourceRefs": {
+      "type": "array", "minItems": 1,
+      "items": { "type": "string", "pattern": "^(memory|diary|checkin|session|chat|tool):.+$" }
+    },
+    "dependencyRefs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epoch", "day", "plan", "profile", "memory"],
+      "properties": {
+        "epoch": { "$ref": "#/$defs/count" },
+        "day": { "type": "string", "format": "date" },
+        "plan": { "$ref": "#/$defs/count" },
+        "profile": { "$ref": "#/$defs/count" },
+        "memory": { "oneOf": [{ "$ref": "#/$defs/count" }, { "$ref": "#/$defs/hash" }] },
+        "diary": { "type": "string" },
+        "untracked": { "type": "string" },
+        "checkins": { "type": "string" },
+        "guide": { "type": "string" }
+      }
+    },
+    "budget": {
+      "type": "object", "additionalProperties": false,
+      "required": ["textTokens", "toolsTokens", "imageEstimate", "outputReserved", "estimationMethod"],
+      "properties": {
+        "textTokens": { "$ref": "#/$defs/count" },
+        "toolsTokens": { "$ref": "#/$defs/count" },
+        "imageEstimate": { "$ref": "#/$defs/count" },
+        "outputReserved": { "$ref": "#/$defs/count" },
+        "estimationMethod": { "const": "utf8-upper-v1" }
+      }
+    },
+    "omissions": {
+      "type": "array", "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["sourceRef", "reason"],
+        "properties": {
+          "sourceRef": { "type": "string", "pattern": "^chat:.+$" },
+          "reason": { "const": "history_window" }
+        }
+      }
+    }
+  }
+}
