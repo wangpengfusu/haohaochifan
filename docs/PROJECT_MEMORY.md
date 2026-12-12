@@ -91,6 +91,10 @@ Android and PWA now tag manually confirmed memory with an optional domain (`food
 
 Android and PWA resolve bounded food-preference statements into concept-keyed assertions. Confirmation atomically records a source message ID, applicable scope and time, and the replacement/override targets. Local v2 is read alongside unchanged v1 manual records. Recognized source messages stay device-local, while confirmed selections can inform Coach requests. See [graph scope and shared mock evaluation](COACH_MEMORY_GRAPH.md).
 
+## Luli context design (proposal, 2026-12-12)
+
+The [context design](COACH_CONTEXT_DESIGN.md) specifies task-driven reads, historical plan revisions and temporary overrides, diary completeness and explicit aggregate denominators, per-request source manifests, business dependency checks and plan confirmation revisions. The proposed implementation order starts with historical data and consistency, then introduces temporary plans and comparative retrieval evaluation. Its current-state table maps the proposal to Android and PWA source. Existing memory retrieval, graph rules and confirmation transactions provide the implementation baseline.
+
 2026-12-12，Android 和 PWA 将记忆管理入口移到「设置 → 记忆管理」。本地记忆可在未连接百炼时管理。聊天内仍可确认由当前消息触发的记忆提议。[Android 设置](../android/app/src/main/java/app/chompass/ui/settings/SettingsScreen.kt) · [PWA 设置](../web/app/src/components/settings-view.js)
 
 ## Integrated debug review (2026-12-06)
