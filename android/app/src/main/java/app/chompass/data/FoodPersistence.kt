@@ -145,6 +145,7 @@ internal data class FoodWriteCommand(
     val nutritionAction: String? = null,
     val replaceRevisions: Boolean = false,
     val metadataOnly: Boolean = false,
+    val collections: CollectionWrite? = null,
     val localRevision: Boolean = false,
 )
 
@@ -174,11 +175,16 @@ internal fun <T> PreferencesStore.observeFood(read: suspend () -> T): Flow<T> =
 
 internal suspend fun PreferencesStore.executeFoodWriteLocked(command: FoodWriteCommand) {
     val revisions = if (command.localRevision) {
-        val previous = command.revisions.keys.chunked(500).flatMap { diary.dao.foodRevisions(it) }
-            .associateBy { it.entityId }
+        val previous = command.revisions.toRows().groupBy { it.kind }.flatMap { (kind, rows) ->
+            rows.map { it.entityId }.chunked(500).flatMap { diary.dao.revisionsFor(kind, it) }
+        }.associateBy { revisionKey(it.kind, it.entityId) }
         command.revisions.mapValues { (id, rev) -> nextRevision(previous[id]?.value(), rev) }
     } else command.revisions
-    val prepared = command.copy(operationId = UUID.randomUUID().toString(), revisions = revisions)
+    val prepared = command.copy(
+        schemaVersion = if (command.collections == null) 1 else 2,
+        operationId = UUID.randomUUID().toString(),
+        revisions = revisions,
+    )
     val encoded = json.encodeToString(FoodWriteCommand.serializer(), prepared)
     try {
         dataStore.edit {
@@ -203,7 +209,8 @@ private suspend fun PreferencesStore.recoverFoodWriteLocked() {
     }
     val command = try {
         json.decodeFromString(FoodWriteCommand.serializer(), raw).also {
-            require(it.schemaVersion == 1) { "Unsupported food write schema" }
+            require(it.schemaVersion == (if (it.collections == null) 1 else 2)) { "Unsupported food write schema" }
+            require(it.collections == null || !it.resetSettings)
             it.upserts.keys.forEach { month -> YearMonth.parse(month) }
             it.removals.forEach { (month, ids) ->
                 YearMonth.parse(month)
@@ -224,6 +231,10 @@ private suspend fun PreferencesStore.recoverFoodWriteLocked() {
 
 private suspend fun PreferencesStore.replayFoodWriteLocked(command: FoodWriteCommand) {
     val enabled = dataStore.data.first()[Keys.HEALTH_CONNECT_ENABLED] == true
+    if (command.collections != null) {
+        command.collections.replay(this)
+        foodPersistence.afterStage?.invoke("collections-written")
+    }
     val state = diary.apply(command, enabled)
     foodPersistence.afterStage?.invoke("diary-committed")
     if (command.resetSettings) {

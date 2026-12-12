@@ -37,6 +37,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -103,7 +104,7 @@ class PreferencesStore internal constructor(
     suspend fun setUserProfile(profile: UserProfile) = setUserProfileImpl(profile)
     val fitnessPlan: Flow<FitnessPlan?> get() = fitnessPlanImpl
     suspend fun setFitnessPlan(plan: FitnessPlan?) = setFitnessPlanImpl(plan)
-    val goalJournal: Flow<List<app.chompass.models.GoalJournalEntry>> get() = goalJournalImpl
+    val goalJournal: Flow<List<app.chompass.models.GoalJournalEntry>> get() = goalJournalImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setGoalJournal(entries: List<app.chompass.models.GoalJournalEntry>) = editGoalJournal { entries }
     val hasCompletedOnboarding: Flow<Boolean> get() = hasCompletedOnboardingImpl
     suspend fun setOnboardingCompleted(value: Boolean) = setOnboardingCompletedImpl(value)
@@ -203,30 +204,28 @@ class PreferencesStore internal constructor(
     suspend fun setWeatherOmUpdatedAt(v: Long) = setWeatherOmUpdatedAtImpl(v)
     val waterQuickPresetsMl: Flow<List<Int>> get() = waterQuickPresetsMlImpl
     suspend fun setWaterQuickPresetsMl(amountsMl: List<Int>) = setWaterQuickPresetsMlImpl(amountsMl)
-    val waterEntries: Flow<List<WaterEntry>> get() = waterEntriesImpl
+    val waterEntries: Flow<List<WaterEntry>> get() = waterEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setWaterEntries(entries: List<WaterEntry>) = withCollectionLock {
-        replaceCollectionLocked("water", waterEntries.first(), entries, { it.id }) {
-            setWaterEntriesImpl(entries)
-        }
+        replaceCollectionLocked("water", waterEntries.first(), entries, { it.id },
+            CollectionWrite(water = BucketChange(replacement = entries)))
     }
     /** Month-scoped water write (one bucket file) — the sip path. */
     suspend fun applyWaterBucketChanges(
         upsertsByMonth: Map<YearMonth, List<WaterEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("water", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyWaterBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
-    val noteEntries: Flow<List<DailyNote>> get() = noteEntriesImpl
+        expected: PlanBaseline? = null,
+    ) = changeBuckets("water", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(water = BucketChange.patch(upsertsByMonth, removalIdsByMonth)), expected)
+    val noteEntries: Flow<List<DailyNote>> get() = noteEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setNoteEntries(entries: List<DailyNote>) = withCollectionLock {
-        replaceCollectionLocked("daily_note", noteEntries.first(), entries, { it.id }) {
-            setNoteEntriesImpl(entries)
-        }
+        replaceCollectionLocked("daily_note", noteEntries.first(), entries, { it.id },
+            CollectionWrite(notes = BucketChange(replacement = entries)))
     }
     /** Home note-card visibility (optional daily notes; default off). */
     val dailyNotesEnabled: Flow<Boolean> get() = dailyNotesEnabledImpl
     suspend fun setDailyNotesEnabled(v: Boolean) = setDailyNotesEnabledImpl(v)
     val untrackedDays: Flow<Set<String>> get() = untrackedDaysImpl
-    suspend fun setUntrackedDays(dates: Set<String>) = setUntrackedDaysImpl(dates)
+    suspend fun setUntrackedDays(dates: Set<String>) = withCollectionLock { setUntrackedDaysImpl(dates) }
     val untrackedKcalByDay: Flow<Map<String, Int>> get() = untrackedKcalByDayImpl
     suspend fun setUntrackedKcalByDay(map: Map<String, Int>) = setUntrackedKcalByDayImpl(map)
     val mealTimesEnabled: Flow<Boolean> get() = mealTimesEnabledImpl
@@ -238,9 +237,8 @@ class PreferencesStore internal constructor(
     suspend fun applyNoteBucketChanges(
         upsertsByMonth: Map<YearMonth, List<DailyNote>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("daily_note", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyNoteBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
+    ) = changeBuckets("daily_note", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(notes = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
     val nicotineTrackingEnabled: Flow<Boolean> get() = nicotineTrackingEnabledImpl
     suspend fun setNicotineTrackingEnabled(v: Boolean) = setNicotineTrackingEnabledImpl(v)
     val nicotineDailyLimit: Flow<Int> get() = nicotineDailyLimitImpl
@@ -249,19 +247,17 @@ class PreferencesStore internal constructor(
     suspend fun setNicotinePresets(catalog: HabitPresetCatalog) = setNicotinePresetsImpl(catalog)
     val nicotineQuickKinds: Flow<List<String>> get() = nicotineQuickKindsImpl
     suspend fun setNicotineQuickKinds(ids: List<String>) = setNicotineQuickKindsImpl(ids)
-    val nicotineEntries: Flow<List<NicotineEntry>> get() = nicotineEntriesImpl
+    val nicotineEntries: Flow<List<NicotineEntry>> get() = nicotineEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setNicotineEntries(entries: List<NicotineEntry>) = withCollectionLock {
-        replaceCollectionLocked("nicotine", nicotineEntries.first(), entries, { it.id }) {
-            setNicotineEntriesImpl(entries)
-        }
+        replaceCollectionLocked("nicotine", nicotineEntries.first(), entries, { it.id },
+            CollectionWrite(nicotine = BucketChange(replacement = entries)))
     }
     /** Month-scoped nicotine write (one bucket file). */
     suspend fun applyNicotineBucketChanges(
         upsertsByMonth: Map<YearMonth, List<NicotineEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("nicotine", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyNicotineBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
+    ) = changeBuckets("nicotine", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(nicotine = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
     val caffeineTrackingEnabled: Flow<Boolean> get() = caffeineTrackingEnabledImpl
     suspend fun setCaffeineTrackingEnabled(v: Boolean) = setCaffeineTrackingEnabledImpl(v)
     suspend fun migrateCaffeineDailyLimitIfNeeded() = migrateCaffeineDailyLimitIfNeededImpl()
@@ -269,19 +265,17 @@ class PreferencesStore internal constructor(
     suspend fun setCaffeineQuickKinds(ids: List<String>) = setCaffeineQuickKindsImpl(ids)
     val caffeinePresets: Flow<HabitPresetCatalog> get() = caffeinePresetsImpl
     suspend fun setCaffeinePresets(catalog: HabitPresetCatalog) = setCaffeinePresetsImpl(catalog)
-    val caffeineEntries: Flow<List<CaffeineEntry>> get() = caffeineEntriesImpl
+    val caffeineEntries: Flow<List<CaffeineEntry>> get() = caffeineEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setCaffeineEntries(entries: List<CaffeineEntry>) = withCollectionLock {
-        replaceCollectionLocked("caffeine", caffeineEntries.first(), entries, { it.id }) {
-            setCaffeineEntriesImpl(entries)
-        }
+        replaceCollectionLocked("caffeine", caffeineEntries.first(), entries, { it.id },
+            CollectionWrite(caffeine = BucketChange(replacement = entries)))
     }
     /** Month-scoped caffeine write (one bucket file). */
     suspend fun applyCaffeineBucketChanges(
         upsertsByMonth: Map<YearMonth, List<CaffeineEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("caffeine", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyCaffeineBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
+    ) = changeBuckets("caffeine", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(caffeine = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
     val manualActiveEntries: Flow<List<ManualActiveEntry>> get() = manualActiveEntriesImpl
     suspend fun setManualActiveEntries(entries: List<ManualActiveEntry>) = setManualActiveEntriesImpl(entries)
     // Optional intermittent-fasting timer (docs/local/PLAN_FASTING_TRACKER.md); local-only.
@@ -584,23 +578,23 @@ class PreferencesStore internal constructor(
         entries: List<FoodEntry>,
         revisions: Map<String, SyncRevision>,
         baseline: Map<String, SyncRevision>,
-    ) = applyFoodEntriesFromSyncImpl(entries, revisions, baseline)
+        collections: CollectionWrite? = null,
+    ) = applyFoodEntriesFromSyncImpl(entries, revisions, baseline, collections)
     internal suspend fun updateFoodPhotoFields(entries: List<FoodEntry>, updateRemoteRef: Boolean) =
         updateFoodPhotoFieldsImpl(entries, updateRemoteRef)
     internal suspend fun foodSyncSnapshot() = withFoodRead {
         Triple(diary.all(), diary.revisions(), diary.state().epoch)
     }
-    val favoriteKeys: Flow<Set<String>> get() = favoriteKeysImpl
+    val favoriteKeys: Flow<Set<String>> get() = favoriteKeysImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setFavoriteKeys(keys: Set<String>) = setFavoriteKeysImpl(keys)
-    val favoriteFoodEntries: Flow<List<FoodEntry>> get() = favoriteFoodEntriesImpl
+    val favoriteFoodEntries: Flow<List<FoodEntry>> get() = favoriteFoodEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setFavoriteFoodEntries(entries: List<FoodEntry>) = withCollectionLock {
-        replaceCollectionLocked("favorite", favoriteFoodEntries.first(), entries, { it.id }) {
-            setFavoriteFoodEntriesImpl(entries)
-        }
+        replaceCollectionLocked("favorite", favoriteFoodEntries.first(), entries, { it.id },
+            CollectionWrite(favorites = entries, mirrorFavoriteKeys = false))
     }
     /** One-edit write of the favorites list plus its legacy keys mirror. */
     suspend fun setFavoritesAtomic(entries: List<FoodEntry>) = withCollectionLock { saveFavoritesLocked(entries) }
-    val recipes: Flow<List<app.chompass.models.Recipe>> get() = recipesImpl
+    val recipes: Flow<List<app.chompass.models.Recipe>> get() = recipesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setRecipes(recipes: List<app.chompass.models.Recipe>) = editRecipes { recipes }
     val pendingFoodAnalysisDraft: Flow<PendingFoodAnalysisDraft?> get() = pendingFoodAnalysisDraftImpl
     suspend fun setPendingFoodAnalysisDraft(draft: PendingFoodAnalysisDraft?) = setPendingFoodAnalysisDraftImpl(draft)
@@ -616,58 +610,51 @@ class PreferencesStore internal constructor(
     val pendingFoodInputDraft: Flow<PendingFoodInputDraft?> get() = pendingFoodInputDraftImpl
     suspend fun setPendingFoodInputDraft(draft: PendingFoodInputDraft?) = setPendingFoodInputDraftImpl(draft)
     suspend fun foodImageReferenceFilenames(): Set<String>? = foodImageReferenceFilenamesImpl()
-    val weightEntries: Flow<List<WeightEntry>> get() = weightEntriesImpl
+    val weightEntries: Flow<List<WeightEntry>> get() = weightEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setWeightEntries(entries: List<WeightEntry>) = withCollectionLock {
-        replaceCollectionLocked("weight", weightEntries.first(), entries, { it.id }) {
-            setWeightEntriesImpl(entries)
-        }
+        replaceCollectionLocked("weight", weightEntries.first(), entries, { it.id },
+            CollectionWrite(weights = BucketChange(replacement = entries)))
     }
     /** Month-scoped weight write (one bucket file). */
     suspend fun applyWeightBucketChanges(
         upsertsByMonth: Map<YearMonth, List<WeightEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("weight", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyWeightBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
-    val bodyFatEntries: Flow<List<BodyFatEntry>> get() = bodyFatEntriesImpl
+        expected: PlanBaseline? = null,
+    ) = changeBuckets("weight", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(weights = BucketChange.patch(upsertsByMonth, removalIdsByMonth)), expected)
+    val bodyFatEntries: Flow<List<BodyFatEntry>> get() = bodyFatEntriesImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setBodyFatEntries(entries: List<BodyFatEntry>) = withCollectionLock {
-        replaceCollectionLocked("bodyfat", bodyFatEntries.first(), entries, { it.id }) {
-            setBodyFatEntriesImpl(entries)
-        }
+        replaceCollectionLocked("bodyfat", bodyFatEntries.first(), entries, { it.id },
+            CollectionWrite(bodyFat = BucketChange(replacement = entries)))
     }
     /** Month-scoped body-fat write (one bucket file). */
     suspend fun applyBodyFatBucketChanges(
         upsertsByMonth: Map<YearMonth, List<BodyFatEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("bodyfat", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyBodyFatBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
-    val bodyMeasurements: Flow<List<BodyMeasurement>> get() = bodyMeasurementsImpl
+    ) = changeBuckets("bodyfat", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(bodyFat = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
+    val bodyMeasurements: Flow<List<BodyMeasurement>> get() = bodyMeasurementsImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setBodyMeasurements(entries: List<BodyMeasurement>) = withCollectionLock {
-        replaceCollectionLocked("measure", bodyMeasurements.first(), entries, { it.id }) {
-            setBodyMeasurementsImpl(entries)
-        }
+        replaceCollectionLocked("measure", bodyMeasurements.first(), entries, { it.id },
+            CollectionWrite(measurements = BucketChange(replacement = entries)))
     }
     /** Month-scoped measurement write (one bucket file). */
     suspend fun applyMeasurementBucketChanges(
         upsertsByMonth: Map<YearMonth, List<BodyMeasurement>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("measure", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyMeasurementBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
-    val bodyCompositions: Flow<List<BodyCompositionEntry>> get() = bodyCompositionsImpl
+    ) = changeBuckets("measure", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(measurements = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
+    val bodyCompositions: Flow<List<BodyCompositionEntry>> get() = bodyCompositionsImpl.onStart { recoverCollectionsIfNeeded() }
     suspend fun setBodyCompositions(entries: List<BodyCompositionEntry>) = withCollectionLock {
-        replaceCollectionLocked("composition", bodyCompositions.first(), entries, { it.id }) {
-            setBodyCompositionsImpl(entries)
-        }
+        replaceCollectionLocked("composition", bodyCompositions.first(), entries, { it.id },
+            CollectionWrite(compositions = BucketChange(replacement = entries)))
     }
     /** Month-scoped composition write (one bucket file). */
     suspend fun applyCompositionBucketChanges(
         upsertsByMonth: Map<YearMonth, List<BodyCompositionEntry>> = emptyMap(),
         removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-    ) = changeBuckets("composition", upsertsByMonth, removalIdsByMonth, { it.id }) {
-        applyCompositionBucketChangesImpl(upsertsByMonth, removalIdsByMonth)
-    }
+    ) = changeBuckets("composition", upsertsByMonth, removalIdsByMonth, { it.id },
+        CollectionWrite(compositions = BucketChange.patch(upsertsByMonth, removalIdsByMonth)))
     internal val chatStore by lazy { databaseStore ?: ChatStore.get(appContext) }
     internal val plans by lazy { PlanStore(this, chatStore) }
     val chatHistory: Flow<List<ChatMessage>> get() = ChatRepository(this).messages

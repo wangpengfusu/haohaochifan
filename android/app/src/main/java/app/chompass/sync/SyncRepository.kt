@@ -8,23 +8,15 @@ import app.chompass.R
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import app.chompass.data.BucketChange
+import app.chompass.data.CollectionWrite
 import app.chompass.data.KeyStore
 import app.chompass.data.PreferencesStore
 import app.chompass.data.SyncRevision
 import app.chompass.data.revisionKey
 import app.chompass.data.nextRevision
-import app.chompass.data.applyBodyFatBucketChangesImpl
-import app.chompass.data.applyCompositionBucketChangesImpl
-import app.chompass.data.applyMeasurementBucketChangesImpl
-import app.chompass.data.applyWeightBucketChangesImpl
 import app.chompass.data.saveFavoritesLocked
-import app.chompass.data.setCaffeineEntriesImpl
 import app.chompass.data.setFavoritesAtomicImpl
-import app.chompass.data.setGoalJournalImpl
-import app.chompass.data.setNicotineEntriesImpl
-import app.chompass.data.setNoteEntriesImpl
-import app.chompass.data.setRecipesImpl
-import app.chompass.data.setWaterEntriesImpl
 import app.chompass.data.updateSyncRevisionsImpl
 import app.chompass.data.withCollectionLock
 import app.chompass.export.SyncDocument
@@ -521,8 +513,8 @@ class SyncRepository(
         return wipeTombstones(rows, now.toString())
     }
 
-    // Caller holds the collection lock. Use the storage implementations directly
-    // so remote rows keep their incoming clocks and do not become local edits.
+    // The caller holds the collection lock. Prepare every row and incoming clock
+    // before persisting the single replayable command.
     private suspend fun applyMergedDocument(
         doc: SyncDocument.Parsed,
         local: SyncDocument.Parsed,
@@ -547,67 +539,60 @@ class SyncRepository(
         val foodBaseline = local.foodEntries.associate {
             it.id to SyncRevision(it.updatedAt, it.deletedAt, "food")
         }
-        prefs.applyFoodEntriesFromSync(liveFood, revisionMap.toMap(), foodBaseline)
 
         val liveFavorites = doc.favorites.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "favorite")
             wire.entry?.let { reattachLocalFields(it, localFavorites) }
         }
-        prefs.setFavoritesAtomicImpl(liveFavorites)
 
         val liveWeights = doc.weights.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "weight")
             it.entry
         }
-        applyMergedWeightBuckets(liveWeights, local.weights.map { it.id })
+        val weights = mergedWeightBuckets(liveWeights, local.weights.map { it.id })
 
         val liveBodyFat = doc.bodyFats.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "bodyfat")
             it.entry
         }
-        applyMergedBodyFatBuckets(liveBodyFat, local.bodyFats.map { it.id })
+        val bodyFat = mergedBodyFatBuckets(liveBodyFat, local.bodyFats.map { it.id })
 
         val liveMeasures = doc.measurements.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "measure")
             it.entry
         }
-        applyMergedMeasurementBuckets(liveMeasures, local.measurements.map { it.id })
+        val measurements = mergedMeasurementBuckets(liveMeasures, local.measurements.map { it.id })
 
         val liveCompositions = doc.compositions.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "composition")
             it.entry
         }
-        applyMergedCompositionBuckets(liveCompositions, local.compositions.map { it.id })
+        val compositions = mergedCompositionBuckets(liveCompositions, local.compositions.map { it.id })
 
         val liveWater = doc.water.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "water")
             it.entry
         }
-        prefs.setWaterEntriesImpl(liveWater)
 
         val liveNotes = doc.dailyNotes.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "daily_note")
             it.entry
         }
-        prefs.setNoteEntriesImpl(liveNotes)
 
         val liveNicotine = doc.nicotine.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "nicotine")
             it.entry
         }
-        prefs.setNicotineEntriesImpl(liveNicotine)
 
         val liveCaffeine = doc.caffeine.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "caffeine")
             it.entry
         }
-        prefs.setCaffeineEntriesImpl(liveCaffeine)
 
         val liveRecipes = doc.recipes.mapNotNull {
             track(it.id, it.updatedAt, it.deletedAt, "recipe")
             it.entry
         }
-        prefs.setRecipesImpl(liveRecipes)
 
         // Goal journal (#60): per-day LWW by updatedAtMillis (GoalJournal.merge
         // against the local list — the wire merge already collapsed ids), then
@@ -624,17 +609,20 @@ class SyncRepository(
             GoalJournal.merge(localJournal, doc.goalJournal.mapNotNull { it.entry }),
             LocalDate.now(),
         )
-        prefs.setGoalJournalImpl(mergedJournal)
-
-        prefs.updateSyncRevisionsImpl { current ->
-            revisionMap.filterValues { it.kind != "food" }.forEach { (id, incoming) ->
-                val saved = current[id]
-                if (saved == null || saved.updatedAt < incoming.updatedAt ||
-                    (saved.updatedAt == incoming.updatedAt && saved.deletedAt == null)) {
-                    current[id] = incoming
-                }
-            }
-        }
+        val collections = CollectionWrite(
+            favorites = liveFavorites,
+            weights = weights,
+            bodyFat = bodyFat,
+            measurements = measurements,
+            compositions = compositions,
+            water = BucketChange(replacement = liveWater),
+            notes = BucketChange(replacement = liveNotes),
+            nicotine = BucketChange(replacement = liveNicotine),
+            caffeine = BucketChange(replacement = liveCaffeine),
+            recipes = liveRecipes,
+            goalJournal = mergedJournal,
+        )
+        prefs.applyFoodEntriesFromSync(liveFood, revisionMap, foodBaseline, collections)
         return SyncResult.Success(appContext.getString(R.string.sync_success_applied))
     }
 
@@ -644,45 +632,45 @@ class SyncRepository(
      * local *export snapshot* and did not survive the merge. A weigh-in logged
      * after that snapshot (#63) is not in [localIds], so it stays.
      */
-    private suspend fun applyMergedWeightBuckets(live: List<WeightEntry>, localIds: Collection<String>) {
+    private suspend fun mergedWeightBuckets(live: List<WeightEntry>, localIds: Collection<String>): BucketChange<WeightEntry> {
         val drop = uuidDropSet(localIds, live.map { it.id.toString() })
         val current = prefs.weightEntries.first()
-        prefs.applyWeightBucketChangesImpl(
-            upsertsByMonth = live.groupBy { it.date.monthBucket() },
-            removalIdsByMonth = removalsByMonth(
+        return BucketChange.patch(
+            upserts = live.groupBy { it.date.monthBucket() },
+            removals = removalsByMonth(
                 current, live, drop, idOf = { it.id }, monthOf = { it.date.monthBucket() },
             ),
         )
     }
 
-    private suspend fun applyMergedBodyFatBuckets(live: List<BodyFatEntry>, localIds: Collection<String>) {
+    private suspend fun mergedBodyFatBuckets(live: List<BodyFatEntry>, localIds: Collection<String>): BucketChange<BodyFatEntry> {
         val drop = uuidDropSet(localIds, live.map { it.id.toString() })
         val current = prefs.bodyFatEntries.first()
-        prefs.applyBodyFatBucketChangesImpl(
-            upsertsByMonth = live.groupBy { it.date.monthBucket() },
-            removalIdsByMonth = removalsByMonth(
+        return BucketChange.patch(
+            upserts = live.groupBy { it.date.monthBucket() },
+            removals = removalsByMonth(
                 current, live, drop, idOf = { it.id }, monthOf = { it.date.monthBucket() },
             ),
         )
     }
 
-    private suspend fun applyMergedMeasurementBuckets(live: List<BodyMeasurement>, localIds: Collection<String>) {
+    private suspend fun mergedMeasurementBuckets(live: List<BodyMeasurement>, localIds: Collection<String>): BucketChange<BodyMeasurement> {
         val drop = uuidDropSet(localIds, live.map { it.id.toString() })
         val current = prefs.bodyMeasurements.first()
-        prefs.applyMeasurementBucketChangesImpl(
-            upsertsByMonth = live.groupBy { it.date.monthBucket() },
-            removalIdsByMonth = removalsByMonth(
+        return BucketChange.patch(
+            upserts = live.groupBy { it.date.monthBucket() },
+            removals = removalsByMonth(
                 current, live, drop, idOf = { it.id }, monthOf = { it.date.monthBucket() },
             ),
         )
     }
 
-    private suspend fun applyMergedCompositionBuckets(live: List<BodyCompositionEntry>, localIds: Collection<String>) {
+    private suspend fun mergedCompositionBuckets(live: List<BodyCompositionEntry>, localIds: Collection<String>): BucketChange<BodyCompositionEntry> {
         val drop = uuidDropSet(localIds, live.map { it.id.toString() })
         val current = prefs.bodyCompositions.first()
-        prefs.applyCompositionBucketChangesImpl(
-            upsertsByMonth = live.groupBy { it.date.monthBucket() },
-            removalIdsByMonth = removalsByMonth(
+        return BucketChange.patch(
+            upserts = live.groupBy { it.date.monthBucket() },
+            removals = removalsByMonth(
                 current, live, drop, idOf = { it.id }, monthOf = { it.date.monthBucket() },
             ),
         )

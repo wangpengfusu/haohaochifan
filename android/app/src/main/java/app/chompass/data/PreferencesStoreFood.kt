@@ -43,9 +43,10 @@ internal suspend fun PreferencesStore.applyFoodEntryBucketChangesImpl(
     draft: PendingFoodAnalysisDraft? = null,
     clearDraft: Boolean = false,
     nutritionAction: String? = null,
+    expected: PlanBaseline? = null,
 ) {
     if (upsertsByMonth.isEmpty() && removalIdsByMonth.isEmpty() && draft == null && !clearDraft) return
-    withFoodRead {
+    suspend fun save() = withFoodRead {
         val now = java.time.Instant.now().toString()
         val revisions = removalIdsByMonth.values.flatten().associate {
             it.toString() to SyncRevision(now, now, "food")
@@ -53,7 +54,7 @@ internal suspend fun PreferencesStore.applyFoodEntryBucketChangesImpl(
         upsertsByMonth.values.flatten().forEach {
             revisions[it.id.toString()] = SyncRevision(now, kind = "food")
         }
-        executeFoodWriteLocked(FoodWriteCommand(
+        val command = FoodWriteCommand(
             upserts = upsertsByMonth.mapKeys { it.key.toString() },
             removals = removalIdsByMonth.mapKeys { it.key.toString() }.mapValues { (_, ids) -> ids.map { it.toString() }.toSet() },
             revisions = revisions,
@@ -61,8 +62,10 @@ internal suspend fun PreferencesStore.applyFoodEntryBucketChangesImpl(
             clearDraft = clearDraft,
             nutritionAction = nutritionAction,
             localRevision = true,
-        ))
+        )
+        withCoachGuardLocked(expected) { executeFoodWriteLocked(command) }
     }
+    if (expected == null) save() else withCollectionLock { save() }
 }
 
 /** Full replacement captures deletion revisions before preparing the durable command. */
@@ -118,6 +121,7 @@ internal suspend fun PreferencesStore.applyFoodEntriesFromSyncImpl(
     entries: List<FoodEntry>,
     revisions: Map<String, SyncRevision>,
     baseline: Map<String, SyncRevision>,
+    collections: CollectionWrite?,
 ) = withFoodRead {
     val current = diary.all().associateBy { it.id.toString() }
     val saved = diary.revisions()
@@ -135,7 +139,13 @@ internal suspend fun PreferencesStore.applyFoodEntriesFromSyncImpl(
     executeFoodWriteLocked(FoodWriteCommand(
         replaceAll = true,
         upserts = byMonth.mapKeys { it.key.toString() },
-        revisions = revisions.filterKeys { it !in protectedIds },
+        collections = collections,
+        revisions = revisions.filter { (key, incoming) ->
+            val previous = saved[key]
+            if (incoming.kind == "food") key !in protectedIds
+            else previous == null || previous.updatedAt < incoming.updatedAt ||
+                (previous.updatedAt == incoming.updatedAt && previous.deletedAt == null)
+        },
     ))
 }
 

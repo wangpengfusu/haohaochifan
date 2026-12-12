@@ -419,7 +419,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
 
     fun confirmPendingFood() {
         val entry = _ui.value.pendingFood ?: return
-        confirmPending({ it.copy(pendingFood = null) }) {
+        confirmPending({ it.copy(pendingFood = null) }) { expected ->
             val unique = entry.copy(
                 name = disambiguateFoodName(
                     entry.name,
@@ -435,39 +435,38 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 EnergyFormat.quantity(unique.calories, unit).toString(),
                 unitLabel,
             )
-            container.mealWriter.addEntry(unique)
+            container.mealWriter.addEntry(unique, expected = expected)
             receipt
         }
     }
 
     fun confirmPendingWeight() {
         val entry = _ui.value.pendingWeight ?: return
-        confirmPending({ it.copy(pendingWeight = null) }) {
+        confirmPending({ it.copy(pendingWeight = null) }) { expected ->
             val receipt = container.appContext.getString(
                 R.string.coach_logged_weight,
                 LocaleFormat.decimal(entry.weightKg, 1),
             )
-            container.weightRepository.addEntry(entry)
+            container.weightRepository.addEntry(entry, expected)
             receipt
         }
     }
 
     fun confirmPendingWater() {
         val entry = _ui.value.pendingWater ?: return
-        confirmPending({ it.copy(pendingWater = null) }) {
+        confirmPending({ it.copy(pendingWater = null) }) { expected ->
             val receipt = container.appContext.getString(R.string.coach_logged_water, entry.milliliters)
-            container.waterRepository.add(entry)
+            container.waterRepository.add(entry, expected)
             receipt
         }
     }
 
-    private fun confirmPending(clear: (CoachUiState) -> CoachUiState, commit: suspend () -> String) {
+    private fun confirmPending(clear: (CoachUiState) -> CoachUiState, commit: suspend (app.chompass.data.PlanBaseline) -> String) {
         if (_ui.value.sending) return
         _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
         viewModelScope.launch {
             try {
-                if (_ui.value.pendingBaseline != container.prefs.coachBaseline()) throw PlanConflict()
-                val receipt = commit()
+                val receipt = commit(_ui.value.pendingBaseline ?: throw PlanConflict())
                 _ui.value = clear(_ui.value)
                 runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt)) }
             } catch (e: Exception) {

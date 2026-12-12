@@ -42,11 +42,11 @@ class WeightRepository(
         addEntry(WeightEntry(weightKg = weightKg))
     }
 
-    suspend fun addEntry(entry: WeightEntry): WeightGoalReachedEvent? {
+    suspend fun addEntry(entry: WeightEntry, expected: PlanBaseline? = null): WeightGoalReachedEvent? {
         val current = prefs.weightEntries.first()
         val previousLatest = current.maxByOrNull { it.date }
         val stored = entry.copy(weightKg = UnitFormat.roundKgToHundredths(entry.weightKg))
-        prefs.applyWeightBucketChanges(upsertsByMonth = mapOf(stored.month() to listOf(stored)))
+        prefs.applyWeightBucketChanges(upsertsByMonth = mapOf(stored.month() to listOf(stored)), expected = expected)
 
         syncProfileWeightToLatest()
         if (shouldSyncHealth()) {

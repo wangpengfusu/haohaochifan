@@ -24,13 +24,14 @@ class WaterRepository(
      */
     var onEntriesChanged: (suspend () -> Unit)? = null
 
-    suspend fun add(entry: WaterEntry) {
+    suspend fun add(entry: WaterEntry, expected: PlanBaseline? = null) {
         if (entry.milliliters <= 0) return
         // Month-scoped: one ~10-30 KB bucket file, not the whole water history
         // re-encoded inside the single DataStore proto.
         PerfLog.measure("waterSip", "dataStore", "ml=${entry.milliliters}") {
             prefs.applyWaterBucketChanges(
                 upsertsByMonth = mapOf(entry.month() to listOf(entry)),
+                expected = expected,
             )
         }
         if (shouldSyncHealth()) health?.writeHydration(entry)

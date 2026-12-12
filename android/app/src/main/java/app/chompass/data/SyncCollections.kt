@@ -7,30 +7,39 @@ import app.chompass.models.Recipe
 import java.time.Instant
 import java.time.YearMonth
 import java.util.UUID
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 // Acquire this before the diary lock. Network and Health Connect calls stay outside.
 internal suspend inline fun <T> PreferencesStore.withCollectionLock(block: () -> T): T =
-    foodPersistence.collectionMutex.withLock { block() }
+    foodPersistence.collectionMutex.withLock {
+        recoverCollectionsIfNeeded()
+        block()
+    }
+
+internal suspend fun PreferencesStore.recoverCollectionsIfNeeded() {
+    if (dataStore.data.first()[Keys.PENDING_FOOD_WRITE] != null) withFoodRead { Unit }
+}
 
 private suspend fun PreferencesStore.commitChangesLocked(
     kind: String,
     saved: Set<UUID>,
     removed: Set<UUID>,
-    write: suspend () -> Unit,
-) = withContext(NonCancellable) {
-    write()
-    if (saved.isEmpty() && removed.isEmpty()) return@withContext
-    updateSyncRevisionsImpl { revisions ->
+    write: CollectionWrite,
+    expected: PlanBaseline? = null,
+) = withFoodRead {
+    withCoachGuardLocked(expected) {
         val now = Instant.now().toString()
-        for (id in saved + removed) {
-            val key = revisionKey(kind, id.toString())
+        val changes = (saved + removed).associate { id ->
             val deletion = if (id in saved) null else now
-            revisions[key] = nextRevision(revisions[key], SyncRevision(now, deletion, kind))
+            revisionKey(kind, id.toString()) to SyncRevision(now, deletion, kind)
         }
+        executeFoodWriteLocked(FoodWriteCommand(
+            revisions = changes,
+            collections = write,
+            metadataOnly = true,
+            localRevision = true,
+        ))
     }
 }
 
@@ -39,10 +48,12 @@ internal suspend fun <T> PreferencesStore.changeBuckets(
     upserts: Map<YearMonth, List<T>>,
     removals: Map<YearMonth, Set<UUID>>,
     idOf: (T) -> UUID,
-    write: suspend () -> Unit,
+    write: CollectionWrite,
+    expected: PlanBaseline? = null,
 ) = withCollectionLock {
+    if (upserts.isEmpty() && removals.isEmpty()) return@withCollectionLock
     val saved = upserts.values.flatten().mapTo(mutableSetOf(), idOf)
-    commitChangesLocked(kind, saved, removals.values.flatten().toSet(), write)
+    commitChangesLocked(kind, saved, removals.values.flatten().toSet(), write, expected)
 }
 
 internal suspend fun <T> PreferencesStore.replaceCollectionLocked(
@@ -50,7 +61,7 @@ internal suspend fun <T> PreferencesStore.replaceCollectionLocked(
     before: List<T>,
     after: List<T>,
     idOf: (T) -> UUID?,
-    write: suspend () -> Unit,
+    write: CollectionWrite,
 ) {
     val old = before.associateBy(idOf)
     val next = after.associateBy(idOf)
@@ -60,14 +71,13 @@ internal suspend fun <T> PreferencesStore.replaceCollectionLocked(
 }
 
 internal suspend fun PreferencesStore.saveFavoritesLocked(entries: List<FoodEntry>) =
-    replaceCollectionLocked("favorite", favoriteFoodEntries.first(), entries, { it.id }) {
-        setFavoritesAtomicImpl(entries)
-    }
+    replaceCollectionLocked("favorite", favoriteFoodEntries.first(), entries, { it.id },
+        CollectionWrite(favorites = entries))
 
 internal suspend fun PreferencesStore.editRecipes(edit: (List<Recipe>) -> List<Recipe>) = withCollectionLock {
     val before = recipes.first()
     val after = edit(before)
-    replaceCollectionLocked("recipe", before, after, { it.id }) { setRecipesImpl(after) }
+    replaceCollectionLocked("recipe", before, after, { it.id }, CollectionWrite(recipes = after))
 }
 
 internal suspend fun PreferencesStore.editGoalJournal(edit: (List<GoalJournalEntry>) -> List<GoalJournalEntry>?) =
@@ -76,5 +86,5 @@ internal suspend fun PreferencesStore.editGoalJournal(edit: (List<GoalJournalEnt
         val after = edit(before) ?: return@withCollectionLock
         replaceCollectionLocked("goal_journal", before, after, { row ->
             GoalJournal.parseDateOrNull(row.date)?.let(GoalJournal::idFor)
-        }) { setGoalJournalImpl(after) }
+        }, CollectionWrite(goalJournal = after))
     }

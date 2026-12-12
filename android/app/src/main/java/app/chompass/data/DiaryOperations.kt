@@ -18,6 +18,7 @@ interface MealWriter {
         draft: PendingFoodAnalysisDraft? = null,
         clearDraft: Boolean = false,
         writeHealth: Boolean = true,
+        expected: PlanBaseline? = null,
     )
     suspend fun addEntries(entries: List<FoodEntry>, writeHealth: Boolean = true)
     suspend fun updateEntry(original: FoodEntry, updated: FoodEntry)
