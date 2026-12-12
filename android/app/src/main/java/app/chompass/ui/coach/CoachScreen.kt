@@ -184,10 +184,21 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
         }
     }
 
-    LaunchedEffect(ui.messages.size, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails, ui.memorySources, ui.memorySaved) {
+    var historyAnchor by remember { mutableStateOf<java.util.UUID?>(null) }
+    LaunchedEffect(ui.messages.firstOrNull()?.id, ui.historyLoading) {
+        if (ui.historyLoading) return@LaunchedEffect
+        val anchor = historyAnchor ?: return@LaunchedEffect
+        historyAnchor = null
+        val index = ui.messages.indexOfFirst { it.id == anchor }
+        if (index > 0) listState.scrollToItem(index + if (ui.hasEarlierMessages) 1 else 0)
+    }
+    LaunchedEffect(ui.messages.lastOrNull()?.id, ui.sending, ui.connected, guide?.stage, ui.error, draftPlan, ui.pendingDetails, ui.memorySources, ui.memorySaved) {
         if (ui.messages.isNotEmpty()) {
             val showGuide = !ui.connected || guide?.stage != CoachGuide.Stage.DONE || draftPlan != null || ui.pendingDetails != null || ui.savedNotice != null || ui.memorySources.isNotEmpty() || ui.memorySaved
-            val last = ui.messages.lastIndex + (if (showGuide) 1 else 0) + (if (ui.error != null) 1 else 0)
+            val last = ui.messages.lastIndex + listOf(
+                ui.hasEarlierMessages || ui.historyFailed || ui.historyLoading, showGuide,
+                ui.sending, ui.error != null || ui.errorRes != null || guideError.isNotBlank(),
+            ).count { it }
             listState.animateScrollToItem(last)
         }
     }
@@ -227,7 +238,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                         detectTapGestures(onTap = { hideKeyboard() })
                     }
             ) {
-                if (ui.connected && guide?.stage == CoachGuide.Stage.DONE && ui.messages.isEmpty() && ui.error == null && draftPlan == null && ui.pendingDetails == null && ui.savedNotice == null) {
+                if (!ui.historyLoading && !ui.historyFailed && ui.connected && guide?.stage == CoachGuide.Stage.DONE &&
+                    ui.messages.isEmpty() && ui.error == null && ui.errorRes == null && draftPlan == null &&
+                    ui.pendingDetails == null && ui.savedNotice == null) {
                     EmptyState(modifier = Modifier.fillMaxSize())
                 } else {
                     val resolvedError = ui.error ?: ui.errorRes?.let { stringResource(it) }
@@ -236,6 +249,16 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                         sending = ui.sending,
                         error = resolvedError ?: guideError.takeIf { it.isNotBlank() },
                         listState = listState,
+                        historyLoading = ui.historyLoading,
+                        historyFailed = ui.historyFailed,
+                        onLoadHistory = when {
+                            ui.hasEarlierMessages -> ({
+                                historyAnchor = ui.messages.firstOrNull()?.id
+                                vm.loadEarlier()
+                            })
+                            ui.historyFailed -> vm::observeHistory
+                            else -> null
+                        },
                         modifier = Modifier.fillMaxSize(),
                         guide = when {
                             !ui.connected -> ({ MessageBubble(keyPrompt) })

@@ -1,20 +1,12 @@
 package app.chompass.data
 
 import androidx.datastore.preferences.core.edit
-import app.chompass.models.ChatMessage
 import app.chompass.models.WidgetSnapshot
 import app.chompass.services.health.DebugActivityDay
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-
-// -- Coach chat history ----------------------------------------------
-internal val PreferencesStore.chatHistoryImpl: Flow<List<ChatMessage>>
-    get() = listPref(Keys.CHAT_HISTORY, ChatMessage.serializer())
-
-internal suspend fun PreferencesStore.setChatHistoryImpl(history: List<ChatMessage>) =
-    setListPref(Keys.CHAT_HISTORY, ChatMessage.serializer(), history)
 
 // -- Widget snapshot --------------------------------------------------
 internal val PreferencesStore.widgetSnapshotImpl: Flow<WidgetSnapshot?>

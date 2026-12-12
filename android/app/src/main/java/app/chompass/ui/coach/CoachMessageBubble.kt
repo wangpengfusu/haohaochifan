@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -88,6 +90,9 @@ internal fun MessageList(
     error: String?,
     listState: LazyListState,
     modifier: Modifier = Modifier,
+    historyLoading: Boolean = false,
+    historyFailed: Boolean = false,
+    onLoadHistory: (() -> Unit)? = null,
     guide: (@Composable () -> Unit)? = null,
 ) {
     val isDark = isDarkTheme()
@@ -97,6 +102,20 @@ internal fun MessageList(
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (historyLoading || onLoadHistory != null) {
+            item("history") {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (historyLoading) {
+                        CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp))
+                    } else if (onLoadHistory != null) {
+                        if (historyFailed) Text(stringResource(R.string.coach_history_failed))
+                        TextButton(onClick = onLoadHistory) {
+                            Text(stringResource(if (historyFailed) R.string.action_retry else R.string.coach_history_earlier))
+                        }
+                    }
+                }
+            }
+        }
         items(messages, key = { it.id }) { MessageBubble(it) }
 
         if (guide != null) item("guide") { guide() }

@@ -80,7 +80,10 @@ internal suspend fun PreferencesStore.executeFoodWriteLocked(command: FoodWriteC
     // Serializing and validating the complete command precedes the first file mutation.
     val encoded = json.encodeToString(FoodWriteCommand.serializer(), command)
     try {
-        dataStore.edit { it[Keys.PENDING_FOOD_WRITE] = encoded }
+        dataStore.edit {
+            it[Keys.PENDING_FOOD_WRITE] = encoded
+            if (command.resetSettings) it[Keys.PENDING_CHAT_RESET] = true
+        }
         foodPersistence.afterStage?.invoke("prepared")
         replayFoodWriteLocked(command)
     } finally {
@@ -142,6 +145,8 @@ private suspend fun PreferencesStore.replayFoodWriteLocked(command: FoodWriteCom
         noteBucketStore.clear()
         nicotineBucketStore.clear()
         caffeineBucketStore.clear()
+        chatStore.reset()
+        foodPersistence.afterStage?.invoke("chat-cleared")
     }
     // Removing the journal, recording revisions and consuming the draft share one atomic edit.
     dataStore.edit { prefs ->

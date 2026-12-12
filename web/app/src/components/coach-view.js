@@ -11,7 +11,7 @@ import { captureRerender } from "../lib/ui/rerender.js";
 import { runCoachTurn, applyProposal } from "../lib/ai/coach.js";
 import { listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
 import { fileToJpegBase64 } from "../lib/ai/image.js";
-import { chat, prefs, profile } from "../lib/db.js";
+import { chat, CHAT_LIMIT, prefs, profile } from "../lib/db.js";
 import { resolveProviderModel } from "../lib/ai/providers.js";
 import { escapeHtml } from "../lib/ui/html.js";
 import { t, formatNumber, getActiveLocale } from "../lib/i18n/index.js";
@@ -35,7 +35,17 @@ window.addEventListener("coach-memory-changed", () => {
 
 export class CoachView extends HTMLElement {
   async connectedCallback() {
-    this.history = await chat.load();
+    try {
+      this.history = await chat.load();
+    } catch {
+      if (!this.isConnected) return;
+      const retry = document.createElement("button");
+      retry.className = "btn btn--ghost";
+      retry.textContent = "聊天记录加载失败，点击重试";
+      retry.onclick = () => { retry.disabled = true; void this.connectedCallback(); };
+      this.replaceChildren(retry);
+      return;
+    }
     this.draftText = retainedDraft?.text ?? "";
     this.photo = retainedDraft?.photo ?? null;
     this.failedTurn = retainedDraft?.failedTurn ?? null;
@@ -94,21 +104,11 @@ export class CoachView extends HTMLElement {
     window.removeEventListener("coach-memory-changed", this._memoryChanged);
   }
 
-  async persist() {
-    const slim = this.history
-      .filter((m) => m.role === "user" || m.role === "assistant")
-      .map((m) => ({
-        id: m.id,
-        image: m.image,
-        role: m.role,
-        text: m.text || "",
-        toolCalls: m.toolCalls,
-        toolResults: m.toolResults,
-        memoryContextKey: m.memoryContextKey,
-        localOnly: m.localOnly,
-      }))
-      .slice(-40);
-    await chat.save(slim);
+  async persist(additions, expectedLastId = null) {
+    const saved = await chat.append(additions, expectedLastId);
+    // Preserve the session-only prefix when the persisted tail advances.
+    const overlap = saved.length === CHAT_LIMIT ? this.history.findIndex(row => row.id === saved[0].id) : -1;
+    this.history = overlap > 0 ? [...this.history.slice(0, overlap), ...saved] : saved;
   }
 
   render() {
@@ -295,11 +295,18 @@ export class CoachView extends HTMLElement {
       this.editingPlan = false;
       const memory = await loadMemory().catch(() => null);
       const memoryContextKey = memory ? contextKey(memory, Date.now()) : "";
-      if (userText) this.history.push({role:"user",text:userText,memoryContextKey});
-      this.history.push({role:"assistant",text:receipt,memoryContextKey});
-      await this.persist().catch(() => {});
+      const entries = [];
+      if (userText) entries.push({id:crypto.randomUUID(),role:"user",text:userText,memoryContextKey});
+      entries.push({id:crypto.randomUUID(),role:"assistant",text:receipt,memoryContextKey});
+      let receiptNotice = "";
+      try {
+        await this.persist(entries);
+      } catch {
+        this.history.push(...entries);
+        receiptNotice = " 聊天回执写入失败。";
+      }
       this.render();
-      this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
+      this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt + receiptNotice)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
     } catch (error) {
       if (error instanceof PlanConflict) {
         const latest = await prefs.load();
@@ -408,9 +415,9 @@ export class CoachView extends HTMLElement {
     const draft = {text, evidenceId, openedAt:memoryContextAt, zone:Intl.DateTimeFormat().resolvedOptions().timeZone};
     const decision = !image && !requestText ? resolveMemoryDraft(memory, draft, memoryContextAt) : null;
     if (decision) {
-      this.history.push({id:evidenceId,role:"user",text,memoryContextKey:key,localOnly:true});
+      const evidence = {id:evidenceId,role:"user",text,memoryContextKey:key,localOnly:true};
       try {
-        await this.persist();
+        await this.persist([evidence]);
         if (!this.isConnected || this.connection.signal.aborted) return;
         this.memoryProposal = {decision, command:{operationId:crypto.randomUUID(), expectedRevision:memory.revision, action:"confirm_graph",
           draft, graphOutcome:decision.outcome, graphTargets:decision.assertion?.targets ?? [], graphUntil:decision.until}};
@@ -420,7 +427,6 @@ export class CoachView extends HTMLElement {
         this.draftText = "";
         retainedDraft = null;
       } catch {
-        this.history = this.history.filter(message=>message.id!==evidenceId);
         this.composerError = "无法保留本次记忆来源，请重试。";
       } finally {
         this.sending = false;
@@ -439,7 +445,9 @@ export class CoachView extends HTMLElement {
     this.render();
 
     try {
-      await this.persist();
+      const input = this.failedTurn.message;
+      await this.persist([input]);
+      if (this.history.at(-1)?.id !== input.id) throw new Error("聊天记录已更新，请重新发送。");
       this.connection.signal.throwIfAborted();
       const config = await loadProviderKey(this.activeProvider);
       if (!config) throw new Error(t("errors.key_missing"));
@@ -455,6 +463,7 @@ export class CoachView extends HTMLElement {
         signal: this.connection.signal,
         assertContext: async () => {
           this.connection.signal.throwIfAborted();
+          if ((await chat.load()).at(-1)?.id !== input.id) throw new Error("聊天记录已更新，请重新发送。");
           const currentMemory = await loadMemory();
           this.connection.signal.throwIfAborted();
           const now = Date.now();
@@ -466,21 +475,26 @@ export class CoachView extends HTMLElement {
         image: image ?? undefined,
       });
       this.connection.signal.throwIfAborted();
-      const assistant = {...result.messages[result.messages.length-1], memoryContextKey:historyKey};
+      const reply = result.messages.at(-1);
+      const assistant = {id:crypto.randomUUID(), role:"assistant", text:reply.text || "",
+        toolCalls:reply.toolCalls, memoryContextKey:historyKey};
       this.memorySources = memorySelection;
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
       if (draft) {
-        const saved = await savePlanDraft(draft.input, this.connection.signal, baseline);
+        const saved = await savePlanDraft(draft.input, this.connection.signal, baseline, undefined,
+          { message: assistant, inputId: input.id });
+        this.history.push(assistant);
         this.proposalId = saved.planProposal.id;
         this.needsPlanReview = false;
         this.planDraft = saved.coachPlanDraft;
         this.editingPlan = false;
+      } else {
+        this.connection.signal.throwIfAborted();
+        await this.persist([assistant], input.id);
       }
-      this.pendingProposals = proposals.filter(p => p.name !== "propose_fitness_plan");
       this.connection.signal.throwIfAborted();
-      this.history.push(assistant);
-      await this.persist();
+      this.pendingProposals = proposals.filter(p => p.name !== "propose_fitness_plan");
       retainedDraft = null;
       this.failedTurn = null;
       if (!requestText) { this.draftText = ""; this.photo = null; }

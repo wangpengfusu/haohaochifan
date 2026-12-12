@@ -858,10 +858,7 @@ class TestDataSeeder(private val container: AppContainer) {
                 ListSerializer(FoodEntry.serializer()),
                 container.prefs.favoriteFoodEntries.first(),
             ),
-            chatJson = json.encodeToString(
-                ListSerializer(ChatMessage.serializer()),
-                container.prefs.chatHistory.first(),
-            ),
+            chatJson = container.chatRepository.exportArchive(),
             measurementsJson = json.encodeToString(
                 ListSerializer(BodyMeasurement.serializer()),
                 container.bodyMeasurementRepository.entries.first(),
@@ -1025,9 +1022,11 @@ class TestDataSeeder(private val container: AppContainer) {
             container.prefs.setFavoriteKeys(favorites.map { fav -> fav.favoriteKey }.toSet())
         }
         backup.chatJson?.let {
-            container.chatRepository.replaceAll(
-                json.decodeFromString(ListSerializer(ChatMessage.serializer()), it)
-            )
+            if (it.trimStart().startsWith("[")) {
+                container.chatRepository.replaceAll(json.decodeFromString(ListSerializer(ChatMessage.serializer()), it))
+            } else {
+                container.chatRepository.restoreArchive(it)
+            }
         }
         backup.measurementsJson?.let {
             container.bodyMeasurementRepository.replaceAll(

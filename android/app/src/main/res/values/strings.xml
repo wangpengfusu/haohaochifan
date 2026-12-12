@@ -1024,6 +1024,17 @@
     <string name="coach_reset_confirm">Reset</string>
     <string name="coach_no_profile_error">No profile yet. Finish onboarding first.</string>
     <string name="coach_chat_failed">Chat failed</string>
+    <string name="coach_history_earlier">Load earlier messages</string>
+    <string name="coach_history_failed">Couldn’t load chat history.</string>
+    <string name="coach_history_changed">Chat history changed. Please send your message again.</string>
+    <string name="chat_archive_title">Luli chat history</string>
+    <string name="chat_archive_contents">Includes messages and image thumbnails.</string>
+    <string name="chat_archive_restore">Restore chat history</string>
+    <string name="chat_archive_confirm">Replace the current chat history with %1$d messages from this file?</string>
+    <string name="chat_archive_changed">New messages or changes detected. Select the file again to review the restore.</string>
+    <string name="chat_archive_exported">Chat history exported and verified.</string>
+    <string name="chat_archive_restored">Chat history restored.</string>
+    <string name="chat_archive_failed">Couldn’t complete the operation. Check the file and available storage.</string>
 
     <string name="welcome_title">Luli wishes you could</string>
     <string name="welcome_wish_food">Eat well</string>

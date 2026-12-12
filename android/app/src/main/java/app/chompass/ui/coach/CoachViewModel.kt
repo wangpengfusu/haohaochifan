@@ -21,6 +21,8 @@ import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.disambiguateFoodName
 import app.chompass.models.ChatMessage
+import app.chompass.data.ChatCursor
+import app.chompass.data.ChatChanged
 import app.chompass.models.CoachMemoryCommand
 import app.chompass.models.CoachMemoryGraph
 import app.chompass.models.MemoryGraphDecision
@@ -72,6 +74,9 @@ data class CoachUiState(
     val savedNotice: String? = null,
     val connected: Boolean = false,
     val messages: List<ChatMessage> = emptyList(),
+    val hasEarlierMessages: Boolean = false,
+    val historyLoading: Boolean = true,
+    val historyFailed: Boolean = false,
     val sending: Boolean = false,
     val memorySources: List<app.chompass.models.CoachMemory> = emptyList(),
     val memoryProposal: CoachMemoryProposal? = null,
@@ -131,14 +136,15 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
 
     private var retryMessage: ChatMessage? = null
     private var retryImage: ByteArray? = null
+    private var earlier: ChatCursor? = null
+    private var generation: String? = null
+    private var historyJob: kotlinx.coroutines.Job? = null
 
     init {
         viewModelScope.launch {
             refreshConnection()
         }
-        container.chatRepository.messages
-            .onEach { _ui.value = _ui.value.copy(messages = it) }
-            .launchIn(viewModelScope)
+        observeHistory()
 
         container.coachMemoryRepository.state
             .map { it.revision }
@@ -169,6 +175,61 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 entry.label != null && entry.prompt != null ->
                     CoachPromptChip.Custom(entry.id, entry.label, entry.prompt)
                 else -> null
+            }
+        }
+    }
+
+    fun observeHistory() {
+        historyJob?.cancel()
+        earlier = null
+        _ui.value = _ui.value.copy(historyLoading = true, historyFailed = false, hasEarlierMessages = false)
+        historyJob = container.chatRepository.recent()
+            .onEach { page ->
+                if (generation != null && generation != page.generation) {
+                    retryMessage = null
+                    retryImage = null
+                    _ui.value = _ui.value.copy(
+                        pendingFood = null, pendingWeight = null, pendingWater = null, pendingDetails = null,
+                        memoryProposal = null, memorySources = emptyList(), memorySaved = false, savedNotice = null,
+                    )
+                }
+                generation = page.generation
+                earlier = page.older
+                _ui.value = _ui.value.copy(
+                    messages = page.messages, hasEarlierMessages = earlier != null,
+                    historyLoading = false, historyFailed = false,
+                )
+            }
+            .catch { error ->
+                logFailure(error)
+                earlier = null
+                _ui.value = _ui.value.copy(
+                    messages = emptyList(), hasEarlierMessages = false,
+                    historyLoading = false, historyFailed = true,
+                )
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun loadEarlier() {
+        val cursor = earlier ?: return
+        if (_ui.value.historyLoading) return
+        _ui.value = _ui.value.copy(historyLoading = true, historyFailed = false)
+        viewModelScope.launch {
+            try {
+                val page = container.chatRepository.older(cursor) ?: return@launch
+                if (earlier != cursor) return@launch
+                earlier = page.older
+                _ui.value = _ui.value.copy(
+                    messages = page.messages + _ui.value.messages,
+                    hasEarlierMessages = earlier != null, historyLoading = false,
+                )
+            } catch (error: Exception) {
+                ensureActive()
+                logFailure(error)
+                if (earlier == cursor) _ui.value = _ui.value.copy(historyFailed = true)
+            } finally {
+                if (earlier == cursor) _ui.value = _ui.value.copy(historyLoading = false)
             }
         }
     }
@@ -228,7 +289,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             val retry = retryMessage
             val sameRetry = retry != null && retry.content == text && retry.memoryContextKey == historyKey &&
                 ((retryImage == null && imageBytes == null) || (retryImage != null && imageBytes != null && retryImage!!.contentEquals(imageBytes))) &&
-                container.chatRepository.contextMessages(limit = 1).lastOrNull()?.id == retry.id
+                container.chatRepository.lastMessageId() == retry.id.toString()
             if (!sameRetry) container.chatRepository.append(userMsg)
             retryMessage = if (sameRetry) retry else userMsg
             retryImage = imageBytes
@@ -246,7 +307,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 return@launch
             }
             _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
-                val history = container.chatRepository.contextMessages(limit = 20).dropLast(1).filter { !it.localOnly && it.memoryContextKey == historyKey }
+                val turn = container.chatRepository.turn(if (sameRetry) checkNotNull(retry).id else userMsg.id, historyKey)
                 val baseline = container.prefs.planBaseline()
                 val profile = container.profileRepository.current()
                 val weights = container.weightRepository.entries.first()
@@ -257,7 +318,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 val weightMetric = container.prefs.weightUnit.first() == "kg"
 
                 val result = container.chatService.sendMessage(
-                    history = history,
+                    history = turn.history,
                     newUserMessage = text,
                     profile = profile,
                     weights = weights,
@@ -273,13 +334,16 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                         "Current fitness draft DATA: " + container.prefs.coachPlanDraft.first().toString()
                     ).filter(String::isNotBlank).joinToString("\n"),
                     assertMemoryContext = {
+                        container.chatRepository.checkTurn(turn)
                         val current = container.coachMemoryRepository.current()
                         val now = System.currentTimeMillis()
                         check(memoryHistoryKey(current.contextKey(now), current.selectForContext(text, now)) == historyKey) { "Memory changed" }
                     },
                 )
-                result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it, baseline) }
-                container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = historyKey))
+                val reply = ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = historyKey)
+                container.chatRepository.appendReply(turn, reply) {
+                    result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it, baseline) }
+                }
                 _ui.value = _ui.value.copy(
                     sending = false,
                     memorySources = memorySelection,
@@ -291,6 +355,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 retryMessage = null
                 retryImage = null
                 onComplete(true)
+            } catch (_: ChatChanged) {
+                _ui.value = _ui.value.copy(sending = false, error = null, errorRes = R.string.coach_history_changed)
+                onComplete(false)
             } catch (e: PlanConflict) {
                 _ui.value = _ui.value.copy(sending = false, error = e.message, errorRes = null)
                 onComplete(false)
