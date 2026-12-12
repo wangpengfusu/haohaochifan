@@ -248,9 +248,16 @@ function readSnapshot(tx, apply) {
   const reads = SYNC_STORES.map(name => tx.objectStore(name).getAll());
   return commitAfterReads(tx, reads, (...values) => {
     const rows = Object.fromEntries(SYNC_STORES.map((name, index) => [name, values[index]]));
-    const revisions = Object.fromEntries(rows.entityRevisions.map(rev => [rev.kind + "/" + rev.entityId, rev]));
+    // Index once. Only deletions need a second pass to emit missing rows.
+    const revisions = Object.create(null);
+    const tombstones = Object.create(null);
+    for (const revision of rows.entityRevisions) {
+      const key = revision.kind + "/" + revision.entityId;
+      revisions[key] = revision;
+      if (revision.deletedAt) tombstones[key] = revision;
+    }
     const doc = format.exportSyncDocument({ ...rows, revisions });
-    format.appendTombstones(doc, revisions);
+    format.appendTombstones(doc, tombstones);
     const epochs = Object.fromEntries(rows.collectionEpochs.map(row => [row.scope, row]));
     return apply(doc, revisions, epochs);
   });

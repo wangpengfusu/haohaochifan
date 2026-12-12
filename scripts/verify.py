@@ -87,7 +87,7 @@ def main():
         ROOT / "web/node_modules/.bin/tsc", tools / "preview-devtools/node_modules/.bin/tsc",
     ], "tsc")
     schema_python = tool(os.environ.get("CHOMPASS_SCHEMA_PYTHON"), [
-        Path.home() / ".basic-memory/tools/basic-memory/bin/python",
+        tools / "schema-python/bin/python",
     ], "python3")
     gradle = tool(os.environ.get("CHOMPASS_GRADLE"), [tools / "gradle-9.4.1/bin/gradle"], "gradle")
     env = dict(os.environ, TZ="UTC", JAVA_TOOL_OPTIONS="-Duser.timezone=UTC")

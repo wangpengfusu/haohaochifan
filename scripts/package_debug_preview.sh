@@ -81,12 +81,12 @@ if [[ -z "${CHOMPASS_TSC:-}" && ! -x "$tsc" ]]; then
   tsc="$repo/web/node_modules/.bin/tsc"
 fi
 [[ -x "$tsc" ]] || fail "Install the local TypeScript CLI or set CHOMPASS_TSC."
-schema_python="${CHOMPASS_SCHEMA_PYTHON:-$HOME/.basic-memory/tools/basic-memory/bin/python}"
+schema_python="${CHOMPASS_SCHEMA_PYTHON:-$tools_dir/schema-python/bin/python}"
 if [[ -z "${CHOMPASS_SCHEMA_PYTHON:-}" && ! -x "$schema_python" ]]; then
   schema_python=$(command -v python3)
 fi
 "$schema_python" -B -c 'import jsonschema' > "$logs/schema-python.log" 2>&1 ||
-  fail "JSON Schema validation needs a Python with jsonschema. See $logs/schema-python.log."
+  fail "Install scripts/requirements.txt in schema-python or set CHOMPASS_SCHEMA_PYTHON. See $logs/schema-python.log."
 
 run_check() {
   local label=$1
