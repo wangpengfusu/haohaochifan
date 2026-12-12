@@ -1,6 +1,7 @@
 package app.chompass.data
 
 import app.chompass.models.UserProfile
+import kotlinx.serialization.encodeToString
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -20,10 +21,13 @@ class ProfileRepository(private val prefs: PreferencesStore) {
      * a re-run instead of being wiped by the fresh default-built profile.
      */
     suspend fun saveFromOnboarding(profile: UserProfile) {
-        save(current()?.withOnboardingInputs(profile) ?: profile)
+        prefs.plans.write("onboarding") { state ->
+            val current = state.profile?.let { prefs.json.decodeFromString<UserProfile>(it) }
+            state.withProfile(prefs.json.encodeToString(current?.withOnboardingInputs(profile) ?: profile))
+        }
     }
 
-    /** Current snapshot. Suspends until DataStore emits the first value. */
+    /** Current snapshot after the plan unit has been initialized. */
     suspend fun current(): UserProfile? = prefs.userProfile.first()
 }
 

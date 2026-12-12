@@ -95,6 +95,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import app.chompass.data.planHistory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.flatMapLatest
@@ -1450,7 +1451,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.update { it.copy(lastRecalcSheet = stored) }
             }
         }
-        container.prefs.fitnessPlan.onEach { plan -> _ui.update { it.copy(coachPlan = plan) } }.launchIn(viewModelScope)
+        combine(container.prefs.planHistory, _selectedDate) { history, date -> history.on(date) }
+            .onEach { plan -> _ui.update { it.copy(coachPlan = plan) } }
+            .launchIn(viewModelScope)
         combine(
             container.profileRepository.profile,
             _selectedDate.flatMapLatest { day -> container.foodRepository.entriesForDate(day) },

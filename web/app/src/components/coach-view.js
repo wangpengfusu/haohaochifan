@@ -105,7 +105,10 @@ export class CoachView extends HTMLElement {
   }
 
   async persist(additions, expectedLastId = null) {
-    const saved = await chat.append(additions, expectedLastId);
+    this.mergeHistory(await chat.append(additions, expectedLastId));
+  }
+
+  mergeHistory(saved) {
     // Preserve the session-only prefix when the persisted tail advances.
     const overlap = saved.length === CHAT_LIMIT ? this.history.findIndex(row => row.id === saved[0].id) : -1;
     this.history = overlap > 0 ? [...this.history.slice(0, overlap), ...saved] : saved;
@@ -288,25 +291,19 @@ export class CoachView extends HTMLElement {
       }
       const receipt = planConfirmationReceipt(edited);
       if (this.needsPlanReview) throw new PlanConflict();
-      const state = await confirmPlan(this.planDraft, edited, this.proposalId);
-      this.guide = state.coachGuide;
-      this.planDraft = null;
-      this.hasPlan = true;
-      this.editingPlan = false;
       const memory = await loadMemory().catch(() => null);
       const memoryContextKey = memory ? contextKey(memory, Date.now()) : "";
       const entries = [];
       if (userText) entries.push({id:crypto.randomUUID(),role:"user",text:userText,memoryContextKey});
       entries.push({id:crypto.randomUUID(),role:"assistant",text:receipt,memoryContextKey});
-      let receiptNotice = "";
-      try {
-        await this.persist(entries);
-      } catch {
-        this.history.push(...entries);
-        receiptNotice = " 聊天回执写入失败。";
-      }
+      const state = await confirmPlan(this.planDraft, edited, this.proposalId, entries);
+      this.mergeHistory(state.committedHistory);
+      this.guide = state.coachGuide;
+      this.planDraft = null;
+      this.hasPlan = true;
+      this.editingPlan = false;
       this.render();
-      this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt + receiptNotice)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
+      this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
     } catch (error) {
       if (error instanceof PlanConflict) {
         const latest = await prefs.load();
@@ -484,7 +481,7 @@ export class CoachView extends HTMLElement {
       if (draft) {
         const saved = await savePlanDraft(draft.input, this.connection.signal, baseline, undefined,
           { message: assistant, inputId: input.id });
-        this.history.push(assistant);
+        this.mergeHistory(saved.committedHistory);
         this.proposalId = saved.planProposal.id;
         this.needsPlanReview = false;
         this.planDraft = saved.coachPlanDraft;

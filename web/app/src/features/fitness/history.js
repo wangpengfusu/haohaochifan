@@ -1,0 +1,110 @@
+// @ts-check
+import { commitAfterReads } from "../../../vendor/idb.js";
+import { shiftDate, todayIso } from "../../lib/date.js";
+
+/** @typedef {import("../../lib/db.js").AppPrefs} Preferences */
+/** @typedef {NonNullable<Preferences["fitnessPlan"]>} Plan */
+/** @typedef {{revision:number, content:Plan|null, validFrom:string, validTo:string|null, zone:string,
+ * recordedAt:string, source:string, basedOn:number|null}} Version */
+/** @typedef {{id:string, localDate:string, activeDay?:string, planRevision:number|null, recordedAt:string|null,
+ * zone:string|null, evidenceType:string, revokedAt:string|null}} Completion */
+
+/** @param {IDBTransaction} tx @param {Preferences} state @param {string} source
+ * @param {Plan|null} [content] @param {string|null} [through] */
+export function saveVersion(tx, state, source, content = state.fitnessPlan ?? null, through = null) {
+  const validFrom = todayIso();
+  if (through !== null && (through < validFrom || shiftDate(through, 0) !== through)) {
+    throw new Error("Invalid training end date");
+  }
+  const revision = state.planRevision ?? 0;
+  tx.objectStore("planRevisions").add({
+    revision, content, validFrom, validTo: through === null ? null : shiftDate(through, 1),
+    recordedAt: new Date().toISOString(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    source, basedOn: through === null ? null : revision - 1,
+  });
+}
+
+/** @param {IDBDatabase} db @param {IDBTransaction} tx */
+export function migratePlans(db, tx) {
+  db.createObjectStore("planRevisions", { keyPath: "revision" }).createIndex("validFrom", "validFrom");
+  const completions = db.createObjectStore("sessionCompletions", { keyPath: "id" });
+  completions.createIndex("activeDay", "activeDay", { unique: true });
+  const prefs = tx.objectStore("prefs").get("singleton");
+  prefs.onsuccess = () => {
+    const state = prefs.result;
+    if (state?.fitnessPlan) saveVersion(tx, state, "migration");
+    for (const day of new Set(state?.fitnessCompletedDates ?? [])) {
+      completions.add({ id: "legacy:" + day, localDate: day, activeDay: day, recordedAt: null, zone: null,
+        planRevision: null, evidenceType: "legacy_date_checkin", revokedAt: null });
+    }
+  };
+}
+
+/** @param {Version[]} versions @param {string} day @param {boolean} temporary */
+function latestVersion(versions, day, temporary) {
+  for (let i = versions.length - 1; i >= 0; i--) {
+    const version = versions[i];
+    if ((version.validTo !== null) === temporary && version.validFrom <= day) return version;
+  }
+  return null;
+}
+
+/** @param {Version[]} versions @param {string} day */
+export function temporaryOn(versions, day) {
+  const latest = latestVersion(versions, day, true);
+  return latest?.validTo && day < latest.validTo ? latest : null;
+}
+
+/** A recorded workout keeps its prescription. A date-only legacy mark has no known prescription.
+ * @param {Version[]} versions @param {string} day @param {Completion} [completed] */
+export function planOn(versions, day, completed) {
+  if (completed) return versions.find(row => row.revision === completed.planRevision)?.content ?? null;
+  const base = latestVersion(versions, day, false)?.content;
+  if (!base) return null;
+  const override = temporaryOn(versions, day)?.content;
+  return override ? { ...override, nutrition: base.nutrition, paused: base.paused } : base;
+}
+
+/** @param {IDBDatabase} db */
+export function readSchedule(db) {
+  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions"], "readonly");
+  return commitAfterReads(tx, [
+    tx.objectStore("prefs").get("singleton"),
+    tx.objectStore("planRevisions").getAll(),
+    tx.objectStore("sessionCompletions").index("activeDay").getAll(),
+  ], (/** @type {Preferences} */ state, /** @type {Version[]} */ versions, /** @type {Completion[]} */ done) => ({
+    plan: state?.fitnessPlan ?? null, revision: state?.planRevision ?? 0, versions,
+    completed: new Map(done.map(entry => [entry.localDate, entry])),
+  }));
+}
+
+/** @param {IDBDatabase} db @param {string} day @param {boolean} completed @param {number} [expectedRevision] */
+export function setCompleted(db, day, completed, expectedRevision) {
+  if (shiftDate(day, 0) !== day) throw new Error("Invalid training date");
+  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions"], "readwrite");
+  const prefs = tx.objectStore("prefs");
+  const events = tx.objectStore("sessionCompletions");
+  return commitAfterReads(tx, [
+    prefs.get("singleton"), tx.objectStore("planRevisions").getAll(), events.index("activeDay").get(day),
+  ], (state, /** @type {Version[]} */ versions, active) => {
+    const dates = new Set(/** @type {string[]} */ (state?.fitnessCompletedDates ?? []));
+    if (Boolean(active) === completed) return [...dates];
+    if (expectedRevision !== undefined && (state?.planRevision ?? 0) !== expectedRevision) {
+      throw new Error("Training plan changed");
+    }
+    const now = new Date().toISOString();
+    if (completed) {
+      const base = latestVersion(versions, day, false);
+      const version = base?.content ? temporaryOn(versions, day) ?? base : null;
+      events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision: version?.revision ?? null,
+        recordedAt: now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, evidenceType: "manual", revokedAt: null });
+      dates.add(day);
+    } else {
+      delete active.activeDay;
+      events.put({ ...active, revokedAt: now });
+      dates.delete(day);
+    }
+    prefs.put({ ...state, id: "singleton", fitnessCompletedDates: [...dates] });
+    return [...dates];
+  });
+}

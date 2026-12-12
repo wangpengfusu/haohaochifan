@@ -1,5 +1,6 @@
 // @ts-check
 import { bodyFacts } from "../lib/coach-guide.js";
+import { planOn } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
 import { dailyTargets, estimatedDailyActiveCalories } from "../lib/chompass-core/formulas.js";
@@ -627,7 +628,8 @@ export class DiaryView extends HTMLElement {
 
     // Macro day types (#60): today's (or the viewed past day's) targets resolve
     // journal-first (frozen actuals) with live plan resolution as fallback.
-    const nutrition = appPrefs.fitnessPlan?.nutrition;
+    const dayPlan = this.date < todayIso() ? planOn((await prefs.schedule()).versions, this.date) : appPrefs.fitnessPlan;
+    const nutrition = dayPlan?.nutrition;
     const approvedNutrition = nutrition?.effectiveFrom && this.date >= nutrition.effectiveFrom ? nutrition : null;
     const baseTargets = prof ? dailyTargets(prof) : approvedNutrition;
     const dayResolved = baseTargets
@@ -941,7 +943,7 @@ export class DiaryView extends HTMLElement {
           : mealOrderFor(entries)
               .map((mealType) => {
                 const mealEntries = entries.filter((entry) => entryMeal(entry) === mealType);
-                const support = mealPlanSupport(appPrefs.fitnessPlan, this.date, today, mealEntries);
+                const support = mealPlanSupport(dayPlan, this.date, today, mealEntries);
                 return mealCard(mealType, mealEntries, chipKeys, energyUnit, support);
               })
               .join("")

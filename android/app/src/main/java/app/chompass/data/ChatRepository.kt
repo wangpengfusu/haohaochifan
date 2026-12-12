@@ -1,6 +1,7 @@
 package app.chompass.data
 
 import app.chompass.models.ChatMessage
+import app.chompass.models.FitnessPlan
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -103,11 +104,28 @@ class ChatRepository internal constructor(
         if (it != turn.expected) throw ChatChanged()
     }
 
-    internal suspend fun appendReply(turn: ChatTurn, message: ChatMessage, saveDraft: suspend () -> Unit) {
+    internal suspend fun appendReply(
+        turn: ChatTurn,
+        message: ChatMessage,
+        draft: FitnessPlan? = null,
+        baseline: PlanBaseline? = null,
+    ) {
         store.access(prefs) { state ->
             if (state != turn.expected) throw ChatChanged()
-            saveDraft()
-            store.append(state, message)
+            if (draft == null) {
+                store.append(state, message)
+            } else {
+                PlanStore(prefs, store).withChat(state, message) {
+                    prefs.propose(it, draft, requireNotNull(baseline), null)
+                }
+            }
+        }
+    }
+
+    internal suspend fun clearWithDraft() {
+        store.access(prefs) { state ->
+            PlanStore(prefs, store).withChat(state, null) { it.copy(draft = null, proposal = null) }
+            store.discardSnapshot()
         }
     }
 

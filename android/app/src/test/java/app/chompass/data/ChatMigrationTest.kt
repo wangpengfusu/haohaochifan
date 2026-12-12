@@ -226,11 +226,11 @@ class ChatMigrationTest {
         repo.checkTurn(turn)
         repo.restoreArchive(repo.exportArchive())
         reject { repo.checkTurn(turn) }
-        reject { repo.appendReply(turn, message(25)) { fail("Stale draft") } }
+        reject { repo.appendReply(turn, message(25)) }
         assertEquals(messages, repo.messages.first())
         val next = repo.turn(messages.last().id, "key")
         val reply = message(25)
-        repo.appendReply(next, reply) {}
+        repo.appendReply(next, reply)
         assertEquals(reply.id.toString(), repo.lastMessageId())
     }
 

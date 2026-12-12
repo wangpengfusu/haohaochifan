@@ -15,6 +15,7 @@ internal const val FOOD_ENTRIES_BUCKET_PREFIX = "foodEntries_"
 
 internal object Keys {
         val USER_PROFILE = stringPreferencesKey("userProfile")
+        val PLANS_IN_ROOM = booleanPreferencesKey("plansInRoomV1")
         val COACH_GUIDE = stringPreferencesKey("zhouzhouGuide")
         val PLAN_REVISION = longPreferencesKey("planRevision")
         val PROFILE_REVISION = longPreferencesKey("profileRevision")

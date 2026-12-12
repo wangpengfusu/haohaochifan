@@ -1,10 +1,7 @@
 package app.chompass.data
 
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.MutablePreferences
-import kotlinx.serialization.Serializable
-import java.security.MessageDigest
-import java.util.UUID
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import app.chompass.debug.DebugTrace
@@ -16,11 +13,7 @@ import app.chompass.models.HomeMacroCardLayout
 import app.chompass.models.HomeFoodLogLayout
 import app.chompass.models.HomeDisplayPreferences
 import app.chompass.models.HomeTopNutrient
-import app.chompass.models.CoachGuide
-import app.chompass.models.validatedDraft
-import app.chompass.models.FitnessPlan
 import app.chompass.models.OptionalNutrientGoals
-import app.chompass.models.UserProfile
 import app.chompass.ui.onboarding.OnboardingDraft
 import app.chompass.ui.theme.AppThemeColor
 import kotlinx.coroutines.flow.Flow
@@ -28,204 +21,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 
 private const val HOME_DISPLAY_LAYOUT_VERSION = 2
-
-// -- User profile -----------------------------------------------------
-internal val PreferencesStore.userProfileImpl: Flow<UserProfile?>
-    get() = objectPref(Keys.USER_PROFILE, UserProfile.serializer())
-
-private fun MutablePreferences.writeVersioned(
-    key: Preferences.Key<String>,
-    revision: Preferences.Key<Long>,
-    encoded: String?,
-) {
-    if (this[key] == encoded) return
-    if (encoded == null) remove(key) else this[key] = encoded
-    this[revision] = (this[revision] ?: 0L) + 1
-}
-
-internal suspend fun PreferencesStore.setUserProfileImpl(profile: UserProfile) {
-    dataStore.edit { it.writeVersioned(Keys.USER_PROFILE, Keys.PROFILE_REVISION,
-        json.encodeToString(UserProfile.serializer(), profile)) }
-}
-
-internal val PreferencesStore.fitnessPlanImpl: Flow<FitnessPlan?>
-    get() = objectPref(Keys.FITNESS_PLAN, FitnessPlan.serializer())
-
-internal suspend fun PreferencesStore.setFitnessPlanImpl(plan: FitnessPlan?) {
-    dataStore.edit { data ->
-        data.writeVersioned(Keys.FITNESS_PLAN, Keys.PLAN_REVISION,
-            plan?.let { json.encodeToString(FitnessPlan.serializer(), it.normalized()) })
-    }
-}
-
-val PreferencesStore.fitnessCompletedDates: Flow<Set<String>>
-    get() = dataStore.data.map { it[Keys.FITNESS_COMPLETED_DATES].orEmpty() }
-
-suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean) {
-    dataStore.edit { data ->
-        val dates = data[Keys.FITNESS_COMPLETED_DATES].orEmpty()
-        data[Keys.FITNESS_COMPLETED_DATES] = if (completed) dates + date else dates - date
-    }
-}
-
-internal suspend fun PreferencesStore.completeWelcome(defaultPlan: FitnessPlan) {
-    dataStore.edit { data ->
-        if (data[Keys.ONBOARDING_COMPLETED] != true && data[Keys.FITNESS_PLAN] == null) {
-            data.writeVersioned(Keys.FITNESS_PLAN, Keys.PLAN_REVISION, json.encodeToString(FitnessPlan.serializer(), defaultPlan))
-        }
-        data[Keys.ONBOARDING_COMPLETED] = true
-    }
-}
-
-suspend fun PreferencesStore.updateFitnessPlan(
-    expected: FitnessPlan,
-    days: List<Int>,
-    minutes: Int,
-    title: String,
-    instructions: String,
-) {
-    require(title.isNotBlank()) { "计划名称不能为空" }
-    require(instructions.isNotBlank()) { "训练内容不能为空" }
-    require(title.length <= 100 && instructions.length <= 5000)
-    require(days.isNotEmpty() && days.distinct().size == days.size && days.all { it in 1..7 })
-    require(minutes in 10..180)
-    dataStore.edit { data ->
-        val saved = data[Keys.FITNESS_PLAN]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
-        check(saved == expected)
-        val updated = expected.copy(
-            trainingDays = days.sorted(),
-            sessionMinutes = minutes,
-            title = title.trim(),
-            instructions = instructions.trim(),
-        )
-        data.writeVersioned(Keys.FITNESS_PLAN, Keys.PLAN_REVISION, json.encodeToString(FitnessPlan.serializer(), updated))
-    }
-}
-
-val PreferencesStore.coachGuide: Flow<app.chompass.models.CoachGuide>
-    get() = objectPref(Keys.COACH_GUIDE, app.chompass.models.CoachGuide.serializer()).map { it ?: app.chompass.models.CoachGuide() }
-
-suspend fun PreferencesStore.saveCoachGuide(value: app.chompass.models.CoachGuide) =
-    setObjectPref(Keys.COACH_GUIDE, app.chompass.models.CoachGuide.serializer(), value)
-
-val PreferencesStore.coachPlanDraft: Flow<FitnessPlan?>
-    get() = objectPref(Keys.COACH_PLAN_DRAFT, FitnessPlan.serializer())
-
-private fun digest(value: String?): String = MessageDigest.getInstance("SHA-256")
-    .digest(value.orEmpty().toByteArray()).joinToString("") { "%02x".format(it) }
-
-@Serializable
-data class PlanBaseline(
-    val planRevision: Long,
-    val profileRevision: Long,
-    val planHash: String,
-    val profileHash: String,
-)
-
-private fun Preferences.baseline() = PlanBaseline(
-    this[Keys.PLAN_REVISION] ?: 0, this[Keys.PROFILE_REVISION] ?: 0,
-    digest(this[Keys.FITNESS_PLAN]), digest(this[Keys.USER_PROFILE]),
-)
-
-@Serializable
-private data class Proposal(val id: String, val baseline: PlanBaseline)
-
-data class PlanPreview(val plan: FitnessPlan, val id: String?, val needsReview: Boolean)
-
-class PlanConflict : IllegalStateException("计划或个人信息已更新，请重新预览草案。")
-
-@Serializable
-data class PlanReceipt(val operationId: String, val payloadHash: String, val planRevision: Long)
-
-suspend fun PreferencesStore.planBaseline() = dataStore.data.first().baseline()
-
-val PreferencesStore.planPreview: Flow<PlanPreview?>
-    get() = dataStore.data.map { data ->
-        val raw = data[Keys.COACH_PLAN_DRAFT] ?: return@map null
-        val plan = json.decodeFromString(FitnessPlan.serializer(), raw)
-        val proposal = data[Keys.PLAN_PROPOSAL]?.let { json.decodeFromString(Proposal.serializer(), it) }
-        PlanPreview(plan, proposal?.id, proposal?.baseline != data.baseline())
-    }
-
-suspend fun PreferencesStore.storeCoachPlanDraft(
-    plan: FitnessPlan?,
-    baseline: PlanBaseline? = null,
-    refresh: PlanPreview? = null,
-) {
-    dataStore.edit { data ->
-        if (plan == null) {
-            data.remove(Keys.COACH_PLAN_DRAFT)
-            data.remove(Keys.PLAN_PROPOSAL)
-            return@edit
-        }
-        val current = data.baseline()
-        if (baseline != null && baseline != current) throw PlanConflict()
-        if (refresh != null) {
-            val id = data[Keys.PLAN_PROPOSAL]?.let { json.decodeFromString(Proposal.serializer(), it).id }
-            val saved = data[Keys.COACH_PLAN_DRAFT]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
-            if (refresh.id != id || saved != refresh.plan) throw PlanConflict()
-        }
-        data[Keys.COACH_PLAN_DRAFT] = json.encodeToString(FitnessPlan.serializer(), plan.validatedDraft())
-        val proposal = Proposal(UUID.randomUUID().toString(), current)
-        data[Keys.PLAN_PROPOSAL] = json.encodeToString(Proposal.serializer(), proposal)
-    }
-}
-
-suspend fun PreferencesStore.confirmCoachPlan(
-    expected: FitnessPlan,
-    edited: FitnessPlan,
-    operationId: String? = null,
-): PlanReceipt {
-    val validated = edited.validatedDraft()
-    val payload = digest(json.encodeToString(ListSerializer(FitnessPlan.serializer()), listOf(expected, validated)))
-    val serializer = ListSerializer(PlanReceipt.serializer())
-    lateinit var receipt: PlanReceipt
-    dataStore.edit { data ->
-        val proposal = data[Keys.PLAN_PROPOSAL]?.let { json.decodeFromString(Proposal.serializer(), it) }
-        val id = operationId ?: proposal?.id ?: throw PlanConflict()
-        val history = data[Keys.PLAN_RECEIPTS]?.let { json.decodeFromString(serializer, it) }.orEmpty()
-        history.firstOrNull { it.operationId == id }?.let {
-            if (it.payloadHash != payload) throw PlanConflict()
-            receipt = it
-            return@edit
-        }
-        val draft = data[Keys.COACH_PLAN_DRAFT]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
-        if (draft != expected || proposal?.id != id || proposal.baseline != data.baseline()) throw PlanConflict()
-        val previous = data[Keys.FITNESS_PLAN]?.let { json.decodeFromString(FitnessPlan.serializer(), it) }
-        val plan = validated.copy(nutrition = validated.nutrition?.copy(effectiveFrom = java.time.LocalDate.now().toString()) ?: previous?.nutrition)
-        plan.nutrition?.takeIf { validated.nutrition != null }?.let { nutrition ->
-            data[Keys.USER_PROFILE]?.let { raw ->
-                val profile = json.decodeFromString(UserProfile.serializer(), raw)
-                data.writeVersioned(Keys.USER_PROFILE, Keys.PROFILE_REVISION, json.encodeToString(UserProfile.serializer(), nutrition.applyTo(profile)))
-            }
-        }
-        data.writeVersioned(Keys.FITNESS_PLAN, Keys.PLAN_REVISION, json.encodeToString(FitnessPlan.serializer(), plan))
-        data.remove(Keys.COACH_PLAN_DRAFT)
-        data.remove(Keys.PLAN_PROPOSAL)
-        receipt = PlanReceipt(id, payload, data[Keys.PLAN_REVISION] ?: 0L)
-        data[Keys.PLAN_RECEIPTS] = json.encodeToString(serializer, history + receipt)
-        val guide = data[Keys.COACH_GUIDE]?.let { json.decodeFromString(CoachGuide.serializer(), it) } ?: CoachGuide()
-        data[Keys.COACH_GUIDE] = json.encodeToString(CoachGuide.serializer(), guide.copy(stage = CoachGuide.Stage.DONE))
-    }
-    return receipt
-}
-
-suspend fun PreferencesStore.confirmCoachDetails(patch: CoachGuide) {
-    dataStore.edit { data ->
-        val old = data[Keys.COACH_GUIDE]?.let { json.decodeFromString(CoachGuide.serializer(), it) } ?: CoachGuide()
-        val next = old.copy(stage = if (old.stage == CoachGuide.Stage.DONE) old.stage else CoachGuide.Stage.PLAN,
-            heightCm = patch.heightCm ?: old.heightCm, weightKg = patch.weightKg ?: old.weightKg,
-            fatPercent = patch.fatPercent ?: old.fatPercent)
-        data[Keys.COACH_GUIDE] = json.encodeToString(CoachGuide.serializer(), next)
-        data[Keys.USER_PROFILE]?.let { raw ->
-            val p = json.decodeFromString(UserProfile.serializer(), raw)
-            data.writeVersioned(Keys.USER_PROFILE, Keys.PROFILE_REVISION, json.encodeToString(UserProfile.serializer(), p.copy(
-                heightCm = patch.heightCm ?: p.heightCm, weightKg = patch.weightKg ?: p.weightKg,
-                bodyFatPercentage = patch.fatPercent?.div(100) ?: p.bodyFatPercentage,
-                bodyFatUpdatedAt = if (patch.fatPercent != null) java.time.Instant.now() else p.bodyFatUpdatedAt)))
-        }
-    }
-}
 
 // -- Goal journal (Codeberg #60) -----------------------------------------------
 
@@ -239,10 +34,10 @@ internal suspend fun PreferencesStore.setGoalJournalImpl(entries: List<GoalJourn
 
 // -- Onboarding -------------------------------------------------------
 internal val PreferencesStore.hasCompletedOnboardingImpl: Flow<Boolean>
-    get() = boolPref(Keys.ONBOARDING_COMPLETED, false)
+    get() = plans.states.map { it.onboarded }.distinctUntilChanged()
 
 internal suspend fun PreferencesStore.setOnboardingCompletedImpl(value: Boolean) =
-    setBoolPref(Keys.ONBOARDING_COMPLETED, value)
+    plans.write("onboarding") { it.copy(onboarded = value) }
 
 internal val PreferencesStore.onboardingDraftImpl: Flow<OnboardingDraft?>
     get() = objectPref(Keys.ONBOARDING_DRAFT, OnboardingDraft.serializer())
@@ -639,7 +434,7 @@ internal suspend fun PreferencesStore.setLastRecalcSignatureVersionImpl(value: I
     dataStore.edit { it[Keys.LAST_RECALC_SIGNATURE_VERSION] = value }
 }
 
-/** Splash-path prefs from one DataStore read (onboarding + theme + language). */
+/** Resolve onboarding from the plan unit and display preferences from DataStore. */
 data class ColdStartPrefs(
     val onboarded: Boolean,
     val appearanceMode: String,
@@ -657,4 +452,4 @@ internal fun Preferences.toColdStartPrefs(): ColdStartPrefs = ColdStartPrefs(
 )
 
 internal suspend fun PreferencesStore.readColdStartPrefsImpl(): ColdStartPrefs =
-    dataStore.data.first().toColdStartPrefs()
+    dataStore.data.first().toColdStartPrefs().copy(onboarded = hasCompletedOnboarding.first())

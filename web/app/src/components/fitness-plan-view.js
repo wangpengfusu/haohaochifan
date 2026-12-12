@@ -3,6 +3,7 @@ import { escapeHtml } from "../lib/ui/html.js";
 import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
+import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
 
@@ -18,6 +19,8 @@ function copy() {
     view: "查看动作", empty: "这一周还没有安排", create: "和 Luli 制定计划",
     paused: "训练计划已暂停", pause: "暂停训练", resume: "恢复训练",
     complete: "标记完成", undo: "撤销完成",
+    unknown: "历史安排未知", through: "临时训练至（含当天）", permanent: "留空修改长期计划",
+    replace: "设置结束日期会从今天起替换当前临时训练。",
     noActions: "可以和 Luli 补充这次训练的动作安排。",
     tip: "先用轻负荷把动作做稳，每组之间留一点休息时间。",
     restTip: "想动一动的话，可以轻松散步或做几下舒展。",
@@ -30,6 +33,8 @@ function copy() {
     view: "View workout", empty: "Your week is open", create: "Create a plan with Luli",
     paused: "Training paused", pause: "Pause training", resume: "Resume training",
     complete: "Mark complete", undo: "Undo completion",
+    unknown: "Schedule unknown", through: "Temporary training through", permanent: "Leave blank to edit the ongoing plan",
+    replace: "An end date replaces the temporary schedule starting today.",
     noActions: "Ask Luli to add exercises for this session.",
     tip: "Start with a light load and leave time to rest between sets.",
     restTip: "A light walk or a little stretching is an option if you feel like moving.",
@@ -69,7 +74,8 @@ export class FitnessPlanView extends HTMLElement {
     super();
     /** @type {Plan} */
     this.plan = null;
-    this.completed = new Set();
+    /** @type {Awaited<ReturnType<typeof prefs.schedule>>} */
+    this.schedule = null;
     this.today = todayIso();
     this.selected = this.today;
     this.week = weekStart(this.today);
@@ -79,10 +85,12 @@ export class FitnessPlanView extends HTMLElement {
   }
 
   async connectedCallback() {
-    const [state, user, weight, fat] = await Promise.all([prefs.load(), profile.load(), weights.all(), bodyFat.all()]);
+    const [state, user, weight, fat, schedule] = await Promise.all([
+      prefs.load(), profile.load(), weights.all(), bodyFat.all(), prefs.schedule(),
+    ]);
     if (!this.isConnected) return;
-    this.plan = state.fitnessPlan;
-    this.completed = new Set(state.fitnessCompletedDates);
+    this.schedule = schedule;
+    this.plan = schedule.plan;
     this.bodyData = {
       user, guide: state.coachGuide,
       weightUnit: state.weightUnit === "lb" ? "lb" : "kg",
@@ -97,7 +105,8 @@ export class FitnessPlanView extends HTMLElement {
 
   render() {
     const c = copy();
-    const plan = this.plan;
+    const plan = planOn(this.schedule.versions, this.today);
+    const temporary = temporaryOn(this.schedule.versions, this.today);
     const days = [...new Set(plan?.trainingDays)].filter(day => weekdays.includes(day)).sort();
     const minutes = Math.min(180, Math.max(10, plan?.sessionMinutes ?? 30));
     this.innerHTML = `
@@ -108,12 +117,12 @@ export class FitnessPlanView extends HTMLElement {
         </header>
         ${plan ? `<section class="fitness-overview" aria-label="${c.plan}">
           <img src="./icons/luli.png" alt="">
-          <p>${c.plan}</p><h2>${escapeHtml(plan.title || c.title)}</h2>
+          <p>${temporary ? c.through + " " + shiftDate(temporary.validTo, -1) : c.plan}</p><h2>${escapeHtml(plan.title || c.title)}</h2>
           <div class="fitness-overview__metrics">
             <button type="button" data-calendar><strong>${days.length} <small>${c.days}</small></strong>${c.frequency}<span aria-hidden="true">›</span></button>
             <button type="button" data-duration><strong>${minutes} <small>${c.minutes}</small></strong>${c.duration}<span aria-hidden="true">›</span></button>
           </div>
-        </section>${this.renderWeek(days, minutes)}`
+        </section>${this.renderWeek()}`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
         ${renderFitnessProfile({
           ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
@@ -133,8 +142,8 @@ export class FitnessPlanView extends HTMLElement {
         /** @type {HTMLElement} */ (this.querySelector(selector))?.focus({ preventScroll: true });
       });
     });
-    this.querySelector("[data-edit]")?.addEventListener("click", () => this.openEditor(days, minutes));
-    this.querySelector("[data-duration]")?.addEventListener("click", () => this.openEditor(days, minutes, true));
+    this.querySelector("[data-edit]")?.addEventListener("click", () => this.openEditor());
+    this.querySelector("[data-duration]")?.addEventListener("click", () => this.openEditor(true));
     this.querySelector("[data-calendar]")?.addEventListener("click", () => {
       const selected = this.querySelector("[data-fitness-date][aria-pressed=true]");
       selected?.scrollIntoView({ block: "nearest" });
@@ -149,54 +158,66 @@ export class FitnessPlanView extends HTMLElement {
     });
     this.querySelector("[data-previous-week]")?.addEventListener("click", () => this.changeWeek(-7));
     this.querySelector("[data-next-week]")?.addEventListener("click", () => this.changeWeek(7));
-    this.querySelector("[data-view-workout]")?.addEventListener("click", () => this.openWorkout(days));
+    this.querySelector("[data-view-workout]")?.addEventListener("click", () => this.openWorkout());
   }
 
-  /** @param {number[]} days @param {number} minutes */
-  renderWeek(days, minutes) {
+  renderWeek() {
     const c = copy();
     const entries = weekdays.map(day => {
       const date = shiftDate(this.week, day - 1);
-      return { date, day, planned: !this.plan.paused && days.includes(day), done: this.completed.has(date) };
+      const completion = this.schedule.completed.get(date);
+      const plan = planOn(this.schedule.versions, date, completion);
+      return { date, day, plan, planned: Boolean(plan && !plan.paused && plan.trainingDays.includes(day)), done: Boolean(completion) };
     });
     const selected = entries.find(entry => entry.date === this.selected);
-    const done = entries.filter(entry => entry.done).length;
-    const total = done + entries.filter(entry => entry.planned && !entry.done).length;
+    const done = entries.filter(entry => entry.planned && entry.done).length;
+    const total = entries.filter(entry => entry.planned).length;
     const training = selected.planned || selected.done;
-    const session = readSession(this.plan.instructions || "", days.indexOf(selected.day) + 1);
+    const session = readSession(selected.plan?.instructions || "", (selected.plan?.trainingDays ?? []).indexOf(selected.day) + 1);
+    const status = selected.plan ? c.rest : c.unknown;
     const format = new Intl.DateTimeFormat(getActiveLocale(), { month: "short", day: "numeric" });
     const label = new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short" });
     const current = this.week === weekStart(this.today);
+    const weekTitle = this.plan.paused ? c.paused : c.thisWeek;
     return `<article class="card fitness-plan-view__week">
       <div class="fitness-plan-view__week-head">
-        <div><h2>${this.plan.paused ? c.paused : current ? c.thisWeek : c.pastWeek}</h2>
+        <div><h2>${current ? weekTitle : c.pastWeek}</h2>
         <p>${format.formatRange(localDate(this.week), localDate(entries[6].date))}</p></div>
         <div class="fitness-week-actions">
           <button type="button" data-previous-week aria-label="${c.previous}">‹</button>
           <button type="button" data-next-week aria-label="${c.next}" ${current ? "disabled" : ""}>›</button>
         </div>
-        <div class="fitness-week-count">${c.count} <b>${done} / ${total}</b><progress value="${done}" max="${total || 1}" aria-label="${c.count}"></progress></div>
+        <div class="fitness-week-count">${entries.some(entry => entry.plan)
+          ? `${c.count} <b>${done} / ${total}</b><progress value="${done}" max="${total || 1}" aria-label="${c.count}"></progress>` : c.unknown}</div>
       </div>
       <div class="fitness-plan-view__days">
-        ${entries.map(({date, planned, done}) => {
+        ${entries.map(({date, plan, planned, done}) => {
           const today = date === this.today;
-          const badge = done && date < this.today ? c.trained : today ? (done ? c.done : c.today) : "";
+          let badge = "";
+          if (today) badge = done ? c.done : c.today;
+          if (done && date < this.today) badge = c.trained;
           const weekday = label.format(localDate(date)).replace(/^周/, "");
-          const status = done ? badge || c.done : planned ? c.training : c.rest;
+          let status = plan ? c.rest : c.unknown;
+          let symbol = plan ? " " : "–";
+          if (planned) {
+            status = c.training;
+            symbol = "•";
+          }
+          if (done) status = badge || c.done;
           return `<button type="button" class="fitness-day${planned || done ? " is-training" : ""}" data-fitness-date="${date}"
             aria-label="${date} · ${status}" aria-pressed="${date === this.selected}" ${today ? 'aria-current="date"' : ""}>
             <span>${weekday}</span><strong>${localDate(date).getDate()}</strong>
-            <small class="${badge && done && date < this.today ? "fitness-completed" : ""}">${badge || (planned ? "•" : " ")}</small>
+            <small class="${badge && done && date < this.today ? "fitness-completed" : ""}">${badge || symbol}</small>
           </button>`;
         }).join("")}
       </div>
       <div class="fitness-day-legend"><span>${c.training}</span><span>${c.rest}</span></div>
       <div class="fitness-session">
-        <div><h3>${escapeHtml(training ? session?.title || c.training : c.rest)}</h3>
-          ${training ? `<p>${minutes} ${c.minutes}${selected.done ? ` · ${c.done}` : ""}</p>` : ""}
+        <div><h3>${escapeHtml(training && selected.plan ? session?.title || c.training : status)}</h3>
+          ${training && selected.plan ? `<p>${Number(selected.plan.sessionMinutes)} ${c.minutes}${selected.done ? ` · ${c.done}` : ""}</p>` : ""}
         </div>
         ${training ? `<button type="button" class="btn btn--primary" data-view-workout>${c.view} <span aria-hidden="true">›</span></button>` : ""}
-        <p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(training ? session?.sections["提示"] || c.tip : c.restTip)}</p>
+        ${selected.plan ? `<p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(training ? session?.sections["提示"] || c.tip : c.restTip)}</p>` : ""}
       </div>
       <a class="fitness-plan-view__pause" href="#/coach?request=${this.plan.paused ? "resume-plan" : "pause-plan"}">${this.plan.paused ? c.resume : c.pause}</a>
     </article>`;
@@ -222,10 +243,13 @@ export class FitnessPlanView extends HTMLElement {
     return dialog;
   }
 
-  /** @param {number[]} days @param {number} minutes @param {boolean} focusDuration */
-  openEditor(days, minutes, focusDuration = false) {
+  /** @param {boolean} focusDuration */
+  openEditor(focusDuration = false) {
     const c = copy();
     const expected = this.plan;
+    const expectedRevision = this.schedule.revision;
+    const days = expected.trainingDays;
+    const minutes = expected.sessionMinutes;
     const day = new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short" });
     const dialog = this.dialog(c.edit, `
       <form data-rhythm>
@@ -240,6 +264,10 @@ export class FitnessPlanView extends HTMLElement {
         </label>
         <label class="fitness-editor-text">${c.instructions}
           <textarea name="instructions" rows="4" maxlength="5000">${escapeHtml(expected?.instructions ?? "")}</textarea>
+        </label>
+        <label class="fitness-editor-text">${c.through}
+          <input type="date" name="through" min="${this.today}">
+          <small>${c.permanent}. ${temporaryOn(this.schedule.versions, this.today) ? c.replace : ""}</small>
         </label>
         <a href="#/coach?request=edit-plan">${c.editWithLuli}</a>
         <button class="btn btn--primary" type="submit">${t("action.save")}</button>
@@ -262,12 +290,15 @@ export class FitnessPlanView extends HTMLElement {
       update();
       try {
         const values = new FormData(form);
-        this.plan = await prefs.updateFitnessPlan(expected, {
+        await prefs.updateFitnessPlan(expected, {
+          expectedRevision, through: String(values.get("through") ?? ""),
           trainingDays: values.getAll("day").map(Number),
           sessionMinutes: Number(values.get("minutes")),
           title: String(values.get("title") ?? ""),
           instructions: String(values.get("instructions") ?? ""),
         });
+        this.schedule = await prefs.schedule();
+        this.plan = this.schedule.plan;
         dialog.close();
         this.render();
         /** @type {HTMLElement} */ (this.querySelector(focusDuration ? "[data-duration]" : "[data-edit]"))?.focus({ preventScroll: true });
@@ -282,17 +313,18 @@ export class FitnessPlanView extends HTMLElement {
     if (focusDuration) range.focus();
   }
 
-  /** @param {number[]} days */
-  openWorkout(days) {
+  openWorkout() {
     const c = copy();
     const date = this.selected;
+    const plan = planOn(this.schedule.versions, date, this.schedule.completed.get(date));
+    const days = plan?.trainingDays ?? [];
     const order = days.indexOf((localDate(date).getDay() + 6) % 7 + 1) + 1;
-    const session = readSession(this.plan.instructions || "", order);
+    const session = readSession(plan?.instructions || "", order);
     const phases = phaseLabels.flatMap((key, index) => session?.sections[key] ? [{ label: c.stages[index], text: session.sections[key] }] : []);
-    const done = this.completed.has(date);
+    const done = this.schedule.completed.has(date);
     const dialog = this.dialog(session?.title || c.training, `
       ${phases.length ? `<div class="fitness-phases">${phases.map(({label}, index) => `<button class="chip" type="button" data-phase="${index}" aria-pressed="${index === 0}">${label}</button>`).join("")}</div>` : ""}
-      <p class="fitness-actions" aria-live="polite">${escapeHtml(phases[0]?.text || session?.body || this.plan.instructions || c.noActions)}</p>
+      <p class="fitness-actions" aria-live="polite">${escapeHtml(phases[0]?.text || session?.body || plan?.instructions || c.noActions)}</p>
       <p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(session?.sections["提示"] || c.tip)}</p>
       ${date <= this.today ? `<button type="button" class="btn btn--primary" data-fitness-complete>${done ? c.undo : c.complete}</button>` : ""}`);
     const buttons = [...dialog.querySelectorAll("[data-phase]")];
@@ -306,7 +338,9 @@ export class FitnessPlanView extends HTMLElement {
       this.saving = true;
       mark.disabled = true;
       try {
-        this.completed = new Set(await prefs.setFitnessCompleted(date, !done));
+        await prefs.setFitnessCompleted(date, !done, this.schedule.revision);
+        this.schedule = await prefs.schedule();
+        this.plan = this.schedule.plan;
         dialog.close();
         this.render();
         /** @type {HTMLElement} */ (this.querySelector("[data-view-workout]"))?.focus({ preventScroll: true });

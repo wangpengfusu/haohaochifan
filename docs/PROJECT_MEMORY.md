@@ -214,6 +214,12 @@ PWA 离线清单由 TypeScript AST 遍历模块依赖并纳入 HTML、CSS、语�
 
 Android 的 [ChatRepository](../android/app/src/main/java/app/chompass/data/ChatRepository.kt) 与旧 PreferencesStore 聊天接口共用 [Room v1](../android/app/src/main/java/app/chompass/data/ChatDatabase.kt)。[迁移入口](../android/app/src/main/java/app/chompass/data/ChatStore.kt) 在首次访问时先恢复未完成的清空操作，再将旧 JSON 写为可校验快照，按 100 条事务续传。回读核对消息、来源指纹和附件后激活数据库并移除旧键。消息按会话内序号分页，每页 40 条。恢复或清空会更换会话版本，使旧游标、待写入回复和恢复预览失效。模型读取最近 20 条中的同一记忆上下文，过滤当前输入、本地来源和缩略图。
 
-缩略图按 SHA-256 去重并分为 128 KiB 数据块。[独立聊天归档](../android/app/src/main/java/app/chompass/data/ChatArchive.kt) 包含版本、来源提交、时间、消息和缩略图，[数据设置](../android/app/src/main/java/app/chompass/ui/settings/ChatArchiveSection.kt) 提供导出与确认覆盖恢复。迁移快照保留至清空，后续新写入以当前 Room 和新导出为准。计划草案仍在 DataStore，Android 的草案与消息跨库写入需要后续计划迁移共同处理。
+缩略图按 SHA-256 去重并分为 128 KiB 数据块。[独立聊天归档](../android/app/src/main/java/app/chompass/data/ChatArchive.kt) 包含版本、来源提交、时间、消息和缩略图，[数据设置](../android/app/src/main/java/app/chompass/ui/settings/ChatArchiveSection.kt) 提供导出与确认覆盖恢复。迁移快照保留至清空，后续新写入以当前 Room 和新导出为准。计划与消息的联合提交从 Room v2 起生效。
 
 PWA 在 [IndexedDB 聊天入口](../web/app/src/lib/db.js) 持久化旧消息补齐的 ID，追加时在事务内合并最新记录，保留最近 40 条。[计划草案](../web/app/src/lib/coach-plan.js) 与对应模型回复在同一事务内检查输入消息和计划基线并写入。双端聊天均为客户端本地数据。
+
+## 计划与档案的权威数据源（2026-12-12）
+
+Android [Room v2](../android/app/schemas/app.chompass.data.ChatDatabase/2.json) 将个人档案、引导、草案、计划、版本、回执和打卡共同迁移。[PlanStore](../android/app/src/main/java/app/chompass/data/PlanStore.kt) 首次读取时校验旧源私有快照与事务回读结果，激活后移除偏好旧键。设置可单独导出及恢复计划归档，恢复使未确认的旧预览失效。[PlanRepository](../android/app/src/main/java/app/chompass/data/PlanRepository.kt) 与聊天共用一个数据库事务，草案与模型回复、正式计划与确认回执分别共同提交。DataStore 与 Room 按实际文件路径复用。
+
+PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompletions 保存历史，同一事务提交确认及聊天回执。[Android](../android/app/src/main/java/app/chompass/data/PlanHistory.kt) 与 [Web](../web/app/src/features/fitness/history.js) 都按本地日历左闭右开区间解析计划。临时训练从今天起替换既有临时安排，到期恢复查询日有效的长期版本。打卡保留完成时的训练版本，撤销保留时间。旧日期打卡保留未知时区与未知处方，缺少历史依据的日期不计入应练分母。

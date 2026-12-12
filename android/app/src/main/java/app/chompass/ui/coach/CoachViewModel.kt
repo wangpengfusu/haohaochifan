@@ -296,10 +296,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             val pendingPlan = container.prefs.planPreview.first()
             if (imageBytes == null && isPlanConfirmation(trimmed) && pendingPlan != null) {
                 if (pendingPlan.needsReview) throw PlanConflict()
-                container.prefs.confirmCoachPlan(pendingPlan.plan, pendingPlan.plan, pendingPlan.id)
                 val receipt = planConfirmationReceipt(pendingPlan.plan)
-                runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT,
-                    content = receipt, memoryContextKey = historyKey)) }
+                container.prefs.confirmCoachPlan(pendingPlan.plan, pendingPlan.plan, pendingPlan.id,
+                    ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt, memoryContextKey = historyKey))
                 retryMessage = null
                 retryImage = null
                 _ui.value = _ui.value.copy(sending = false, savedNotice = receipt)
@@ -341,9 +340,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     },
                 )
                 val reply = ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = historyKey)
-                container.chatRepository.appendReply(turn, reply) {
-                    result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it, baseline) }
-                }
+                container.chatRepository.appendReply(turn, reply, result.proposedPlan, baseline)
                 _ui.value = _ui.value.copy(
                     sending = false,
                     memorySources = memorySelection,
@@ -499,9 +496,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
     fun confirmPlan(expected: PlanPreview, edited: FitnessPlan) {
         val receipt = planConfirmationReceipt(edited)
         saveConfirmed(receipt) {
-            container.prefs.confirmCoachPlan(expected.plan, edited, expected.id ?: throw PlanConflict())
-            runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt,
-                memoryContextKey = container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()))) }
+            val message = ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt,
+                memoryContextKey = container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()))
+            container.prefs.confirmCoachPlan(expected.plan, edited, expected.id ?: throw PlanConflict(), message)
         }
     }
 
@@ -526,8 +523,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
         viewModelScope.launch {
             try {
-                container.chatRepository.clear()
-                container.prefs.storeCoachPlanDraft(null)
+                container.chatRepository.clearWithDraft()
                 retryMessage = null
                 retryImage = null
                 composer.sent()
