@@ -169,6 +169,9 @@ android {
         getByName("test") {
             kotlin.srcDir("src/grounded/java")
         }
+        getByName("testRelease") {
+            kotlin.srcDir("src/debug/java/app/chompass/services/fixtures")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -228,6 +231,7 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
+    implementation(project(":core:model"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

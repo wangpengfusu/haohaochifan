@@ -81,7 +81,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
                                 Text(row.value)
                                 val status = when {
                                     row.paused -> "暂停引用"
-                                    row.until != null && row.until <= System.currentTimeMillis() -> "已到期"
+                                    row.until?.let { it <= System.currentTimeMillis() } == true -> "已到期"
                                     current.active(System.currentTimeMillis()).any { it.id == row.id } -> "可引用"
                                     else -> "当前未引用"
                                 }

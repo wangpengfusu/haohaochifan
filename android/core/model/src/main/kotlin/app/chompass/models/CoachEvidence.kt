@@ -4,9 +4,9 @@ import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class EvidenceWindow(val taskType: String, val fromDate: String, val toDateExclusive: String)
+data class EvidenceWindow(val taskType: String, val fromDate: String, val toDateExclusive: String)
 
-internal fun evidenceWindow(query: String, today: LocalDate): EvidenceWindow {
+fun evidenceWindow(query: String, today: LocalDate): EvidenceWindow {
     val lastWeek = Regex("上周|上星期|last week", RegexOption.IGNORE_CASE).containsMatchIn(query)
     val thisWeek = Regex("这周|本周|this week", RegexOption.IGNORE_CASE).containsMatchIn(query)
     val task = when {
@@ -26,7 +26,7 @@ internal fun evidenceWindow(query: String, today: LocalDate): EvidenceWindow {
 }
 
 @Serializable
-internal data class DailyEvidence(
+data class DailyEvidence(
     val date: String,
     val loggedKcal: Int?,
     val coverage: String,
@@ -37,7 +37,7 @@ internal data class DailyEvidence(
 )
 
 @Serializable
-internal data class CoachEvidence(
+data class CoachEvidence(
     val query: EvidenceWindow,
     val days: List<DailyEvidence>,
     val loggedDays: Int,
@@ -50,7 +50,7 @@ internal data class CoachEvidence(
     val calculationVersion: Int = 1,
 )
 
-internal fun summarizeEvidence(window: EvidenceWindow, days: List<DailyEvidence>): CoachEvidence {
+fun summarizeEvidence(window: EvidenceWindow, days: List<DailyEvidence>): CoachEvidence {
     val logged = days.mapNotNull { it.loggedKcal }
     val complete = days.filter { it.coverage == "complete" }.mapNotNull { it.loggedKcal }
     val scheduled = days.filter { it.scheduled == true }

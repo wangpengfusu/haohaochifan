@@ -311,7 +311,7 @@ class ProgressViewModel(private val container: AppContainer) : ViewModel() {
                 // day from the aggregate cache instead of the year of FoodEntry
                 // rows — All-range compute never holds the full diary in memory.
                 combine(
-                    container.foodRepository.dailyTotalsBetween(start, end),
+                    container.diaryQuery.dailyTotalsBetween(start, end),
                     container.prefs.untrackedDays,
                 ) { totals, untracked ->
                     ProgressSnapshot(

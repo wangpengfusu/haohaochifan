@@ -1,5 +1,7 @@
 package app.chompass.ui.home
 
+import app.chompass.services.ai.EntryAnalysisPhase
+import app.chompass.services.ai.FoodAnalysisProgress
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -1465,7 +1467,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             .launchIn(viewModelScope)
         combine(
             container.profileRepository.profile,
-            _selectedDate.flatMapLatest { day -> container.foodRepository.entriesForDate(day) },
+            _selectedDate.flatMapLatest { day -> container.diaryQuery.entriesForDate(day) },
             container.foodRepository.favoriteKeys,
             container.prefs.foodLogSortOrder,
             _selectedDate
@@ -1664,7 +1666,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             },
             container.prefs.waterFoodWaterEnabled,
             container.profileRepository.profile,
-            container.foodRepository.entriesForDate(LocalDate.now()),
+            container.diaryQuery.entriesForDate(LocalDate.now()),
         ) { prefs, foodWater, profile, todayEntries ->
             if (!prefs.dynamicEnabled) {
                 prefs.manualGoalMl to false
@@ -1749,7 +1751,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         // (one "today's caffeine" number; the limit applies to both sources).
         combine(
             container.caffeineRepository.entries,
-            _selectedDate.flatMapLatest { day -> container.foodRepository.entriesForDate(day) },
+            _selectedDate.flatMapLatest { day -> container.diaryQuery.entriesForDate(day) },
             _selectedDate,
         ) { entries, foodEntries, day ->
             val zone = ZoneId.systemDefault()
@@ -1940,7 +1942,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     mealId = MealType.currentMealId,
                     name = container.appContext.getString(milkKind.labelRes),
                 )
-                container.foodRepository.addEntry(food)
+                container.mealWriter.addEntry(food)
                 food.id
             } else {
                 null
@@ -1966,7 +1968,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             val linked = existing?.linkedFoodEntryId
             if (linked != null) {
                 val food = container.foodRepository.entries.first().firstOrNull { it.id == linked }
-                if (food != null) container.foodRepository.deleteEntry(food)
+                if (food != null) container.mealWriter.deleteEntry(food)
             }
             container.caffeineRepository.delete(id)
         }
@@ -2182,7 +2184,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 pendingPromptText = description,
             )
         }) { start ->
-            val analysis = container.foodAnalysis.analyzeText(description) { progress ->
+            val analysis = container.foodAnalysisSession.analyzeText(description) { progress ->
                 onFoodAnalysisProgress(start.generation, progress)
             }
             savePendingDraft(analysis, imageBytes = null, source = FoodSource.TEXT_INPUT, generation = start.generation)
@@ -2200,7 +2202,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }) { start ->
             val singleIngredient = _ui.value.progressiveMeal?.items?.isNotEmpty() == true
             val analysis = if (singleIngredient) {
-                container.foodAnalysis.analyzeFood(
+                container.foodAnalysisSession.analyzeFood(
                     bytes,
                     description = null,
                     singleIngredient = true,
@@ -2208,7 +2210,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     onFoodAnalysisProgress(start.generation, progress)
                 }
             } else {
-                container.foodAnalysis.analyzeAuto(bytes) { progress ->
+                container.foodAnalysisSession.analyzeAuto(bytes) { progress ->
                     onFoodAnalysisProgress(start.generation, progress)
                 }
             }
@@ -2249,7 +2251,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         queueEntryId = _ui.value.pendingQueueEntryId,
                     )
                 }
-                val analysis = container.foodAnalysis.analyzeFood(
+                val analysis = container.foodAnalysisSession.analyzeFood(
                     images,
                     note?.takeIf { it.isNotBlank() },
                     singleIngredient = singleIngredient,
@@ -2671,7 +2673,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     /** Places a saved meal on [date], keeping the template's slot (planning intent). */
     fun planSavedMeal(template: FoodEntry, date: LocalDate) {
         viewModelScope.launch {
-            container.foodRepository.addEntry(
+            container.mealWriter.addEntry(
                 template.duplicatedForLogging(timestampForFoodLog(date), mealType = template.mealType)
                     .copy(planned = true),
                 writeHealth = false,
@@ -2961,7 +2963,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // sheet from the pre-commit draft; crash after leaves the row and
                 // no stale draft — strictly better than the old two-edit window
                 // that could restore a review which double-logs on re-save).
-                container.foodRepository.addEntry(entry, clearDraft = true, writeHealth = false)
+                container.mealWriter.addEntry(entry, clearDraft = true, writeHealth = false)
                 promoteSavedIndex(entry)
                 // Keep a persisted favorite's macros in step with the newest
                 // serving snapshot when this save merged into it (#98) —
@@ -3368,7 +3370,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // One batched DataStore edit for the whole meal instead of one
                 // full-file write per ingredient; Health Connect mirrors in the
                 // background so the sheet dismisses right after the local commit.
-                container.foodRepository.addEntries(built, writeHealth = false)
+                container.mealWriter.addEntries(built, writeHealth = false)
                 mirrorToHealthBackground(built)
                 _ui.update { it.copy(
                     progressiveMeal = null,
@@ -3485,7 +3487,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val snapshot = _ui.value
         val profile = snapshot.profile
             ?: return container.appContext.getString(R.string.finish_onboarding_hint)
-        return container.foodAnalysis.suggestMealWhatIf(
+        return container.foodAnalysisSession.suggestMealWhatIf(
             entry = entry,
             dayEntries = snapshot.todayEntries,
             profile = profile,
@@ -3738,14 +3740,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 // analyzeFood refuses an empty image list, so note-only
                 // entries failed every retry before any provider call (#136).
                 val analysis = if (images.isEmpty()) {
-                    container.foodAnalysis.analyzeText(
+                    container.foodAnalysisSession.analyzeText(
                         note!!,
                         profileOverride = profileOverride,
                     ) { progress ->
                         onFoodAnalysisProgress(start.generation, progress)
                     }
                 } else {
-                    container.foodAnalysis.analyzeFood(
+                    container.foodAnalysisSession.analyzeFood(
                         images,
                         note,
                         singleIngredient = item.singleIngredient,
@@ -3900,14 +3902,14 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun deleteEntry(entry: FoodEntry) {
         viewModelScope.launch {
-            container.foodRepository.deleteEntry(entry)
+            container.mealWriter.deleteEntry(entry)
             container.caffeineRepository.clearLinkedFood(entry.id)
         }
     }
 
     fun restoreEntry(entry: FoodEntry) {
         viewModelScope.launch {
-            container.foodRepository.addEntry(entry)
+            container.mealWriter.addEntry(entry)
         }
     }
 
@@ -3939,9 +3941,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             } else {
                 emptyList()
             }
-            container.foodRepository.updateEntry(original, updated)
+            container.mealWriter.updateEntry(original, updated)
             for (sibling in siblings) {
-                container.foodRepository.updateEntry(
+                container.mealWriter.updateEntry(
                     sibling,
                     sibling.copy(timestamp = updated.timestamp),
                 )
@@ -3960,7 +3962,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.value.mealTimesEnabled,
                 CurrentMealCatalog.value,
             )
-            container.foodRepository.updateEntry(entry, updated)
+            container.mealWriter.updateEntry(entry, updated)
             // The row's stamp is now (≤ now), so the mirror passes the HC guard.
             if (!container.foodRepository.mirrorEntryToHealth(updated)) markHealthSyncFailed()
         }
@@ -3987,7 +3989,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                             today = LocalDate.now(),
                         )
                     )
-                container.foodRepository.addEntry(entry, writeHealth = false)
+                container.mealWriter.addEntry(entry, writeHealth = false)
                 onLogged?.invoke(entry)
                 // Health Connect mirrors in the background so the relog ack does
                 // not wait on the HC binder (same contract as saveAnalysis).
@@ -4073,7 +4075,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         ),
                     )
                 }
-                container.foodRepository.addEntries(duplicated, writeHealth = false)
+                container.mealWriter.addEntries(duplicated, writeHealth = false)
                 mirrorToHealthBackground(duplicated.filterNot { it.planned })
                 // Switch the diary view to the day pasted into.
                 _selectedDate.value = targetDate
@@ -4096,7 +4098,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             if (entries.isEmpty()) return@launch
             lastPastedEntries = emptyList()
             entries.forEach { entry ->
-                container.foodRepository.deleteEntry(entry)
+                container.mealWriter.deleteEntry(entry)
                 container.caffeineRepository.clearLinkedFood(entry.id)
             }
         }
@@ -4169,7 +4171,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                         ),
                     )
                 )
-                container.foodRepository.addEntry(entry, writeHealth = false)
+                container.mealWriter.addEntry(entry, writeHealth = false)
                 // Health Connect mirroring is the slowest save step (IPC). Run it
                 // in the background so the sheet can dismiss as soon as the diary
                 // row is on disk (same contract as saveAnalysis).
@@ -4637,7 +4639,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 promoteSavedIndex(canned)
                 viewModelScope.launch {
                     PerfLog.measure("entryLocal", "addEntry", "i=$i") {
-                        container.foodRepository.addEntry(
+                        container.mealWriter.addEntry(
                             canned.duplicatedForLogging(timestampForFoodLog(), loggingMealId(canned.mealType)),
                         )
                     }
@@ -4710,13 +4712,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         // gets the name/note as extra grounding on top of the image.
         val description = reprocessDescription(entry, updatedNote)
         val result = if (imageBytes != null) {
-            container.foodAnalysis.analyzeFood(
+            container.foodAnalysisSession.analyzeFood(
                 imageBytes,
                 description.takeIf { it.isNotBlank() },
                 onProgress = onProgress,
             )
         } else {
-            container.foodAnalysis.analyzeText(description, onProgress = onProgress)
+            container.foodAnalysisSession.analyzeText(description, onProgress = onProgress)
         }
         return result.copy(customNote = updatedNote.takeIf { it.isNotBlank() })
     }
@@ -4730,7 +4732,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun reestimateFoodEntry(
         edited: FoodEntry,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
-    ): FoodAnalysis = container.foodAnalysis.reestimateEntry(edited, onProgress)
+    ): FoodAnalysis = container.foodAnalysisSession.reestimateEntry(edited, onProgress)
 
     /**
      * Fill-missing analysis for an already-logged entry: text-only metadata
@@ -4740,7 +4742,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun fillFoodEntry(
         entry: FoodEntry,
         onProgress: (FoodAnalysisProgress) -> Unit = {},
-    ): FoodAnalysis = container.foodAnalysis.fillEntry(entry, onProgress)
+    ): FoodAnalysis = container.foodAnalysisSession.fillEntry(entry, onProgress)
 
     private fun reprocessDescription(entry: FoodEntry, note: String): String {
         val parts = mutableListOf<String>()

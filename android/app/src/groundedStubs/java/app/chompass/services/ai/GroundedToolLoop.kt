@@ -2,7 +2,6 @@ package app.chompass.services.ai
 
 import app.chompass.models.AIProvider
 import app.chompass.services.grounding.GroundingTools
-import app.chompass.ui.home.FoodAnalysisProgress
 import okhttp3.OkHttpClient
 
 /** Release stub — real tool loop is debug/test only. */

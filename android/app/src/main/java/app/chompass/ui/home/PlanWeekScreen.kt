@@ -157,7 +157,7 @@ internal class PlanWeekViewModel(private val container: AppContainer) : ViewMode
     fun plan(suggestion: FoodSuggestion, date: LocalDate) {
         viewModelScope.launch {
             when (suggestion) {
-                is FoodSuggestion.SavedFood -> container.foodRepository.addEntry(
+                is FoodSuggestion.SavedFood -> container.mealWriter.addEntry(
                     suggestion.template.duplicatedForLogging(
                         timestampForLogging(date, Instant.now(), zone, timeOverride = null),
                         mealType = suggestion.template.mealType,
@@ -183,7 +183,7 @@ internal class PlanWeekViewModel(private val container: AppContainer) : ViewMode
     /** Chip long-press: remove the row, keeping it for one undo. */
     fun remove(entry: FoodEntry) {
         viewModelScope.launch {
-            container.foodRepository.deleteEntry(entry)
+            container.mealWriter.deleteEntry(entry)
             refresh()
             _removedAck.value = entry
         }
@@ -196,7 +196,7 @@ internal class PlanWeekViewModel(private val container: AppContainer) : ViewMode
     /** Undo: re-insert the deleted chip (same id and timestamp, so the same slot). */
     fun undoRemove(entry: FoodEntry) {
         viewModelScope.launch {
-            container.foodRepository.addEntry(entry.copy(planned = true), writeHealth = false)
+            container.mealWriter.addEntry(entry.copy(planned = true), writeHealth = false)
             refresh()
         }
     }
@@ -209,7 +209,7 @@ internal class PlanWeekViewModel(private val container: AppContainer) : ViewMode
                 val days = withContext(Dispatchers.Default) {
                     (0..6).map { offset ->
                         val day = start.plusDays(offset.toLong())
-                        PlanWeekDay(day, container.foodRepository.entriesForDate(day).first())
+                        PlanWeekDay(day, container.diaryQuery.entriesForDate(day).first())
                     }
                 }
                 // A shift may have restarted the read; only the newest window wins.

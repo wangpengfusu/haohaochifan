@@ -1,5 +1,7 @@
 package app.chompass.ui.home
 
+import app.chompass.services.ai.EntryAnalysisPhase
+import app.chompass.services.ai.FoodAnalysisProgress
 import app.chompass.ui.components.ChompassSheetLazyColumn
 import app.chompass.ui.components.ChompassBottomSheet
 import app.chompass.ui.components.rememberChompassSheetState

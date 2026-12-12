@@ -117,7 +117,7 @@ class FoodRepository(
     private val health: HealthConnectManager? = null,
     private val imageStore: FoodImageStore? = null,
     private val sync: app.chompass.sync.SyncRepository? = null,
-) {
+) : DiaryQuery, MealWriter {
     /** One-shot gate so concurrent first logs cannot double-fire the review prompt. */
     private val reviewPromptGate = AtomicBoolean(false)
 
@@ -175,14 +175,14 @@ class FoodRepository(
     /** Identity keys hidden from Add Food suggestions (diary history kept). */
     val hiddenFoodKeys: Flow<Set<String>> get() = prefs.hiddenFoodKeys
 
-    fun entriesForDate(date: LocalDate): Flow<List<FoodEntry>> =
+    override fun entriesForDate(date: LocalDate): Flow<List<FoodEntry>> =
         prefs.observeFood { prefs.diary.range(date, date).sortedByDescending { it.timestamp } }
 
     /** Room resolves the inclusive date range before decoding diary entries. */
-    fun entriesBetween(start: LocalDate, end: LocalDate): Flow<List<FoodEntry>> =
+    override fun entriesBetween(start: LocalDate, end: LocalDate): Flow<List<FoodEntry>> =
         prefs.observeFood { prefs.diary.range(start, end) }
 
-    fun dailyTotalsBetween(start: LocalDate, end: LocalDate): Flow<List<DailyFoodTotals>> =
+    override fun dailyTotalsBetween(start: LocalDate, end: LocalDate): Flow<List<DailyFoodTotals>> =
         prefs.observeFood { prefs.diary.totals(start, end) }
 
     fun entriesByMealForDate(date: LocalDate): Flow<List<Pair<String, List<FoodEntry>>>> =
@@ -200,11 +200,11 @@ class FoodRepository(
             known + orphans
         }
 
-    suspend fun addEntry(
+    override suspend fun addEntry(
         entry: FoodEntry,
-        draft: PendingFoodAnalysisDraft? = null,
-        clearDraft: Boolean = false,
-        writeHealth: Boolean = true,
+        draft: PendingFoodAnalysisDraft?,
+        clearDraft: Boolean,
+        writeHealth: Boolean,
     ) {
         val resolved = resolveReloggedImage(entry)
         // Even deferred IPC has a durable task before the UI can dismiss.
@@ -235,7 +235,7 @@ class FoodRepository(
      * when [writeHealth] is false — callers then run [mirrorEntryToHealth] in the
      * background after the UI has already dismissed.
      */
-    suspend fun addEntries(entries: List<FoodEntry>, writeHealth: Boolean = true) {
+    override suspend fun addEntries(entries: List<FoodEntry>, writeHealth: Boolean) {
         if (entries.isEmpty()) return
         val resolved = entries.map { resolveReloggedImage(it) }
         PerfLog.measure("save", "room", "count=${resolved.size}") {
@@ -283,7 +283,7 @@ class FoodRepository(
         return PerfLog.measure("save", "healthWrite") { healthRetry.sync(entry, isUpdate = false) }
     }
 
-    suspend fun updateEntry(original: FoodEntry, updated: FoodEntry) {
+    override suspend fun updateEntry(original: FoodEntry, updated: FoodEntry) {
         val oldMonth = original.month()
         val newMonth = updated.month()
         // Codeberg #56 repro instrumentation (TEMP, debug-only).
@@ -317,7 +317,7 @@ class FoodRepository(
         healthRetry.syncAll(entries, isUpdate = true)
     }
 
-    suspend fun deleteEntry(entry: FoodEntry) {
+    override suspend fun deleteEntry(entry: FoodEntry) {
         prefs.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(entry.month() to setOf(entry.id)))
         pruneOrphanedImages()
         healthRetry.delete(listOf(entry.id))

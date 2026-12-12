@@ -318,7 +318,7 @@ private fun TrainingWeek(
                 IconButton(onClick = onPrevious, modifier = Modifier.size(34.dp).semantics { contentDescription = previous }) { Text("‹") }
                 IconButton(onClick = onNext, enabled = monday < thisMonday, modifier = Modifier.size(34.dp).semantics { contentDescription = next }) { Text("›") }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (schedule.values.all { it == null }) stringResource(R.string.fitness_unknown)
+                    Text(if (schedule.values.all { it.scheduled == null }) stringResource(R.string.fitness_unknown)
                         else stringResource(R.string.fitness_week_progress, done, total), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat() / total }, modifier = Modifier.size(45.dp, 4.dp))
                 }

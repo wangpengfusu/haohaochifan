@@ -2,8 +2,6 @@ package app.chompass.services.ai
 
 import app.chompass.models.AIProvider
 import app.chompass.services.grounding.GroundingTools
-import app.chompass.ui.home.EntryAnalysisPhase
-import app.chompass.ui.home.FoodAnalysisProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType

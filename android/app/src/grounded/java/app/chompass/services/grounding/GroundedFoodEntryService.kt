@@ -15,8 +15,8 @@ import app.chompass.models.ServingUnitOption
 import app.chompass.services.OpenFoodFactsService
 import app.chompass.services.ai.FoodAnalysis
 import app.chompass.services.ai.FoodAnalysisService
-import app.chompass.ui.home.EntryAnalysisPhase
-import app.chompass.ui.home.FoodAnalysisProgress
+import app.chompass.services.ai.EntryAnalysisPhase
+import app.chompass.services.ai.FoodAnalysisProgress
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 

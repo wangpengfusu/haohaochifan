@@ -7,7 +7,7 @@ import app.chompass.models.GroundingCandidate
 import app.chompass.models.RecognizedFoodComponent
 import app.chompass.services.ai.FoodAnalysis
 import app.chompass.services.ai.FoodAnalysisService
-import app.chompass.ui.home.FoodAnalysisProgress
+import app.chompass.services.ai.FoodAnalysisProgress
 
 /**
  * Release stub — real implementation lives in the `grounded` source set (debug/test).

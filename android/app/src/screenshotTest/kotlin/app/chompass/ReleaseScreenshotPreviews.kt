@@ -14,7 +14,7 @@ import app.chompass.models.HomeCalorieHeroLayout
 import app.chompass.models.HomeMacroCardLayout
 import app.chompass.ui.coach.CoachScreenPreviewContent
 import app.chompass.ui.home.EntryAnalysisOverlay
-import app.chompass.ui.home.EntryAnalysisPhase
+import app.chompass.services.ai.EntryAnalysisPhase
 import app.chompass.ui.home.HomeAddFoodScreenshotContent
 import app.chompass.ui.home.HomeMealComponentsScreenshotContent
 import app.chompass.ui.home.HomeProgressiveMealScreenshotContent
