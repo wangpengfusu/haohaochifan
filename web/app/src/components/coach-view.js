@@ -109,6 +109,31 @@ export class CoachView extends HTMLElement {
     window.removeEventListener("coach-memory-changed", this._memoryChanged);
   }
 
+  bindMealTags() {
+    const composer = this.querySelector("#coach-form");
+    const editor = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (composer.querySelector("#coach-text"));
+    const tags = composer.querySelector("meal-panel[coach]");
+    editor.addEventListener("input", () => {
+      tags.toggleAttribute("hidden", this.sending || this.photoLoading || !!this.photo || editor.value.trim() !== "");
+    });
+    tags.addEventListener("click", event => {
+      const button = event.target instanceof Element && event.target.closest("button");
+      if (!button) return;
+      editor.blur();
+      if (button.matches('[data-act="week"]')) void this.onSend(event, "我这周表现如何？");
+    });
+    composer.querySelector("[data-menu-meal]").addEventListener("click", async () => {
+      if (this.sending || this.photoLoading) return;
+      composer.querySelector(".coach-attach-menu").removeAttribute("open");
+      editor.blur();
+      try {
+        await fromCoach("拍菜单选餐", null);
+      } catch {
+        if (composer.isConnected) composer.querySelector("#coach-status").textContent = "餐食读取失败，请重试。";
+      }
+    });
+  }
+
   async persist(additions, expectedLastId = null) {
     this.mergeHistory(await chat.append(additions, expectedLastId));
   }
@@ -125,18 +150,25 @@ export class CoachView extends HTMLElement {
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
     if (!this.activeProvider) {
-      this.innerHTML = `<food-companion></food-companion><meal-panel coach></meal-panel>
+      this.innerHTML = `<food-companion></food-companion>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
-        <form class="coach-input" id="coach-form">
-          <input id="coach-text" type="password" aria-label="百炼 Key" placeholder="百炼 Key" autocomplete="off" spellcheck="false" ${this.sending?"disabled":""}>
-          <button class="btn btn--primary" type="submit" ${this.sending?"disabled":""}>发送</button>
-        </form><p id="coach-status" role="status">${escapeHtml(this.notice ?? "")}</p>`;
+        <form class="coach-input coach-composer" id="coach-form">
+          <meal-panel coach ${this.sending ? "hidden" : ""}></meal-panel>
+          <div class="coach-composer-row">
+            <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="更多餐食操作">＋</summary>
+              <div><button type="button" data-menu-meal>拍菜单选餐</button></div></details>
+            <input id="coach-text" type="password" aria-label="百炼 Key" placeholder="百炼 Key" autocomplete="off" spellcheck="false" ${this.sending?"disabled":""}>
+            <button class="coach-send" type="submit" aria-label="发送" ${this.sending?"disabled":""}>↑</button>
+          </div>
+          <p id="coach-status" role="status">${escapeHtml(this.notice ?? "")}</p>
+        </form>`;
+      this.bindMealTags();
       this.querySelector("#coach-form").addEventListener("submit", ev => this.onSend(ev));
       return;
     }
     this.innerHTML = `
-      <food-companion></food-companion><meal-panel coach></meal-panel>
+      <food-companion></food-companion>
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -159,15 +191,18 @@ export class CoachView extends HTMLElement {
         ${this.memorySources.length ? `<details class="card"><summary>最近一次请求提供给Luli的记忆（${this.memorySources.length}）</summary><p>这表示已加入模型上下文，不代表模型逐条引用。</p><ul>${this.memorySources.map(row=>`<li><strong>${escapeHtml(row.key)}</strong>：${escapeHtml(row.value)}</li>`).join("")}</ul></details>` : ""}
       </div>
       <form class="coach-input coach-composer" id="coach-form">
+        <meal-panel coach ${this.hasPlan && stage === "done" ? "weekly" : ""}
+          ${this.sending || this.photoLoading || this.photo || this.draftText.trim() ? "hidden" : ""}></meal-panel>
         ${this.photo || this.photoLoading ? `<div class="coach-attachment" data-attachment>
           ${this.photoLoading ? `<span class="coach-photo-loading" role="status">读取中</span>` : `<img src="data:image/jpeg;base64,${this.photo.base64}" alt="已选择的图片">`}
           <div><b>${this.photoLoading ? "正在读取图片…" : "已选 1 张图片"}</b><span>${this.sending ? "Luli正在看图…" : "直接发送，或补充一句"}</span></div>
           <button type="button" class="coach-icon-button" data-remove-photo aria-label="移除图片" ${this.sending || this.photoLoading ? "disabled" : ""}>×</button>
         </div>` : ""}
         <div class="coach-composer-row">
-          <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="添加图片或拍照">＋</summary><div>
+          <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="添加图片或打开餐食操作">＋</summary><div>
             <button type="button" data-pick-photo ${this.sending || this.photoLoading ? "disabled" : ""}>相册选图</button>
             <button type="button" data-take-photo ${this.sending || this.photoLoading ? "disabled" : ""}>拍照</button>
+            <button type="button" data-menu-meal ${this.sending || this.photoLoading ? "disabled" : ""}>拍菜单选餐</button>
           </div></details>
           <input type="file" accept="image/*" id="coach-photo" hidden>
           <input type="file" accept="image/*" capture="environment" id="coach-camera" hidden>
@@ -179,6 +214,7 @@ export class CoachView extends HTMLElement {
     `;
 
     const editor = /** @type {HTMLTextAreaElement} */ (this.querySelector("#coach-text"));
+    this.bindMealTags();
     this.querySelector("[data-memory-save]")?.addEventListener("click", () => void this.confirmMemory());
     this.querySelector("[data-memory-dismiss]")?.addEventListener("click", () => {
       this.memoryProposal = null;
@@ -381,6 +417,7 @@ export class CoachView extends HTMLElement {
       retainedDraft = null;
       textInput.value = "";
       if (!bailianKey.test(text)) {
+        textInput.dispatchEvent(new Event("input"));
         this.querySelector("#coach-status").textContent = "请单独发我百炼 Key。";
         return;
       }
