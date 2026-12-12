@@ -7,6 +7,7 @@ import app.chompass.models.FoodEntry
 import app.chompass.models.WaterEntry
 import app.chompass.models.WeightEntry
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import java.time.YearMonth
 import java.time.ZoneId
@@ -27,6 +28,13 @@ import java.time.ZoneId
  * files, writes would go to the files, and the old blob would be stranded).
  */
 internal suspend fun PreferencesStore.migrateBucketsToFilesIfNeeded() {
+    if (bucketsMigrated) return
+    foodPersistence.migrationMutex.withLock {
+        if (!bucketsMigrated) migrateBucketsToFilesLocked()
+    }
+}
+
+private suspend fun PreferencesStore.migrateBucketsToFilesLocked() {
     // Memoized per process (PreferencesStore.bucketsMigrated): this used to
     // run a full dataStore read + key scan + two monthsOnDisk() probes on
     // EVERY cold collect of the bucket-backed flows. One completed pass is

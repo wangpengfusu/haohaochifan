@@ -15,6 +15,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
+import java.io.FileOutputStream
 import java.time.YearMonth
 import java.util.UUID
 
@@ -158,7 +159,7 @@ internal class JsonBucketStore<T>(
         warmLocked(onDisk.toList())
         for (month in onDisk - byMonth.keys) {
             preserveIfNeededLocked(month)
-            monthFile(month).delete()
+            deleteMonthLocked(month)
         }
         for ((month, entries) in byMonth) writeFileLocked(month, entries)
         cache.value = byMonth.mapValues { if (order != null) it.value.sortedWith(order) else it.value }
@@ -168,10 +169,9 @@ internal class JsonBucketStore<T>(
      *  could not be (fully) decoded is preserved first, like [replaceAll]. */
     suspend fun clear() = mutex.withLock {
         warmLocked(monthsOnDiskLocked())
-        root.listFiles()?.forEach { file ->
-            val month = runCatching { YearMonth.parse(file.name.removeSuffix(".json")) }.getOrNull()
-            if (month != null) preserveIfNeededLocked(month)
-            file.delete()
+        for (month in monthsOnDiskLocked()) {
+            preserveIfNeededLocked(month)
+            deleteMonthLocked(month)
         }
         cache.value = emptyMap()
     }
@@ -215,18 +215,26 @@ internal class JsonBucketStore<T>(
     private suspend fun writeFileLocked(month: YearMonth, entries: List<T>) = withContext(io) {
         preserveIfNeededLocked(month)
         if (entries.isEmpty()) {
-            monthFile(month).delete()
+            deleteMonthLocked(month)
             return@withContext
         }
         root.mkdirs()
         val target = monthFile(month)
         val tmp = File(root, "$month.json.tmp")
-        tmp.writeText(json.encodeToString(listSerializer, entries))
+        FileOutputStream(tmp).use { output ->
+            output.write(json.encodeToString(listSerializer, entries).toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
         // renameTo is an atomic rename(2) on Android and replaces the target;
         // a stale tmp from a crashed write is ignored by every reader.
         if (!tmp.renameTo(target)) {
             throw IOException("bucket write failed for $target")
         }
+    }
+
+    private suspend fun deleteMonthLocked(month: YearMonth) = withContext(io) {
+        val file = monthFile(month)
+        if (file.exists() && !file.delete()) throw IOException("bucket delete failed for $file")
     }
 
     /**

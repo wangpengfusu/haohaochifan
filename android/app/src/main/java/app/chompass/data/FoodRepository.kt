@@ -229,9 +229,8 @@ class FoodRepository(
         val resolved = resolveReloggedImage(entry)
         // Persistence commit — only this entry's month bucket is re-serialized
         // and written, not the whole food log, then the Health Connect IPC insert.
-        // An optional confirming AI-entry draft snapshot (or its removal via
-        // [clearDraft]) commits in the same edit so the save never costs an extra
-        // full-file DataStore write.
+        // The durable command also carries the draft change and sync revision,
+        // so an interrupted save resumes before the next diary read or write.
         PerfLog.measure("save", "dataStore", "month=${resolved.month()}") {
             prefs.applyFoodEntryBucketChanges(
                 upsertsByMonth = mapOf(resolved.month() to listOf(resolved)),
@@ -239,7 +238,6 @@ class FoodRepository(
                 clearDraft = clearDraft,
             )
         }
-        sync?.touch(resolved.id, "food")
         if (writeHealth) {
             PerfLog.measure("save", "healthWrite") { healthRetry.sync(resolved, isUpdate = false) }
         }
@@ -254,9 +252,8 @@ class FoodRepository(
     }
 
     /**
-     * Bulk add (progressive-meal Log meal / Copy From Day) in a single DataStore
-     * edit (one full-file write regardless of how many entries share the month)
-     * plus one batched sync-revision edit. Health Connect mirroring is skipped
+     * Bulk add (progressive-meal Log meal / Copy From Day) through one durable
+     * command covering month files, daily totals and sync revisions. Health Connect mirroring is skipped
      * when [writeHealth] is false — callers then run [mirrorEntryToHealth] in the
      * background after the UI has already dismissed.
      */
@@ -266,7 +263,6 @@ class FoodRepository(
         PerfLog.measure("save", "dataStore", "count=${resolved.size}") {
             prefs.applyFoodEntryBucketChanges(upsertsByMonth = resolved.groupBy { it.month() })
         }
-        sync?.touchMany(resolved.map { it.id to "food" })
         if (writeHealth) {
             PerfLog.measure("save", "healthWrite", "count=${resolved.size}") {
                 healthRetry.syncAll(resolved, isUpdate = false)
@@ -328,7 +324,6 @@ class FoodRepository(
             )
         }
         PerfLog.event("op=editEntry phase=updateEntryDone id=${updated.id.toString().take(8)}")
-        sync?.touch(updated.id, "food")
         if (shouldSyncHealth()) {
             healthRetry.sync(updated, isUpdate = true)
         } else {
@@ -345,8 +340,8 @@ class FoodRepository(
     /**
      * Batch content refresh for existing rows (AI fill-missing apply/undo).
      * Timestamps never move, so — unlike [updateEntry] — there are no
-     * cross-month removals: every entry lands in its own month bucket in one
-     * atomic DataStore edit regardless of month spread. Updates are not first
+     * cross-month removals. One replayable command updates the month buckets,
+     * daily totals and sync revisions. Updates are not first
      * logs, so the review prompt stays out, same as [updateEntry].
      */
     suspend fun updateEntries(entries: List<FoodEntry>) {
@@ -354,7 +349,6 @@ class FoodRepository(
         PerfLog.measure("save", "dataStore", "count=${entries.size}") {
             prefs.applyFoodEntryBucketChanges(upsertsByMonth = entries.groupBy { it.month() })
         }
-        sync?.touchMany(entries.map { it.id to "food" })
         if (shouldSyncHealth()) {
             healthRetry.syncAll(entries, isUpdate = true)
         } else {
@@ -368,7 +362,6 @@ class FoodRepository(
         // disappears, so an in-flight retry cannot recreate Health Connect data.
         healthRetry.forget(entry.id)
         prefs.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(entry.month() to setOf(entry.id)))
-        sync?.tombstone(entry.id, "food")
         pruneOrphanedImages()
         // Delete even when sync is off (iOS parity, best-effort) — a surviving
         // fudai-tagged record would resurrect through restoreFromHealthConnect.
@@ -956,8 +949,8 @@ class FoodRepository(
     /**
      * Delete every diary row carrying [favoriteKey], across all month buckets.
      * Mirrors [deleteEntry]'s ordering: Health retry queue keys dropped before
-     * the rows disappear, one atomic multi-bucket removal, then per-row sync
-     * tombstones and Health deletes. Other keys' rows are untouched.
+     * the rows disappear, one replayable multi-bucket removal with sync
+     * tombstones, then Health deletes. Other keys' rows are untouched.
      *
      * @return the number of rows removed.
      */
@@ -969,7 +962,6 @@ class FoodRepository(
             removalIdsByMonth = victims.groupBy({ it.month() }, { it.id }).mapValues { it.value.toSet() },
         )
         victims.forEach {
-            sync?.tombstone(it.id, "food")
             health?.deleteNutrition(it.id)
         }
         pruneOrphanedImages()

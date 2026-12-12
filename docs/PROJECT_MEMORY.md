@@ -204,6 +204,8 @@ PWA IndexedDB v11 将十二类可同步业务集合的记录、逐实体修订�
 
 Android 与 PWA 在现有本地事务中维护正式计划及档案版本。Luli 生成草案前捕获版本和内容基线，确认时比较基线、消费草案并记录幂等回执。旧草案和基线过期草案经重新预览后确认。实现见 [Android 计划存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 和 [PWA 计划确认](../web/app/src/lib/coach-plan.js)。
 
-Android 修订映射的读取和更新共同进入 DataStore edit，离线修改也登记修订并递增 syncEpoch。双端 WebDAV 每轮重新 GET、合并、条件 PUT，最多三轮。404 使用 create-only，已有资源使用当前强 ETag。弱或缺失验证器、连续冲突和上传期间新变化保存待同步状态。Android 跨文件提交恢复、全量快照协调及跨 kind 同 UUID 修订仍待后续存储迁移完成。实现见 [Android 修订存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreSync.kt)、[Android 同步](../android/app/src/main/java/app/chompass/sync/SyncRepository.kt) 和 [PWA 同步](../web/app/src/lib/sync.js)。
+Android 修订映射的读取和更新共同进入 DataStore edit，离线修改也登记修订并递增 syncEpoch。双端 WebDAV 每轮重新 GET、合并、条件 PUT，最多三轮。404 使用 create-only，已有资源使用当前强 ETag。弱或缺失验证器、连续冲突和上传期间新变化保存待同步状态。跨 kind 同 UUID 修订与其他集合的全量同步协调仍待后续存储迁移。实现见 [Android 修订存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreSync.kt)、[Android 同步](../android/app/src/main/java/app/chompass/sync/SyncRepository.kt) 和 [PWA 同步](../web/app/src/lib/sync.js)。
+
+Android 记餐持久化采用同路径共享写锁、月文件缓存与提交通知。写文件前将完整命令持久化到 DataStore，随后幂等应用月文件、重建日汇总，在最后一次 edit 共同提交修订、草稿和日志消费。所有记餐 facade 读写先恢复 pending command，未知或损坏命令保留并报告失败。同步从锁内导出记录与修订，并保护导出后发生的本地增删改。照片传输使用窄字段更新，远端应用在同一写锁内合并最新本地照片路径。JVM 故障注入覆盖六个持久化阶段、关闭重开 DataStore 和冷缓存、取消写入及持续订阅。设备进程终止、突然断电与其他集合的整库清空并发仍需专项验证。实现见 [可重放命令](../android/app/src/main/java/app/chompass/data/FoodPersistence.kt)、[记餐 facade](../android/app/src/main/java/app/chompass/data/PreferencesStoreFood.kt) 和 [恢复回归](../android/app/src/test/java/app/chompass/data/FoodWriteRecoveryTest.kt)。
 
 PWA 离线清单由 TypeScript AST 遍历模块依赖并纳入 HTML、CSS、语言包和显式 WASM 入口。Service Worker 校验资源摘要后标记就绪，沿用用户触发更新流程。按 buildId 归档发布资源和活跃旧标签页保留策略属于后续发布批次。生成与验证命令见 [Web 开发说明](../web/README.md)。[统一专项验证入口](../scripts/verify.py) 记录源码指纹、工具版本、逐步结果及日志。

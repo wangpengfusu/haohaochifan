@@ -151,33 +151,17 @@ internal suspend fun PreferencesStore.setNumericPickerEntryImpl(mode: String) =
     setStringPref(Keys.NUMERIC_PICKER_ENTRY, mode)
 
 // -- Wipe everything --------------------------------------------------
-internal suspend fun PreferencesStore.clearAllImpl(tombstones: Map<String, SyncRevision>?) {
-    dataStore.edit { data ->
-        if (tombstones == null) {
-            data.clear()
-        } else {
-            editRevisions(data) { current ->
-                val now = java.time.Instant.now().toString()
-                current.replaceAll { _, rev ->
-                    if (rev.deletedAt == null) rev.copy(updatedAt = now, deletedAt = now) else rev
-                }
-                tombstones.forEach { (id, revision) -> current.putIfAbsent(id, revision) }
-            }
-            val revisions = data[Keys.SYNC_REVISIONS]
-            val epoch = data[Keys.SYNC_EPOCH]
-            val status = data[Keys.SYNC_STATUS]
-            data.clear()
-            if (revisions != null) data[Keys.SYNC_REVISIONS] = revisions
-            if (epoch != null) data[Keys.SYNC_EPOCH] = epoch
-            if (status != null) data[Keys.SYNC_STATUS] = status
+internal suspend fun PreferencesStore.clearAllImpl(tombstones: Map<String, SyncRevision>?) = withFoodRead {
+    val revisions = if (tombstones == null) emptyMap() else {
+        val now = java.time.Instant.now().toString()
+        val current = syncRevisionsFrom(dataStore.data.first()).mapValues { (_, rev) ->
+            if (rev.deletedAt == null) rev.copy(updatedAt = now, deletedAt = now) else rev
+        }.toMutableMap()
+        tombstones.forEach { (id, revision) -> current.putIfAbsent(id, revision) }
+        foodBucketStore.readAll().forEach { entry ->
+            current.putIfAbsent(entry.id.toString(), SyncRevision(now, now, "food"))
         }
+        current
     }
-    // Bucket datasets live outside the proto; wipe them in the same breath so
-    // "delete all data" really is all data.
-    foodBucketStore.clear()
-    waterBucketStore.clear()
-    weightBucketStore.clear()
-    bodyFatBucketStore.clear()
-    measurementBucketStore.clear()
-    compositionBucketStore.clear()
+    executeFoodWriteLocked(FoodWriteCommand(replaceAll = true, resetSettings = true, revisions = revisions))
 }
