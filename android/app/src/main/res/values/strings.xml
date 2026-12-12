@@ -1174,8 +1174,8 @@
 
     <string name="settings_coach_quick_prompts">Quick prompts</string>
     <string name="settings_coach_quick_prompts_footer">Choose which prompts appear in Coach, reorder them, or add your own.</string>
-    <string name="settings_coach_quick_prompts_help">These chips appear above the Coach input. Reorder, remove, or add your own; saving an empty list hides the strip.</string>
-    <string name="settings_coach_quick_prompts_shown">%1$d shown</string>
+    <string name="settings_coach_quick_prompts_help">Coach can show the first relevant prompt inside the input when there are no meal tasks. Reorder, remove, or add your own prompts.</string>
+    <string name="settings_coach_quick_prompts_shown">%1$d configured</string>
     <string name="settings_coach_quick_prompts_empty">Quick prompts are hidden. Add some, or save to keep them hidden.</string>
     <string name="settings_coach_quick_prompts_add_builtin">Add built-in</string>
     <string name="settings_coach_quick_prompts_add_custom">Add custom</string>

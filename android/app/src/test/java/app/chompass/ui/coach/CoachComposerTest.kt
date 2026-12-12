@@ -100,6 +100,38 @@ class CoachComposerTest {
         compose.onNodeWithText("相册选图").performClick()
         assertTrue(picked)
     }
+    @Test fun composerShowsAtMostTwoTagsAndHidesThemWhileTypingOrLoading() {
+        var input by mutableStateOf("")
+        var loading by mutableStateOf(false)
+        var selected = false
+        compose.setContent {
+            MaterialTheme {
+                InputBar(input, { input = it }, null, false, imageLoading = loading,
+                    onPickImage = {}, onCaptureImage = {}, onRemoveImage = {}, onSend = {},
+                    tags = listOf(
+                        CoachInputTag("补营养") { selected = true },
+                        CoachInputTag("记一餐") {},
+                        CoachInputTag("多余标签") {},
+                    ))
+            }
+        }
+        val tags = compose.onNodeWithTag("coach-tags")
+        val composer = compose.onNodeWithTag("coach-composer").fetchSemanticsNode().boundsInRoot
+        val bounds = tags.fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.left >= composer.left && bounds.right <= composer.right &&
+            bounds.top >= composer.top && bounds.bottom <= composer.bottom)
+        compose.onNodeWithText("补营养").performClick()
+        assertTrue(selected)
+        compose.onNodeWithText("记一餐").assertIsDisplayed()
+        compose.onNodeWithText("多余标签").assertDoesNotExist()
+        compose.onNodeWithTag("coach-text").performTextInput("今天")
+        tags.assertDoesNotExist()
+        compose.runOnIdle { input = "" }
+        tags.assertIsDisplayed()
+        compose.runOnIdle { loading = true }
+        tags.assertDoesNotExist()
+    }
+
     @Test fun draftSurvivesScreenRemovalAndClearsOnlyAfterSuccess() {
         val draft = CoachComposerDraft().apply { text = "看看这杯饮料"; image = byteArrayOf(1, 2); error = "发送失败" }
         var visible by mutableStateOf(true)

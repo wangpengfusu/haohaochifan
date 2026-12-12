@@ -6,12 +6,6 @@ import app.chompass.data.coachGuide
 import app.chompass.data.saveCoachGuide
 import app.chompass.models.ChatMessage
 import app.chompass.models.CoachGuide
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material3.OutlinedTextField
 import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.pm.PackageManager
@@ -80,8 +74,7 @@ import app.chompass.ui.navigation.BottomNavDockedControlPadding
  * Layout (top to bottom):
  *   - Luli companion with a food introduction speech bubble
  *   - empty state OR message list (weight 1f)
- *   - horizontal scrolling promptChips (always visible)
- *   - compact composer with attachment preview
+ *   - compact composer with contextual tags and attachment preview
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -318,41 +311,33 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
             }
 
             MealPanel(container, java.time.LocalDate.now(), mealRequest,
-                onOpened = { composer.sent(); mealRequest = null }, onDiary = onDiary)
-
-            // promptChips — horizontal strip; an explicitly empty stored selection
-            // hides it (#155). PromptChipRow returns early on empty.
-            if (ui.connected && guide?.stage == CoachGuide.Stage.DONE && composer.image == null && !composer.loading && composer.text.isBlank()) PromptChipRow(
-                chips = ui.suggestions,
-                enabled = !ui.sending,
-                onTap = { prompt ->
-                    sendCurrentDraft(prompt)
-                }
-            )
-
-            // Composer and key connection input
-            if (!ui.connected) {
-                OutlinedTextField(value = composer.text, onValueChange = { composer.text = it }, singleLine = true,
-                    enabled = !ui.sending, placeholder = { Text("百炼 Key") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { sendCurrentDraft() }),
-                    trailingIcon = { TextButton(enabled = !ui.sending && composer.text.isNotBlank(), onClick = { sendCurrentDraft() }) { Text("发送") } },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-            } else InputBar(
-                value = composer.text,
-                onValueChange = { composer.text = it },
-                attachedImageBytes = composer.image,
-                sending = ui.sending,
-                imageLoading = composer.loading,
-                imageError = composer.error,
-                onPickImage = {
-                    photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                onCaptureImage = { openCamera() },
-                onRemoveImage = { composer.removeImage() },
-                onSend = { sendCurrentDraft() }
-            )
+                onOpened = { composer.sent(); mealRequest = null }, onDiary = onDiary) { pending, record, menu, notice ->
+                val prompt = if (ui.connected && guide?.stage == CoachGuide.Stage.DONE) {
+                    ui.suggestions.firstOrNull {
+                        it !is CoachPromptChip.Builtin || it.id != "doing_this_week" || plan != null
+                    }
+                } else null
+                val tags = if (pending != null) listOf(pending, record)
+                    else listOf(record, prompt?.asInputTag { sendCurrentDraft(it) } ?: menu)
+                InputBar(
+                    value = composer.text,
+                    onValueChange = { composer.text = it },
+                    attachedImageBytes = composer.image,
+                    sending = ui.sending,
+                    imageLoading = composer.loading,
+                    imageError = composer.error,
+                    onPickImage = {
+                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onCaptureImage = { openCamera() },
+                    onRemoveImage = { composer.removeImage() },
+                    onSend = { sendCurrentDraft() },
+                    connected = ui.connected,
+                    tags = tags.map { tag -> tag.copy(action = { hideKeyboard(); tag.action() }) },
+                    onMenuMeal = { hideKeyboard(); menu.action() },
+                    notice = notice,
+                )
+            }
         }
     }
 

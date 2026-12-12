@@ -364,17 +364,34 @@ class MealPanel extends HTMLElement {
   }
   async render() {
     const date = this.getAttribute("date") || todayIso();
-    const coach = this.hasAttribute("coach");
-    const rows = [];
     const tasks = await mealTasks();
-    const entries = coach ? [] : await foodEntries.byDate(date);
+    if (this.hasAttribute("coach")) {
+      if (!this.isConnected) return;
+      const pending = tasks.find(task => task.stage === "note") ??
+        tasks.find(task => task.stage === "planned") ?? tasks.find(task => task.stage === "draft");
+      const label = { note: "补营养", planned: "核对待吃", draft: "继续草稿" }[pending?.stage];
+      const name = (pending?.note ?? pending?.planned ?? pending?.draft)?.name;
+      const suggestion = this.hasAttribute("weekly") ? button("week", "周回顾") : button("menu", "拍菜单选餐");
+      this.innerHTML = pending
+        ? `${button("resume", label)}${button("new", "记一餐")}`
+        : `${button("new", "记一餐")}${suggestion}`;
+      if (name) this.querySelector('[data-act="resume"]')?.setAttribute("aria-label", `${label}：${name}`);
+      this.onclick = event => {
+        const key = /** @type {HTMLElement} */ (event.target).closest("button")?.dataset.act;
+        if (key === "resume" && pending) editMeal(pending);
+        if (key === "new" || key === "menu") editMeal(newMeal(date, key === "menu"));
+      };
+      return;
+    }
+    const rows = [];
+    const entries = await foodEntries.byDate(date);
     const logged = new Set(entries.map(row => row.id));
     const linked = tasks.filter(task => task.stage === "eaten" && logged.has(task.entryId));
     const versions = await Promise.all(linked.map(task => foodEntries.readVersioned(task.entryId)));
     const byId = new Map(versions.map(record => [record.entry?.id,record]));
     for (const task of tasks) {
       if (task.stage === "eaten") {
-        if (coach || !logged.has(task.entryId)) continue;
+        if (!logged.has(task.entryId)) continue;
         const {entry, revision} = byId.get(task.entryId) ?? {};
         if (!entry || entry.date !== date) continue;
         task.entryRevision = revision;
@@ -387,7 +404,7 @@ class MealPanel extends HTMLElement {
     const notes = rows.filter(task => task.stage === "note").length;
     this.toggleAttribute("has-notes",notes > 0);
     const total = entries.reduce((sum,row) => sum + row.calories,0);
-    this.innerHTML = `${notes && !coach ? `<strong>${entries.length ? "已估算 " + total + " kcal · 另 " + notes + " 餐待补" : "热量待补 · " + notes + " 餐"}</strong>` : ""}
+    this.innerHTML = `${notes ? `<strong>${entries.length ? "已估算 " + total + " kcal · 另 " + notes + " 餐待补" : "热量待补 · " + notes + " 餐"}</strong>` : ""}
       <div class="meal-pair">${button("menu","拍菜单选餐")}${button("new","记一餐",true)}</div>
       ${rows.map((task,i) => {
         const d = task.stage === "planned" ? task.planned : task.note ?? task.draft;

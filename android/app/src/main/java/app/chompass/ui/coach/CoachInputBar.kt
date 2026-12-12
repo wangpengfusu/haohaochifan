@@ -3,7 +3,6 @@ package app.chompass.ui.coach
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.*
@@ -25,17 +24,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +40,6 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -63,60 +57,49 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.services.decodeSampledBitmap
 import app.chompass.ui.navigation.BottomNavDockedControlPadding
-import app.chompass.ui.components.isDarkTheme
 import app.chompass.ui.theme.CapsuleShape
 
-/**
- * Horizontal scrolling chips.
- *   Capsule (translucent surface + subtle accent tint + hairline stroke)
- *     padding 14h × 9v, footnote rounded medium, calorie text
- */
+internal data class CoachInputTag(val label: String, val detail: String = label, val action: () -> Unit)
+
 @Composable
-internal fun PromptChipRow(chips: List<CoachPromptChip>, enabled: Boolean, onTap: (String) -> Unit) {
-    if (chips.isEmpty()) return
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(chips) { chip ->
-            val label = when (chip) {
-                is CoachPromptChip.Builtin -> stringResource(chip.labelRes)
-                is CoachPromptChip.Custom -> chip.label
-            }
-            val prompt = when (chip) {
-                is CoachPromptChip.Builtin -> label
-                is CoachPromptChip.Custom -> chip.prompt
-            }
-            PromptChip(label, enabled) { onTap(prompt) }
-        }
+internal fun CoachPromptChip.asInputTag(send: (String) -> Unit): CoachInputTag {
+    val label = when (this) {
+        is CoachPromptChip.Builtin -> stringResource(labelRes)
+        is CoachPromptChip.Custom -> this.label
     }
+    val prompt = if (this is CoachPromptChip.Custom) this.prompt else label
+    val compactLabel = if (this is CoachPromptChip.Builtin && id == "doing_this_week") "周回顾" else label
+    return CoachInputTag(compactLabel, label) { send(prompt) }
 }
 
 @Composable
-private fun PromptChip(text: String, enabled: Boolean, onTap: (String) -> Unit) {
-    val shape = CapsuleShape
-        val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val chipInteraction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .clip(shape)
-            .pressScale(chipInteraction, enabled = enabled)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f))
-            .border(0.5.dp, borderColor, shape)
-            .clickable(interactionSource = chipInteraction, indication = LocalIndication.current, enabled = enabled) { onTap(text) }
-            .padding(horizontal = 14.dp, vertical = 9.dp)
-    ) {
-        Text(
-            text,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary
-        )
+private fun ComposerTags(tags: List<CoachInputTag>) {
+    if (tags.isEmpty()) return
+    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 2.dp).testTag("coach-tags"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        tags.take(2).forEach { tag ->
+            Box(
+                Modifier.weight(1f, fill = false).heightIn(min = 40.dp).clip(CapsuleShape)
+                    .semantics { if (tag.label != tag.detail) contentDescription = tag.detail }
+                    .clickable(role = Role.Button, onClick = tag.action),
+                contentAlignment = Alignment.Center) {
+                Text(tag.label,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), CapsuleShape)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
+        }
     }
 }
 
@@ -132,7 +115,11 @@ internal fun InputBar(
     imageLoading: Boolean = false,
     imageError: String? = null,
     onRemoveImage: () -> Unit,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    connected: Boolean = true,
+    tags: List<CoachInputTag> = emptyList(),
+    onMenuMeal: (() -> Unit)? = null,
+    notice: String = "",
 ) {
     val busy = sending || imageLoading
     val canSend = !busy && (value.isNotBlank() || attachedImageBytes != null)
@@ -144,6 +131,7 @@ internal fun InputBar(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape)
             .padding(6.dp)
     ) {
+        if (!busy && value.isBlank() && attachedImageBytes == null) ComposerTags(tags)
         if (attachedImageBytes != null || imageLoading) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -168,16 +156,22 @@ internal fun InputBar(
         if (imageError != null) Text(imageError, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            CoachMediaActions(!busy, onPickImage, onCaptureImage)
+            if (connected || onMenuMeal != null) CoachMediaActions(!busy, connected, onPickImage, onCaptureImage, onMenuMeal)
             Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
-                if (value.isEmpty()) Text(if (attachedImageBytes != null) "想问点什么？（可不填）" else "跟Luli说说话…",
-                    fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val placeholder = when {
+                    !connected -> "百炼 Key"
+                    attachedImageBytes != null -> "想问点什么？（可不填）"
+                    else -> "跟Luli说说话…"
+                }
+                if (value.isEmpty()) Text(placeholder, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(value, onValueChange, enabled = !busy,
                     textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send,
+                        keyboardType = if (connected) KeyboardType.Text else KeyboardType.Password),
                     keyboardActions = KeyboardActions(onSend = { if (canSend) onSend() }),
-                    maxLines = 4, modifier = Modifier.fillMaxWidth().testTag("coach-text"))
+                    visualTransformation = if (connected) VisualTransformation.None else PasswordVisualTransformation(),
+                    singleLine = !connected, maxLines = 4, modifier = Modifier.fillMaxWidth().testTag("coach-text"))
             }
             if (busy) {
                 Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -187,21 +181,35 @@ internal fun InputBar(
                 SendButton(canSend, onSend)
             }
         }
+        if (notice.isNotEmpty()) Text(notice, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
 }
 
 @Composable
-internal fun CoachMediaActions(enabled: Boolean, onPickImage: () -> Unit, onCaptureImage: () -> Unit) {
+private fun CoachMediaActions(
+    enabled: Boolean, connected: Boolean, onPickImage: () -> Unit, onCaptureImage: () -> Unit, onMenuMeal: (() -> Unit)?,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Filled.Add, "添加图片或拍照", Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
+            val description = when {
+                !connected -> "更多餐食操作"
+                onMenuMeal != null -> "添加图片或打开餐食操作"
+                else -> "添加图片或拍照"
+            }
+            Icon(Icons.Filled.Add, description,
+                Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text("相册选图") }, leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null) },
-                onClick = { expanded = false; onPickImage() })
-            DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) },
-                onClick = { expanded = false; onCaptureImage() })
+            if (connected) {
+                DropdownMenuItem(text = { Text("相册选图") }, leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null) },
+                    onClick = { expanded = false; onPickImage() })
+                DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) },
+                    onClick = { expanded = false; onCaptureImage() })
+            }
+            if (onMenuMeal != null) DropdownMenuItem(text = { Text("拍菜单选餐") },
+                onClick = { expanded = false; onMenuMeal() })
         }
     }
 }
@@ -229,11 +237,6 @@ private fun SendButton(canSend: Boolean, onClick: () -> Unit) {
             modifier = Modifier.size(18.dp),
         )
     }
-}
-
-@Composable
-internal fun CoachInputBarPreviewStub(value: String, sending: Boolean) {
-    InputBar(value, {}, null, sending, {}, {}, onRemoveImage = {}, onSend = {})
 }
 
 /** Static coach layout for release screenshot previews (no microphone / camera). */
@@ -271,8 +274,8 @@ internal fun CoachScreenPreviewContent(
                     )
                 }
             }
-            PromptChipRow(chips = ui.suggestions, enabled = !ui.sending, onTap = {})
-            CoachInputBarPreviewStub(value = input, sending = ui.sending)
+            val tags = ui.suggestions.take(2).map { it.asInputTag {} }
+            InputBar(input, {}, null, ui.sending, {}, {}, onRemoveImage = {}, onSend = {}, tags = tags)
         }
     }
 }

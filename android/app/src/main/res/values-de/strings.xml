@@ -1492,8 +1492,8 @@ für dich ein</string>
 
     <string name="settings_coach_quick_prompts">Schnellprompts</string>
     <string name="settings_coach_quick_prompts_footer">Wähle, welche Prompts im Coach erscheinen, sortiere sie oder füge eigene hinzu.</string>
-    <string name="settings_coach_quick_prompts_help">Diese Chips erscheinen über der Coach-Eingabe. Sortiere sie, entferne sie oder füge eigene hinzu; eine leere Liste blendet die Leiste aus.</string>
-    <string name="settings_coach_quick_prompts_shown">%1$d angezeigt</string>
+    <string name="settings_coach_quick_prompts_help">Wenn keine Mahlzeit offen ist, kann Coach die erste passende Frage im Eingabefeld anzeigen. Du kannst Fragen sortieren, entfernen oder eigene hinzufügen.</string>
+    <string name="settings_coach_quick_prompts_shown">%1$d eingerichtet</string>
     <string name="settings_coach_quick_prompts_empty">Schnellprompts sind ausgeblendet. Füge welche hinzu oder speichere, um sie ausgeblendet zu lassen.</string>
     <string name="settings_coach_quick_prompts_add_builtin">Eingebauten hinzufügen</string>
     <string name="settings_coach_quick_prompts_add_custom">Eigenen hinzufügen</string>

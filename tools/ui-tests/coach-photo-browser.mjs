@@ -117,7 +117,33 @@ try {
  })()`), true);
  assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '12px');
  assert.ok(await js('document.querySelector("food-companion").getBoundingClientRect().height < 82'));
- await js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
+ const inputTags = '#coach-form meal-panel[coach]';
+ const tagLabels = () => js(`[...document.querySelectorAll('${inputTags} button')].map(button => button.textContent)`);
+ await wait(`document.querySelectorAll('${inputTags} button').length === 2`);
+ assert.deepEqual(await tagLabels(), ['记一餐', '拍菜单选餐']);
+ assert.equal(await js("document.querySelectorAll('coach-view meal-panel').length"), 1);
+ for (const width of [320, 390]) {
+   await cmd('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+   assert.equal(await js(`(() => {
+     const card = document.querySelector('#coach-form').getBoundingClientRect();
+     return [...document.querySelectorAll('${inputTags} button')].every(button => {
+       const bounds = button.getBoundingClientRect();
+       return bounds.left >= card.left && bounds.right <= card.right && bounds.right <= innerWidth
+         && bounds.top >= card.top && bounds.bottom <= card.bottom && getComputedStyle(button).fontSize === '11px';
+     });
+   })()`), true);
+ }
+ await click(`${inputTags} [data-act="new"]`);
+ await wait('!!document.querySelector(".meal-dialog[open] input[name=name]")');
+ await click('.meal-dialog [data-act="close"]');
+ await wait('!document.querySelector(".meal-dialog[open]")');
+ await js(`(() => {
+   const editor = document.querySelector("#coach-text");
+   editor.value = "输入中";
+   editor.dispatchEvent(new Event("input"));
+ })()`);
+ assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
+ const installMock = () => js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
  if(body.messages[0]?.content?.startsWith('识别最新图片'))return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头在中国有很长的食用历史哦。','至于最早的起源，还有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
@@ -127,6 +153,7 @@ try {
  const message=window.planProposal ? {role:'assistant',content:'先看看这一周的安排。',tool_calls:[{id:'plan',type:'function',function:{name:'propose_fitness_plan',arguments:JSON.stringify({title:'一起好好吃饭',instructions:'规律吃饭，每周三次散步，训练前热身五分钟，忙的时候先散步十分钟。',trainingDays:[1,3,5],sessionMinutes:30,nutrition:{calories:2000,proteinG:120,carbsG:245,fatG:60,guidance:'早餐燕麦和鸡蛋，午晚餐主食、蔬菜和蛋白质各一份。'}})}}]} : window.foodProposal ? {role:'assistant',content:'看起来是一杯饮料，确认后再记录。',tool_calls:[{id:'food',type:'function',function:{name:'propose_log_food',arguments:JSON.stringify({name:'图片饮料',calories:150,proteinG:3,carbsG:30,fatG:2,date:new Date().toLocaleDateString('en-CA'),mealType:'snack',quantityG:250})}}]} : {role:'assistant',content:'我看到这张图片了，可以一起看看它的营养搭配。'};
  return new Response(JSON.stringify({choices:[{message,finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
  }`);
+ await installMock();
  await js(`window.SpeechRecognition = class {};document.querySelector('#coach-text').value='sk-'+ 'exampletestvalue'.repeat(2)`);await click('#coach-form button[type=submit]');
  await wait('!!document.querySelector("#coach-photo")');
  assert.equal(await js('!!document.querySelector(".coach-composer [data-voice], .coach-composer [aria-label=语音输入]")'),false);
@@ -135,6 +162,7 @@ try {
  assert.equal(await js('!!document.querySelector("[data-plan]")'),false);
  const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await choose();await wait('!!document.querySelector("[data-attachment] img")');
+ assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
  await js(`document.querySelector('#coach-text').value='稍后再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  const beforePlan = await js('window.calls.length');
  await click('#bottom-nav a[href="#/fitness"]');await click('[data-edit]');
@@ -308,5 +336,30 @@ try {
  await click('welcome-view button');
  await wait('!!document.querySelector("#coach-photo")');
  assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeReload);
+ await installMock();
+ await wait(`!!document.querySelector('${inputTags} [data-act="week"]')`);
+ assert.deepEqual(await tagLabels(), ['记一餐', '周回顾']);
+ const beforeWeekly = await js('window.calls.length');
+ await click(`${inputTags} [data-act="week"]`);
+ await wait(`window.calls.length > ${beforeWeekly} && !document.querySelector('coach-view').sending`);
+ assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /我这周表现如何/);
+ await js(`(async () => {
+   const { newMeal, commitMeal } = await import('./src/features/diary/meal-task.js');
+   for (const [action, name] of [['note', '营养待补测试'], ['plan', '待吃测试'], ['save', '草稿测试']]) {
+     const task = newMeal();
+     task.draft.name = name;
+     await commitMeal(task, action);
+   }
+   window.dispatchEvent(new Event('meal-update'));
+ })()`);
+ await wait(`document.querySelector('${inputTags} [data-act="resume"]')?.textContent === '补营养'`);
+ assert.deepEqual(await tagLabels(), ['补营养', '记一餐']);
+ await click(`${inputTags} [data-act="resume"]`);
+ await wait('document.querySelector(".meal-dialog[open] input[name=name]")?.value === "营养待补测试"');
+ await click('.meal-dialog [data-act="close"]');
+ await click('.coach-attach-menu summary');
+ await click('[data-menu-meal]');
+ await wait('document.querySelector(".meal-dialog[open] header strong")?.textContent === "菜单选餐"');
+ console.log('PASS compact composer tags: two inside the input, state priority, action targets, draft and photo visibility, 320/390px.');
  console.log('PASS welcome character timing, reduced motion, returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

@@ -20,6 +20,7 @@ import app.chompass.AppContainer
 import app.chompass.data.*
 import app.chompass.models.*
 import app.chompass.services.ai.toFoodEntry
+import app.chompass.ui.coach.CoachInputTag
 import app.chompass.ui.coach.readCoachPhoto
 import java.time.LocalDate
 import java.time.ZoneId
@@ -45,16 +46,18 @@ internal fun MealPanel(
     onOpened: () -> Unit = {},
     onDiary: ((LocalDate) -> Unit)? = null,
     logged: List<FoodEntry> = emptyList(),
+    coachComposer: (@Composable (pending: CoachInputTag?, record: CoachInputTag, menu: CoachInputTag, notice: String) -> Unit)? = null,
 ) {
     val prefs = container.prefs
-    val flow = remember(day, onDiary == null) { prefs.chatStore.database.meals().visible(day.toString().takeIf { onDiary == null }) }
+    val inCoach = coachComposer != null
+    val flow = remember(day, inCoach) { prefs.chatStore.database.meals().visible(day.toString().takeUnless { inCoach }) }
     val rows by flow.collectAsState(initial = emptyList())
-    val tasks = remember(rows, day, logged, onDiary != null) {
+    val tasks = remember(rows, day, logged, inCoach) {
         rows.map { it.task() }.filter { task ->
             when (task.stage) {
-                MealStage.EATEN -> onDiary == null && logged.any { it.id.toString() == task.entryId }
+                MealStage.EATEN -> !inCoach && logged.any { it.id.toString() == task.entryId }
                 MealStage.CLOSED -> false
-                else -> onDiary != null || task.day == day.toString()
+                else -> inCoach || task.day == day.toString()
             }
         }.sortedByDescending { it.updatedAt }
     }
@@ -62,7 +65,6 @@ internal fun MealPanel(
     var editing by remember { mutableStateOf<MealTask?>(null) }
     var choices by remember { mutableStateOf(emptyList<MealTask>()) }
     var notice by remember { mutableStateOf("") }
-    var show by remember { mutableStateOf(false) }
     LaunchedEffect(request) {
         val incoming = request ?: return@LaunchedEffect
         try {
@@ -91,21 +93,42 @@ internal fun MealPanel(
                 }
             }
         } }, confirmButton = { TextButton(onClick = { choices = emptyList() }) { Text("取消") } })
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onDiary != null) OutlinedButton(onClick = { editing = MealTask(draft = MealDraft(menuMode = true)) }) { Text("拍菜单选餐") }
-            OutlinedButton(onClick = { editing = MealTask(day = day.toString()) }) { Text("记一餐") }
-            if (tasks.isNotEmpty()) TextButton(onClick = { show = !show }) {
-                Text(if (show) "收起" else "我的餐食 · ${tasks.size}")
+    if (coachComposer != null) {
+        val pending = listOf(MealStage.NOTE, MealStage.PLANNED, MealStage.DRAFT).firstNotNullOfOrNull { stage ->
+            tasks.firstOrNull { it.stage == stage }
+        }
+        val pendingTag = pending?.let { task ->
+            val label = when (task.stage) {
+                MealStage.NOTE -> "补营养"
+                MealStage.PLANNED -> "核对待吃"
+                else -> "继续草稿"
+            }
+            val name = (task.note ?: task.planned ?: task.draft).name
+            CoachInputTag(label, if (name.isBlank()) label else "$label：$name") {
+                editing = task.copy(day = task.draft.editDay ?: task.day)
             }
         }
-        if (onDiary == null && pendingCount > 0) {
-            val known = logged.filterNot { it.planned }
-            Text(if (known.isEmpty()) "热量待补 · $pendingCount 餐"
-                else "已估算 ${known.sumOf { it.calories }} kcal · 另 $pendingCount 餐待补")
-        }
-        if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
-        if (onDiary == null || show) {
+        coachComposer(
+            pendingTag,
+            CoachInputTag("记一餐") { editing = MealTask(day = day.toString()) },
+            CoachInputTag("拍菜单选餐") { editing = MealTask(day = day.toString(), draft = MealDraft(menuMode = true)) },
+            notice,
+        )
+    } else {
+        var show by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { editing = MealTask(day = day.toString()) }) { Text("记一餐") }
+                if (tasks.isNotEmpty()) TextButton(onClick = { show = !show }) {
+                    Text(if (show) "收起" else "我的餐食 · ${tasks.size}")
+                }
+            }
+            if (pendingCount > 0) {
+                val known = logged.filterNot { it.planned }
+                Text(if (known.isEmpty()) "热量待补 · $pendingCount 餐"
+                    else "已估算 ${known.sumOf { it.calories }} kcal · 另 $pendingCount 餐待补")
+            }
+            if (notice.isNotBlank()) Text(notice, style = MaterialTheme.typography.bodySmall)
             val visible = if (show) tasks else tasks.take(3)
             Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
                 visible.forEach { task ->
