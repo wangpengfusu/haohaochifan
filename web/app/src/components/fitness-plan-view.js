@@ -3,6 +3,7 @@ import { escapeHtml } from "../lib/ui/html.js";
 import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
+import { trainingDay } from "../domain/queries/training-day.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
@@ -166,8 +167,8 @@ export class FitnessPlanView extends HTMLElement {
     const entries = weekdays.map(day => {
       const date = shiftDate(this.week, day - 1);
       const completion = this.schedule.completed.get(date);
-      const plan = planOn(this.schedule.versions, date, completion);
-      return { date, day, plan, planned: Boolean(plan && !plan.paused && plan.trainingDays.includes(day)), done: Boolean(completion) };
+      const { prescription, current } = trainingDay(this.schedule.versions, date, completion);
+      return { date, day, plan: prescription?.content, planned: Boolean(current), done: Boolean(completion) };
     });
     const selected = entries.find(entry => entry.date === this.selected);
     const done = entries.filter(entry => entry.planned && entry.done).length;

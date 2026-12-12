@@ -46,6 +46,9 @@ internal interface EvidenceDao {
     @Query("SELECT * FROM diary_coverage ORDER BY date")
     suspend fun coverage(): List<DiaryCoverage>
 
+    @Query("SELECT * FROM diary_coverage WHERE date >= :start AND date < :end")
+    suspend fun coverageBetween(start: String, end: String): List<DiaryCoverage>
+
     @Upsert
     suspend fun save(rows: List<DiaryCoverage>)
 

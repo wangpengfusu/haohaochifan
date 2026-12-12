@@ -1,6 +1,6 @@
 // @ts-check
 import { shiftDate, todayIso } from "../../lib/date.js";
-import { planOn } from "../fitness/history.js";
+import { trainingDay } from "../../domain/queries/training-day.js";
 
 /** @param {string} query @param {string} [today] */
 export function evidenceWindow(query, today = todayIso()) {
@@ -19,7 +19,7 @@ export function evidenceWindow(query, today = todayIso()) {
 }
 
 /** @typedef {{date:string, loggedKcal:number|null, coverage:string, scheduled:boolean|null,
- * completed:boolean, legacyCheckin:boolean}} DailyEvidence */
+ * completed:boolean, legacyCheckin:boolean, sessionId?:string|null}} DailyEvidence */
 
 /** @param {ReturnType<typeof evidenceWindow>} query @param {DailyEvidence[]} days */
 export function summarizeEvidence(query, days) {
@@ -50,14 +50,13 @@ export function buildEvidence(query, meals, schedule, coverage, untracked) {
   const days = [];
   for (let date = query.fromDate; date < query.toDateExclusive; date = shiftDate(date, 1)) {
     const done = schedule.completed.get(date);
-    const plan = planOn(schedule.versions, date, done);
-    const weekday = new Date(date + "T12:00:00").getDay() || 7;
+    const { current, prescription } = trainingDay(schedule.versions, date, done);
     const loggedKcal = totals.get(date) ?? null;
     let status = coverage.find(mark => mark.date === date)?.status ?? "unknown";
     if ((status === "fasted" && loggedKcal != null) || (status === "complete" && loggedKcal == null)) status = "unknown";
     if (untracked.some(row => row.date === date)) status = "partial";
-    days.push({ date, loggedKcal, coverage: status, scheduled: plan ? !plan.paused && plan.trainingDays.includes(weekday) : null,
-      completed: Boolean(done), legacyCheckin: Boolean(done && done.planRevision == null) });
+    days.push({ date, loggedKcal, coverage: status, scheduled: prescription?.content ? Boolean(current) : null,
+      completed: Boolean(done), sessionId: current?.id ?? null, legacyCheckin: done?.evidenceType === "legacy_date_checkin" });
   }
   return summarizeEvidence(query, days);
 }

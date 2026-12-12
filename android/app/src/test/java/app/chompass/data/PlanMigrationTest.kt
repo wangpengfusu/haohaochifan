@@ -91,6 +91,16 @@ class PlanMigrationTest {
         assertEquals(draft.copy(nutrition = draft.nutrition?.copy(effectiveFrom = LocalDate.now().toString())), prefs.fitnessPlan.first())
     }
 
+    @Test fun unreadableMemoryDoesNotCrashPlanPreviewOrOverwriteDraft() = runBlocking {
+        prefs.storeCoachPlanDraft(draft, prefs.coachBaseline())
+        val key = androidx.datastore.preferences.core.stringPreferencesKey("coach_memory_v1")
+        prefs.dataStore.edit { it[key] = "{" }
+        assertNull(prefs.planPreview.first())
+        assertEquals(draft, prefs.coachPlanDraft.first())
+        prefs.dataStore.edit { it.remove(key) }
+        assertEquals(draft, prefs.planPreview.first()?.plan)
+    }
+
     @Test fun upgradesTheExportedV1SchemaWithExistingChatRows() = runBlocking {
         val file = File("schemas/app.chompass.data.ChatDatabase/1.json")
         val schema = JSONObject(file.readText()).getJSONObject("database")
@@ -229,6 +239,31 @@ class PlanMigrationTest {
         val archive = plans.export()
         archive.snapshot.validate(prefs.json)
         assertEquals(4L, archive.snapshot.state.planRevision)
+    }
+
+    @Test fun temporaryNutritionHasItsOwnExpiryAndDoesNotReplaceTrainingOrProfile() = runBlocking {
+        val today = LocalDate.now()
+        prefs.completeWelcome(draft)
+        prefs.setUserProfile(profile)
+        prefs.updateFitnessPlan(draft, listOf(today.dayOfWeek.value), 15, "短时", "步行", today.plusDays(3))
+        val meal = draft.copy(nutrition = PlanNutrition(1800, 120, 195, 60, "出差"))
+        prefs.storeCoachPlanDraft(meal, prefs.coachBaseline())
+        val id = requireNotNull(prefs.planPreview.first()?.id)
+        val end = today.plusDays(1)
+        val receipt = prefs.confirmCoachPlan(meal, meal, id, nutritionThrough = end)
+        assertEquals(receipt, prefs.confirmCoachPlan(meal, meal, id, nutritionThrough = end))
+        assertTrue(runCatching { prefs.confirmCoachPlan(meal, meal, id) }.exceptionOrNull() is PlanConflict)
+        assertEquals(profile, prefs.userProfile.first())
+        assertEquals(draft, prefs.fitnessPlan.first())
+        prefs.setFitnessCompleted(today.toString(), true)
+        val latest = draft.copy(nutrition = PlanNutrition(2200, 120, 295, 60, "长期"))
+        prefs.setFitnessPlan(latest)
+        val history = prefs.planHistory.first()
+        assertEquals(15, history.on(today, preserveCompletion = true)?.sessionMinutes)
+        assertEquals(15, history.on(end)?.sessionMinutes)
+        assertEquals(1800, history.on(end)?.nutrition?.calories)
+        assertEquals(2200, history.on(end.plusDays(1))?.nutrition?.calories)
+        plans.export().snapshot.validate(prefs.json)
     }
 
     @Test fun archiveRoundTripDetectsCorruptionAndInterveningChanges() = runBlocking {

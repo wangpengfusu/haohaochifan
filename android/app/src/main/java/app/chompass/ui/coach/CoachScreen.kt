@@ -276,7 +276,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                                                 Text("重新预览草案")
                                             }
                                         } else {
-                                            CoachPlanCard(draft.plan, ui.sending) { vm.confirmPlan(draft, it) }
+                                            CoachPlanCard(draft.plan, ui.sending, plan != null) { edited, through ->
+                                                vm.confirmPlan(draft, edited, through)
+                                            }
                                         }
                                     }
                                     if (draftPlan == null && ui.pendingDetails == null && guide?.stage == CoachGuide.Stage.PLAN) {

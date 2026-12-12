@@ -222,7 +222,9 @@ fun FitnessPlanScreen(
                 content = selectedPlan?.instructions.orEmpty(), workout = workout, done = selectedDone, canRecord = selected <= today,
                 saving = saving, error = error,
                 onComplete = {
-                    save({ container.prefs.setFitnessCompleted(selectedKey, !selectedDone) }, { actionsOpen = false })
+                    val day = selectedKey
+                    val token = history.token
+                    save({ container.prefs.setFitnessCompleted(day, !selectedDone, token) }, { actionsOpen = false })
                 },
             )
         }
@@ -293,11 +295,11 @@ private fun TrainingWeek(
     modifier: Modifier = Modifier,
 ) {
     val dates = weekdays.map { monday.plusDays((it - 1).toLong()) }
-    val schedule = dates.associateWith { history.on(it, preserveCompletion = true) }
-    fun isPlanned(date: LocalDate) = schedule[date]?.let { !it.paused && date.dayOfWeek.value in it.trainingDays } == true
+    val schedule = dates.associateWith { history.training(it) }
+    fun isPlanned(date: LocalDate) = schedule[date]?.current != null
     val done = dates.count { isPlanned(it) && it.toString() in completed }
     val total = dates.count { isPlanned(it) }
-    val selectedPlan = schedule[selected]
+    val selectedPlan = schedule[selected]?.prescription?.plan
     val dateFormat = DateTimeFormatter.ofPattern("MMM d", LocalConfiguration.current.locales[0])
     val isDone = selected.toString() in completed
     val training = isPlanned(selected) || isDone
@@ -331,12 +333,12 @@ private fun TrainingWeek(
                         pastBadge -> stringResource(R.string.fitness_trained)
                         date == today -> stringResource(if (trained) R.string.fitness_done else R.string.fitness_today)
                         planned -> "•"
-                        schedule[date] == null -> "–"
+                        schedule[date]?.scheduled == null -> "–"
                         else -> " "
                     }
                     val status = when {
                         trained -> R.string.fitness_done
-                        schedule[date] == null -> R.string.fitness_unknown
+                        schedule[date]?.scheduled == null -> R.string.fitness_unknown
                         planned -> R.string.fitness_plan_training
                         else -> R.string.fitness_plan_rest
                     }

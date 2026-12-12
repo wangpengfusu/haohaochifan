@@ -8,25 +8,29 @@ internal data class DatedPlan(val version: PlanVersion, val plan: FitnessPlan?)
 /** The newest temporary interval supersedes earlier temporary edits, even after it expires. */
 internal data class PlanHistory(
     val versions: List<DatedPlan> = emptyList(),
-    val completed: Map<String, Long?> = emptyMap(),
+    val completed: Map<String, PlanCompletion> = emptyMap(),
     val token: String = "",
 ) {
-    fun temporaryOn(date: LocalDate): DatedPlan? {
+    fun training(date: LocalDate) = trainingDay(versions, date, completed[date.toString()])
+
+    fun temporaryOn(date: LocalDate, nutrition: Boolean = false): DatedPlan? {
         val day = date.toString()
-        val last = versions.lastOrNull { it.version.validTo != null && it.version.validFrom <= day }
+        val last = versions.lastOrNull {
+            it.version.validTo != null && it.version.validFrom <= day && (it.version.source == "nutrition") == nutrition
+        }
         return last?.takeIf { day < checkNotNull(it.version.validTo) }
     }
 
     fun on(date: LocalDate, preserveCompletion: Boolean = false): FitnessPlan? {
         val day = date.toString()
         if (preserveCompletion && day in completed) {
-            val revision = completed[day] ?: return null
-            return versions.firstOrNull { it.version.revision == revision }?.plan
+            return training(date).prescription?.plan
         }
         val base = versions.lastOrNull { it.version.validTo == null && it.version.validFrom <= day }?.plan
             ?: return null
-        val temporary = temporaryOn(date)?.plan ?: return base
-        return temporary.copy(nutrition = base.nutrition, paused = base.paused)
+        val training = temporaryOn(date)?.plan ?: base
+        val nutrition = temporaryOn(date, nutrition = true)?.plan?.nutrition ?: base.nutrition
+        return training.copy(nutrition = nutrition, paused = base.paused)
     }
 }
 

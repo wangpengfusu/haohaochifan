@@ -18,7 +18,8 @@ class CoachMemoryRepository(private val prefs: PreferencesStore) {
         require(state.version in 1..2) { "不支持的记忆版本，原数据未修改。" }
         return state
     }
-    val state = prefs.dataStore.data.map { decode(it[key]) }
+    internal val changes = prefs.dataStore.data.map { it[key] }
+    val state = changes.map { decode(it) }
     suspend fun current() = state.first()
     suspend fun commit(command: CoachMemoryCommand) {
         prefs.dataStore.edit { values ->

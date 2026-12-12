@@ -11,6 +11,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 
 PAIRS = [
+    ("contracts/training-day-1.0.schema.json", "testdata/parity/coach_memory/training-day.json"),
     ("contracts/diary-1.7.schema.json", "testdata/parity/diary-sample.json"),
     ("contracts/diary-1.4.schema.json", "testdata/parity/diary-custom-meal.json"),
     ("contracts/body-metrics-1.0.schema.json", "testdata/parity/body-metrics-sample.json"),

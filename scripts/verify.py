@@ -113,6 +113,9 @@ def main():
         steps = [
             ("web-tests", ["npm", "test", "--prefix", "web"]),
             ("web-typecheck", [tsc, "--checkJs", "--noEmit", "-p", "web/tsconfig.json"]),
+            ("web-strict", [tsc, "--strict", "--allowJs", "--checkJs", "--noEmit", "--target", "ES2022",
+                            "--module", "ES2022", "web/app/src/data/queries/coach-history.js",
+                            "web/app/src/domain/queries/training-day.js"]),
             ("offline-manifest", ["node", "web/offline-manifest.mjs", "--check"]),
             ("contracts", [schema_python, "-B", "scripts/validate_parity_contracts.py"]),
             ("health-bridge", [sys.executable, "-B", "-m", "unittest", "discover",

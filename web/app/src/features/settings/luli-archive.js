@@ -2,6 +2,7 @@
 import { commitAfterReads } from "../../../vendor/idb.js";
 import { chat, getDatabase, rawStore } from "../../lib/db.js";
 import { canonical, payloadHash } from "../../lib/sync-storage.js";
+import { trainingDay } from "../../domain/queries/training-day.js";
 import { validatePlan } from "../../lib/coach-plan.js";
 import { shiftDate } from "../../lib/date.js";
 import { downloadJson } from "../../lib/download.js";
@@ -82,6 +83,10 @@ function validate(data) {
   const days = [];
   for (const row of sessionCompletions) {
     requireValid(validDate(row.localDate) && (row.planRevision == null || revisions.has(row.planRevision)));
+    if (row.sessionId != null) {
+      const task = trainingDay(planRevisions, row.localDate, row).current;
+      requireValid(task?.id === row.sessionId && task.planRevision === row.planRevision);
+    }
     if (row.revokedAt == null) {
       requireValid(row.activeDay === row.localDate);
       days.push(row.localDate);

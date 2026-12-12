@@ -177,6 +177,7 @@ data class HomeUiState(
     val date: LocalDate = LocalDate.now(),
     val profile: UserProfile? = null,
     val coachPlan: app.chompass.models.FitnessPlan? = null,
+    val nutritionOverrideDay: LocalDate? = null,
     /** Per-day goal journal (#60): frozen past targets behind [resolvedDayTargets]. */
     val goalJournal: List<GoalJournalEntry> = emptyList(),
     val todayEntries: List<FoodEntry> = emptyList(),
@@ -447,6 +448,9 @@ data class HomeUiState(
     val resolvedDayTargets: ResolvedDayTargets get() {
         val p = profile
         val day = date
+        if (nutritionOverrideDay == day) coachPlan?.nutrition?.let {
+            return ResolvedDayTargets(it.targets(), null, null)
+        }
         if (day.isBefore(LocalDate.now())) {
             val key = day.toString()
             val entry = goalJournal.firstOrNull { it.date == key }
@@ -728,6 +732,7 @@ data class HomeUiState(
         return date == other.date &&
             profile == other.profile &&
             coachPlan == other.coachPlan &&
+            nutritionOverrideDay == other.nutritionOverrideDay &&
             goalJournal == other.goalJournal &&
             todayEntries == other.todayEntries &&
             homeDisplay == other.homeDisplay &&
@@ -842,6 +847,7 @@ data class HomeUiState(
         var result = date.hashCode()
         result = 31 * result + (profile?.hashCode() ?: 0)
         result = 31 * result + (coachPlan?.hashCode() ?: 0)
+        result = 31 * result + (nutritionOverrideDay?.hashCode() ?: 0)
         result = 31 * result + goalJournal.hashCode()
         result = 31 * result + todayEntries.hashCode()
         result = 31 * result + homeDisplay.hashCode()
@@ -1451,8 +1457,11 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.update { it.copy(lastRecalcSheet = stored) }
             }
         }
-        combine(container.prefs.planHistory, _selectedDate) { history, date -> history.on(date) }
-            .onEach { plan -> _ui.update { it.copy(coachPlan = plan) } }
+        combine(container.prefs.planHistory, _selectedDate) { history, date ->
+            history.on(date) to date.takeIf { history.temporaryOn(it, nutrition = true) != null }
+        }.onEach { (plan, overrideDay) ->
+            _ui.update { it.copy(coachPlan = plan, nutritionOverrideDay = overrideDay) }
+        }
             .launchIn(viewModelScope)
         combine(
             container.profileRepository.profile,

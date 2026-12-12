@@ -23,6 +23,7 @@ export async function prepareContext(query, turnId, memoryIds) {
     sources.push("diary:" + day.date);
     const checkin = schedule.completed.get(day.date);
     if (checkin) sources.push("checkin:" + checkin.id);
+    if (day.sessionId) sources.push("session:" + day.sessionId);
   }
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return {

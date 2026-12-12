@@ -33,6 +33,7 @@ internal data class DailyEvidence(
     val scheduled: Boolean?,
     val completed: Boolean,
     val legacyCheckin: Boolean,
+    val sessionId: String? = null,
 )
 
 @Serializable

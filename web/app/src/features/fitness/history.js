@@ -1,4 +1,5 @@
 // @ts-check
+import { trainingDay } from "../../domain/queries/training-day.js";
 import { commitAfterReads } from "../../../vendor/idb.js";
 import { shiftDate, todayIso } from "../../lib/date.js";
 
@@ -7,14 +8,14 @@ import { shiftDate, todayIso } from "../../lib/date.js";
 /** @typedef {{revision:number, content:Plan|null, validFrom:string, validTo:string|null, zone:string,
  * recordedAt:string, source:string, basedOn:number|null}} Version */
 /** @typedef {{id:string, localDate:string, activeDay?:string, planRevision:number|null, recordedAt:string|null,
- * zone:string|null, evidenceType:string, revokedAt:string|null}} Completion */
+ * zone:string|null, evidenceType:string, revokedAt:string|null, sessionId?:string|null}} Completion */
 
 /** @param {IDBTransaction} tx @param {Preferences} state @param {string} source
  * @param {Plan|null} [content] @param {string|null} [through] */
 export function saveVersion(tx, state, source, content = state.fitnessPlan ?? null, through = null) {
   const validFrom = todayIso();
-  if (through !== null && (through < validFrom || shiftDate(through, 0) !== through)) {
-    throw new Error("Invalid training end date");
+  if (through !== null && (through < validFrom || through >= "9999-12-31" || shiftDate(through, 0) !== through)) {
+    throw new Error("Invalid end date");
   }
   const revision = state.planRevision ?? 0;
   tx.objectStore("planRevisions").add({
@@ -40,29 +41,32 @@ export function migratePlans(db, tx) {
   };
 }
 
-/** @param {Version[]} versions @param {string} day @param {boolean} temporary */
-function latestVersion(versions, day, temporary) {
+/** @param {Version[]} versions @param {string} day @param {boolean} temporary @param {boolean} [nutrition] */
+function latestVersion(versions, day, temporary, nutrition = false) {
   for (let i = versions.length - 1; i >= 0; i--) {
     const version = versions[i];
-    if ((version.validTo !== null) === temporary && version.validFrom <= day) return version;
+    if (version.validFrom > day || (version.validTo !== null) !== temporary) continue;
+    if (temporary && (version.source === "nutrition") !== nutrition) continue;
+    return version;
   }
   return null;
 }
 
-/** @param {Version[]} versions @param {string} day */
-export function temporaryOn(versions, day) {
-  const latest = latestVersion(versions, day, true);
+/** @param {Version[]} versions @param {string} day @param {boolean} [nutrition] */
+export function temporaryOn(versions, day, nutrition = false) {
+  const latest = latestVersion(versions, day, true, nutrition);
   return latest?.validTo && day < latest.validTo ? latest : null;
 }
 
 /** A recorded workout keeps its prescription. A date-only legacy mark has no known prescription.
  * @param {Version[]} versions @param {string} day @param {Completion} [completed] */
 export function planOn(versions, day, completed) {
-  if (completed) return versions.find(row => row.revision === completed.planRevision)?.content ?? null;
+  if (completed) return trainingDay(versions, day, completed).prescription?.content ?? null;
   const base = latestVersion(versions, day, false)?.content;
   if (!base) return null;
   const override = temporaryOn(versions, day)?.content;
-  return override ? { ...override, nutrition: base.nutrition, paused: base.paused } : base;
+  const nutrition = temporaryOn(versions, day, true)?.content?.nutrition ?? base.nutrition;
+  return { ...(override ?? base), nutrition, paused: base.paused };
 }
 
 /** @param {IDBDatabase} db */
@@ -95,9 +99,9 @@ export function setCompleted(db, day, completed, expectedRevision) {
     }
     const now = new Date().toISOString();
     if (completed) {
-      const base = latestVersion(versions, day, false);
-      const version = base?.content ? temporaryOn(versions, day) ?? base : null;
-      events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision: version?.revision ?? null,
+      const { prescription, current } = trainingDay(versions, day);
+      const planRevision = prescription?.content ? prescription.revision : null;
+      events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision, sessionId: current?.id ?? null,
         recordedAt: now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, evidenceType: "manual", revokedAt: null });
       dates.add(day);
     } else {

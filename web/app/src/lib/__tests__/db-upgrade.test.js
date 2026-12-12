@@ -15,7 +15,7 @@ import { untrackedDays, bodyComposition, rawStore } from "../db.js";
  * missing store throws NotFoundError — the browser semantics that made the bug visible.
  */
 function installFakeIndexedDb() {
-  /** @type {Map<string, {version: number, stores: Map<string, {keyPath: string, rows: Map<string, any>}>}>} */
+  /** @type {Map<string, {version: number, stores: Map<string, {keyPath: string, rows: Map<string, any>, indexes: Map<string,string>}>}>} */
   const databases = new Map();
 
   /** @param {any} result */
@@ -39,15 +39,14 @@ function installFakeIndexedDb() {
         objectStoreNames: { contains: (/** @type {string} */ n) => storeNames.has(n) },
         /** @param {string} n @param {{keyPath: string}} options */
         createObjectStore(n, options) {
-          const store = { keyPath: options.keyPath, rows: new Map() };
+          const store = { keyPath: options.keyPath, rows: new Map(), indexes: new Map() };
           record.stores.set(n, store);
           storeNames.add(n);
           return {
             put(value) { store.rows.set(value[store.keyPath], value); },
             /** @param {string} indexName @param {string} keyPath */
             createIndex(indexName, keyPath) {
-              void indexName;
-              void keyPath;
+              store.indexes.set(indexName, keyPath);
               return this;
             },
           };
@@ -63,6 +62,7 @@ function installFakeIndexedDb() {
           }
           const tx = { oncomplete: null, onerror: null, onabort: null };
           tx.objectStore = () => ({
+            createIndex(name, path) { record.stores.get(n).indexes.set(name, path); },
             get(key) { return makeRequest(record.stores.get(n).rows.get(key)); },
             openCursor() { return makeRequest(null); },
             /** @param {any} value */
@@ -153,7 +153,8 @@ describe("db upgrade chain (#112)", () => {
     await composition.delete(comp.id);
     assert.deepEqual(await bodyComposition.all(), []);
     const stores = databases.get("chompass-pwa").stores;
-    for (const name of ["entityRevisions", "collectionEpochs", "commandReceipts", "migrationState"]) {
+    assert.equal(stores.get("commandReceipts").indexes.get("commandType"), "receipt.commandType");
+    for (const name of ["entityRevisions", "collectionEpochs", "commandReceipts", "migrationState", "diaryCoverage", "contextManifests"]) {
       assert.equal(stores.has(name), true);
     }
   });

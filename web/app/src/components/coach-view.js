@@ -1,5 +1,6 @@
 // @ts-check
 import "./food-companion.js";
+import { todayIso } from "../lib/date.js";
 import { takeTextDraft } from "../lib/update-prompt.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
@@ -148,7 +149,7 @@ export class CoachView extends HTMLElement {
         ${!askDetails && !askPlan && !this.history.length ? renderBubble({role:"assistant",text:"今天想聊点什么？"}) : ""}
         ${this.planDraft ? this.needsPlanReview ?
           '<article class="card entry-form"><p>请核对当前计划和个人信息，再重新预览草案。</p><a href="#/fitness">查看当前计划</a><button class="btn" data-review-plan>重新预览草案</button></article>' :
-          renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
+          renderPlanDraft(this.planDraft, this.editingPlan, this.sending, this.hasPlan) : ""}
         ${this.pendingProposals.map((p, i) => renderProposalCard(p, i, this._energyUnit)).join("")}
         ${this.memoryProposal ? `<article class="card entry-form"><strong>记忆裁决</strong><p>${escapeHtml(this.memoryProposal.decision.message).replaceAll("\n","<br>")}</p>
           <div class="btn-row">${canConfirmMemory(this.memoryProposal.decision) ? '<button type="button" class="btn btn--primary" data-memory-save>确认保存</button>' : ""}
@@ -233,6 +234,10 @@ export class CoachView extends HTMLElement {
     this.querySelector("[data-plan-editor]")?.addEventListener("submit", ev => ev.preventDefault());
     this.querySelector("[data-edit-plan]")?.addEventListener("click", () => { this.editingPlan = true; this.render(); });
     this.querySelector("[data-confirm-plan]")?.addEventListener("click", () => this.acceptPlan());
+    this.querySelector("[data-confirm-nutrition]")?.addEventListener("click", () => {
+      const date = /** @type {HTMLInputElement} */ (this.querySelector("[data-nutrition-end]"));
+      if (date.reportValidity()) this.acceptPlan("", date.value);
+    });
     this.querySelectorAll("[data-confirm-details]").forEach(button => button.addEventListener("click", () => {
       const index = Number(button.getAttribute("data-confirm-details"));
       const form = this.querySelector('[data-profile-proposal="' + index + '"]');
@@ -273,7 +278,8 @@ export class CoachView extends HTMLElement {
     finally { this.advancing = false; }
   }
 
-  async acceptPlan(userText = "") {
+  /** @param {string} [userText] @param {string|null} [through] */
+  async acceptPlan(userText = "", through = null) {
     if (this.advancing || this.sending) return;
     this.advancing = true;
     try {
@@ -293,14 +299,15 @@ export class CoachView extends HTMLElement {
           calories:values[0] === "" ? -1 : Number(values[0]),proteinG:values[1] === "" ? -1 : Number(values[1]),
           carbsG:values[2] === "" ? -1 : Number(values[2]),fatG:values[3] === "" ? -1 : Number(values[3]),guidance} : null};
       }
-      const receipt = planConfirmationReceipt(edited);
+      const receipt = through === null ? planConfirmationReceipt(edited)
+        : `已确认临时饮食目标，执行至 ${through}（含当天），到期恢复当时的长期目标。`;
       if (this.needsPlanReview) throw new PlanConflict();
       const memory = await loadMemory().catch(() => null);
       const memoryContextKey = memory ? contextKey(memory, Date.now()) : "";
       const entries = [];
       if (userText) entries.push({id:crypto.randomUUID(),role:"user",text:userText,memoryContextKey});
       entries.push({id:crypto.randomUUID(),role:"assistant",text:receipt,memoryContextKey});
-      const state = await confirmPlan(this.planDraft, edited, this.proposalId, entries);
+      const state = await confirmPlan(this.planDraft, edited, this.proposalId, entries, through);
       this.mergeHistory(state.committedHistory);
       this.guide = state.coachGuide;
       this.planDraft = null;
@@ -596,7 +603,7 @@ function renderProposalCard(tc, index, unit = "kcal") {
     </div>`;
 }
 
-function renderPlanDraft(plan, editing, busy) {
+function renderPlanDraft(plan, editing, busy, hasPlan) {
   const labels = ["一","二","三","四","五","六","日"];
   const guidance = plan.nutrition?.guidance ?? "";
   const guidancePreview = mealGuidancePreview(guidance);
@@ -614,7 +621,13 @@ function renderPlanDraft(plan, editing, busy) {
       <summary>饮食安排</summary><p class="meal-guidance-copy">${escapeHtml(guidancePreview.text)}</p>
       ${guidancePreview.hasMore ? `<details class="meal-guidance-full"><summary>展开全文</summary><p class="meal-guidance-copy">${escapeHtml(guidance)}</p></details>` : ""}
     </details>` : "<p>本次只更新训练；今日摄入沿用原饮食目标。</p>" : ""}
-    <p>确认后生效，也可以在对话中发送“确认计划”。</p>
+    ${hasPlan && (editing || plan.nutrition) ? `<details>
+      <summary>仅应用限时饮食目标</summary>
+      <p>从今天起替换原临时饮食，训练沿用已有安排。到期恢复届时的长期目标。</p>
+      <label>截止日（含当天）<input type="date" data-nutrition-end min="${todayIso()}" value="${todayIso()}" required></label>
+      <button type="button" class="btn" data-confirm-nutrition ${busy ? "disabled" : ""}>仅确认限时饮食</button>
+    </details>` : ""}
+    <p>确认完整计划也可以在对话中发送“确认计划”。</p>
     <div class="btn-row">${!editing?`<button class="btn btn--ghost" data-edit-plan ${busy?"disabled":""}>修改</button>`:""}<button class="btn btn--primary" data-confirm-plan ${busy?"disabled":""}>确认计划</button></div>
   </article>`;
 }

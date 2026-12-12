@@ -129,11 +129,25 @@ async function exerciseStorage() {
   await db.prefs.setFitnessCompleted(today, false);
   const evidence = (await all("sessionCompletions")).filter(row => row.localDate === today);
   check(evidence.length === 1 && evidence[0].revokedAt && !evidence[0].activeDay, "revoke once");
+  const meal = { ...draft, nutrition: { calories: 1800, proteinG: 120, carbsG: 195, fatG: 60, guidance: "出差" } };
+  const temporaryDraft = await plan.savePlanDraft(meal);
+  const proposal = temporaryDraft.planProposal.id;
+  const priorProfile = JSON.stringify(await db.profile.load());
+  const temporaryMeal = () => plan.confirmPlan(temporaryDraft.coachPlanDraft, meal, proposal, undefined, today);
+  await Promise.all([temporaryMeal(), temporaryMeal()]);
+  check(await rejected(plan.confirmPlan(temporaryDraft.coachPlanDraft, meal, proposal)), "changed scope retry");
+  await db.prefs.setFitnessCompleted(today, true);
+  const updated = await db.prefs.schedule();
+  check(planOn(updated.versions, today).nutrition.calories === 1800 &&
+    planOn(updated.versions, today, updated.completed.get(today)).sessionMinutes === 15 &&
+    !planOn(updated.versions, shiftDate(today, 1)).nutrition &&
+    updated.revision === latest.revision + 1 && JSON.stringify(await db.profile.load()) === priorProfile, "independent expiry");
   return [rows.length, revisions.length, receipts.length];
 }
 
 async function contextAndArchive() {
-  const { chat, prefs, rawStore, foodEntries } = await import("./src/lib/db.js");
+  const { historySummary, recentMeasurements } = await import("./src/data/queries/coach-history.js");
+  const { chat, prefs, rawStore, foodEntries, getDatabase, weights } = await import("./src/lib/db.js");
   const { prepareContext } = await import("./src/features/coach/context.js");
   const { exportLuli, previewLuli, requestDiagnostics } = await import("./src/features/settings/luli-archive.js");
   const { markCoverage } = await import("./src/features/diary/coverage.js");
@@ -142,6 +156,13 @@ async function contextAndArchive() {
   const check = (ok, label) => { if (!ok) throw new Error(label); };
   const rejected = promise => promise.then(() => false, () => true);
   const today = todayIso();
+  const db = await getDatabase();
+  await weights.put({ id: crypto.randomUUID(), date: "2025-01-01T00:00:00Z", weightKg: 65 });
+  await weights.put({ id: crypto.randomUUID(), date: "2024-01-01T00:00:00Z", weightKg: 64 });
+  const summary = await historySummary(db);
+  const recent = await recentMeasurements(db, "weights", 1);
+  check(summary.latestWeightKg === 65 && recent.length === 1 && recent[0].weightKg === 65 &&
+    summary.diaryDays === new Set((await foodEntries.all()).map(row => row.date)).size, "indexed history");
   const input = { id: crypto.randomUUID(), role: "user", text: "上周复盘" };
   await chat.append([input]);
   const context = await prepareContext(input.text, input.id, []);
