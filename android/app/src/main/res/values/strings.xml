@@ -1032,6 +1032,14 @@
     <string name="fitness_temp_replace">Saving replaces the current temporary schedule starting today.</string>
     <string name="fitness_permanent">Edit the ongoing plan instead</string>
     <string name="fitness_unknown">Schedule unknown</string>
+    <string name="diary_archive_title">Food diary and photos</string>
+    <string name="diary_archive_contents">Includes meals, available photos, drafts, sync revisions and pending health actions.</string>
+    <string name="diary_archive_restore">Restore food diary</string>
+    <string name="diary_archive_exported">Diary exported and verified.</string>
+    <string name="diary_archive_restored">Food diary restored.</string>
+    <string name="diary_archive_confirm">Replace the diary and drafts with %1$d meals? %2$d photos are missing. %3$d pending health actions will be restored, including any deletions.</string>
+    <string name="diary_archive_changed">Diary changed. Select the file again.</string>
+    <string name="diary_archive_failed">Could not read or write this diary archive.</string>
     <string name="plan_archive_title">Plans and personal details</string>
     <string name="plan_archive_contents">Includes plans, profile, guide, draft, confirmation receipts and check-ins.</string>
     <string name="plan_archive_restore">Restore plans and profile</string>

@@ -99,44 +99,21 @@ private suspend fun PreferencesStore.migrateBucketsToFilesLocked() {
 
     val foodKeys = prefs.asMap().keys.filter { it.name.startsWith(FOOD_ENTRIES_BUCKET_PREFIX) }
     if (foodKeys.isNotEmpty()) {
-        val byMonth = foodKeys.mapNotNull { key ->
-            val month = key.name.removePrefix(FOOD_ENTRIES_BUCKET_PREFIX)
-                .let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: return@mapNotNull null
-            month to decodeListOrEmpty(prefs[key] as? String ?: return@mapNotNull null, FoodEntry.serializer())
-        }.toMap()
+        check(prefs[Keys.FOOD_IN_ROOM] != true) { "Unexpected legacy diary after activation" }
+        val byMonth = foodKeys.associate { key ->
+            val month = YearMonth.parse(key.name.removePrefix(FOOD_ENTRIES_BUCKET_PREFIX))
+            month to json.decodeFromString<List<FoodEntry>>(requireNotNull(prefs[key] as? String))
+        }
         foodBucketStore.replaceAll(byMonth)
-        dataStore.edit { it ->
+        dataStore.edit { latest ->
             foodKeys.forEach { key ->
-                val raw = prefs[key] as? String ?: return@forEach
-                preserveUnreadableRaw(it, key.name, raw, FoodEntry.serializer())
+                check(latest[key] == prefs[key])
+                latest.remove(key)
             }
-            foodKeys.forEach { key -> it.remove(key) }
         }
     }
 
-    // Daily food aggregates (flippidity C.1): a derived per-day totals cache
-    // over the food month files, so Progress never decodes the full diary.
-    // Built once here when food history exists but the cache is empty (upgrade
-    // from a pre-aggregate build); rebuild is idempotent and self-healing — a
-    // cache that is ever emptied rebuilds from the source files, and every
-    // subsequent food write maintains it write-through.
-    // Schema 2 added fiber/sugar/sodium; 3 adds every optional nutrient
-    // (Codeberg #75). Old month files without a newer field deserialize it
-    // as 0, so each shape bump needs a one-time rebuild.
-    val schema = prefs[Keys.FOOD_AGGREGATES_SCHEMA] ?: 0
-    val foodMonths = foodBucketStore.monthsOnDisk()
-    val cacheEmpty = foodAggregateBucketStore.monthsOnDisk().isEmpty()
-    if (foodMonths.isNotEmpty() && (cacheEmpty || schema < Keys.FOOD_AGGREGATES_SCHEMA_LATEST)) {
-        foodAggregateBucketStore.replaceAll(
-            foodMonths.associateWith { month ->
-                aggregateFoodEntriesByDay(foodBucketStore.readMonth(month))
-            }
-        )
-    }
-    if (schema < Keys.FOOD_AGGREGATES_SCHEMA_LATEST) {
-        dataStore.edit { it[Keys.FOOD_AGGREGATES_SCHEMA] = Keys.FOOD_AGGREGATES_SCHEMA_LATEST }
-    }
-
+    // Room rebuilds daily aggregates from validated entries in the activation transaction.
     // Reached only when the whole migration finished without throwing — a
     // failed pass must stay un-memoized so the next collect retries it.
     bucketsMigrated = true

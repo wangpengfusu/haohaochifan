@@ -51,7 +51,7 @@ class PreferencesStore internal constructor(
     private val appContext: Context,
     internal val dataStore: DataStore<Preferences>,
     databaseStore: ChatStore? = null,
-) : NutritionSyncStore {
+) {
     constructor(appContext: Context) : this(appContext, appContext.fudaiDataStore)
     // coerceInputValues: an enum value this build does not know (e.g. a meal
     // type added by a newer release) falls back to the property default
@@ -159,6 +159,7 @@ class PreferencesStore internal constructor(
             order = compareBy(BodyCompositionEntry::date),
         )
     }
+    internal val diary by lazy { FoodStore(this, chatStore.database) }
     internal val foodBucketStore get() = foodPersistence.entries
     internal val foodAggregateBucketStore get() = foodPersistence.aggregates
 
@@ -355,7 +356,7 @@ class PreferencesStore internal constructor(
     suspend fun setFastingEndReminderLeadMinutes(v: Int) = setFastingEndReminderLeadMinutesImpl(v)
     val lastNotifiedUpdateVersion: Flow<String?> get() = lastNotifiedUpdateVersionImpl
     suspend fun setLastNotifiedUpdateVersion(v: String) = setLastNotifiedUpdateVersionImpl(v)
-    override val healthConnectEnabled: Flow<Boolean> get() = healthConnectEnabledImpl
+    val healthConnectEnabled: Flow<Boolean> get() = healthConnectEnabledImpl
     suspend fun setHealthConnectEnabled(v: Boolean) = setHealthConnectEnabledImpl(v)
     val healthPermissionsVersion: Flow<Int> get() = healthPermissionsVersionImpl
     suspend fun setHealthPermissionsVersion(v: Int) = setHealthPermissionsVersionImpl(v)
@@ -364,8 +365,7 @@ class PreferencesStore internal constructor(
     suspend fun clearHealthChangesToken() = clearHealthChangesTokenImpl()
     val healthChangesTokenTypes: Flow<Set<String>> get() = healthChangesTokenTypesImpl
     suspend fun setHealthChangesTokenTypes(types: Set<String>) = setHealthChangesTokenTypesImpl(types)
-    override val pendingNutritionHealthWrites: Flow<Set<String>> get() = pendingNutritionHealthWritesImpl
-    override suspend fun setPendingNutritionHealthWrites(ids: Set<String>) = setPendingNutritionHealthWritesImpl(ids)
+    internal val nutritionOutbox by lazy { RoomNutritionOutbox(this) }
     val healthDeletedWeightIds: Flow<List<UUID>> get() = healthDeletedWeightIdsImpl
     suspend fun setHealthDeletedWeightIds(ids: List<UUID>) = setHealthDeletedWeightIdsImpl(ids)
     val healthDeletedBodyFatIds: Flow<List<UUID>> get() = healthDeletedBodyFatIdsImpl
@@ -606,7 +606,7 @@ class PreferencesStore internal constructor(
     val foodEntries: Flow<List<FoodEntry>> get() = foodEntriesImpl
 
     /** Latest snapshot of one diary row by id, or null once the row is gone. */
-    override suspend fun foodEntryById(id: UUID): FoodEntry? = foodEntryByIdImpl(id)
+    suspend fun foodEntryById(id: UUID): FoodEntry? = foodEntryByIdImpl(id)
     fun foodEntriesForMonth(month: YearMonth): Flow<List<FoodEntry>> = foodEntriesForMonthImpl(month)
     fun foodEntriesForMonths(months: Collection<YearMonth>): Flow<List<FoodEntry>> =
         foodEntriesForMonthsImpl(months)
@@ -628,7 +628,7 @@ class PreferencesStore internal constructor(
     internal suspend fun updateFoodPhotoFields(entries: List<FoodEntry>, updateRemoteRef: Boolean) =
         updateFoodPhotoFieldsImpl(entries, updateRemoteRef)
     internal suspend fun foodSyncSnapshot(): Pair<List<FoodEntry>, Map<String, SyncRevision>> = withFoodRead {
-        foodBucketStore.readAll() to syncRevisionsFrom(dataStore.data.first())
+        diary.all() to diary.revisions()
     }
     val favoriteKeys: Flow<Set<String>> get() = favoriteKeysImpl
     suspend fun setFavoriteKeys(keys: Set<String>) = setFavoriteKeysImpl(keys)

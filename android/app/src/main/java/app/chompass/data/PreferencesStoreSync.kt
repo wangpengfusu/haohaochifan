@@ -1,7 +1,6 @@
 package app.chompass.data
 
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -18,35 +17,40 @@ data class SyncRevision(
     val kind: String = "food",
 )
 
+internal fun nextRevision(previous: SyncRevision?, value: SyncRevision): SyncRevision {
+    if (previous == null) return value
+    val last = try {
+        java.time.Instant.parse(previous.updatedAt)
+    } catch (_: java.time.format.DateTimeParseException) {
+        return value
+    }
+    if (last < java.time.Instant.parse(value.updatedAt)) return value
+    val stamp = last.plusMillis(1).toString()
+    return value.copy(updatedAt = stamp, deletedAt = value.deletedAt?.let { stamp })
+}
+
 private val revisionSerializer = MapSerializer(String.serializer(), SyncRevision.serializer())
 
 internal val PreferencesStore.syncRevisionsImpl: Flow<Map<String, SyncRevision>>
-    get() = dataStore.data.map { withFoodRead { syncRevisionsFrom(dataStore.data.first()) } }
+    get() = observeFood { diary.revisions() }
 
 internal fun PreferencesStore.syncRevisionsFrom(prefs: Preferences): Map<String, SyncRevision> =
     prefs[Keys.SYNC_REVISIONS]?.let { json.decodeFromString(revisionSerializer, it) }.orEmpty()
 
-// Read and modify the latest map inside the serialized DataStore write.
-internal fun PreferencesStore.editRevisions(
-    prefs: MutablePreferences,
-    update: (MutableMap<String, SyncRevision>) -> Unit,
-) {
-    val before = prefs[Keys.SYNC_REVISIONS]?.let { json.decodeFromString(revisionSerializer, it) }.orEmpty()
-    val changed = before.toMutableMap()
-    update(changed)
-    if (changed != before) {
-        prefs[Keys.SYNC_REVISIONS] = json.encodeToString(revisionSerializer, changed)
-        prefs[Keys.SYNC_EPOCH] = (prefs[Keys.SYNC_EPOCH] ?: 0L) + 1
-        prefs[Keys.SYNC_STATUS] = "local_changes"
+internal suspend fun PreferencesStore.updateSyncRevisionsImpl(update: (MutableMap<String, SyncRevision>) -> Unit) {
+    withFoodRead {
+        val before = diary.revisions()
+        val next = before.toMutableMap().also(update)
+        if (next != before) {
+            val replace = !next.keys.containsAll(before.keys)
+            val changed = if (replace) next else next.filter { (key, value) -> before[key] != value }
+            executeFoodWriteLocked(FoodWriteCommand(revisions = changed, replaceRevisions = replace, metadataOnly = true))
+        }
     }
 }
 
-internal suspend fun PreferencesStore.updateSyncRevisionsImpl(update: (MutableMap<String, SyncRevision>) -> Unit) {
-    withFoodRead { dataStore.edit { editRevisions(it, update) } }
-}
-
 internal val PreferencesStore.syncEpochImpl: Flow<Long>
-    get() = dataStore.data.map { it[Keys.SYNC_EPOCH] ?: 0L }
+    get() = observeFood { diary.state().epoch }
 
 internal val PreferencesStore.syncPendingReasonImpl: Flow<String?>
     get() = dataStore.data.map { it[Keys.SYNC_STATUS] }
@@ -56,18 +60,19 @@ internal suspend fun PreferencesStore.recordSyncStatusImpl(
     etag: String? = null,
     expectedEpoch: Long? = null,
 ): Boolean {
-    var complete = false
-    dataStore.edit {
-        complete = reason == null && (expectedEpoch == null || expectedEpoch == (it[Keys.SYNC_EPOCH] ?: 0L))
-        if (complete) {
-            it.remove(Keys.SYNC_STATUS)
-            it[Keys.LAST_SYNC_AT] = java.time.Instant.now().toString()
-            if (etag == null) it.remove(Keys.LAST_SYNC_ETAG) else it[Keys.LAST_SYNC_ETAG] = etag
-        } else {
-            it[Keys.SYNC_STATUS] = reason ?: "local_changes"
+    return withFoodRead {
+        val complete = reason == null && (expectedEpoch == null || expectedEpoch == diary.state().epoch)
+        dataStore.edit {
+            if (complete) {
+                it.remove(Keys.SYNC_STATUS)
+                it[Keys.LAST_SYNC_AT] = java.time.Instant.now().toString()
+                if (etag == null) it.remove(Keys.LAST_SYNC_ETAG) else it[Keys.LAST_SYNC_ETAG] = etag
+            } else {
+                it[Keys.SYNC_STATUS] = reason ?: "local_changes"
+            }
         }
+        complete
     }
-    return complete
 }
 
 internal val PreferencesStore.webDavUrlImpl: Flow<String>

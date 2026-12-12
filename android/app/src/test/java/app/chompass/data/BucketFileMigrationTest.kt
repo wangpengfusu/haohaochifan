@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -142,13 +143,14 @@ class BucketFileMigrationTest {
     }
 
     @Test
-    fun `food writes land in one month file and cross-month moves stay recoverable`() = runBlocking {
+    fun `food writes land in Room and cross-month moves leave the migration files untouched`() = runBlocking {
         val prefs = PreferencesStore(RuntimeEnvironment.getApplication())
         val aug = food("aug", "2026-08-01T12:00:00Z")
         prefs.applyFoodEntryBucketChanges(upsertsByMonth = mapOf(YearMonth.of(2026, 8) to listOf(aug)))
 
         assertEquals(listOf(aug), prefs.foodEntriesForMonth(YearMonth.of(2026, 8)).first())
-        assertEquals(listOf("2026-08"), prefs.foodBucketStore.monthsOnDisk().map { it.toString() })
+        assertTrue(prefs.foodBucketStore.monthsOnDisk().isEmpty())
+        assertEquals("2026-08-01", prefs.diary.dao.entry(aug.id.toString())?.localDate)
 
         // Cross-month move: new month upsert + old month removal in one call.
         val moved = aug.copy(timestamp = Instant.parse("2026-07-31T23:00:00Z"))
@@ -159,10 +161,11 @@ class BucketFileMigrationTest {
         assertEquals(listOf(moved), prefs.foodEntries.first())
         assertEquals(emptyList<FoodEntry>(), prefs.foodEntriesForMonth(YearMonth.of(2026, 8)).first())
 
-        // replaceAll (reseed path) wipes every file and rewrites from the new list.
+        // Replacing the diary retires the previous rows in the same transaction.
         val fresh = food("fresh", "2026-09-01T12:00:00Z")
         prefs.replaceAllFoodEntries(listOf(fresh))
-        assertEquals(listOf("2026-09"), prefs.foodBucketStore.monthsOnDisk().map { it.toString() })
+        assertTrue(prefs.foodBucketStore.monthsOnDisk().isEmpty())
+        assertNull(prefs.diary.dao.entry(aug.id.toString()))
         assertEquals(listOf(fresh), prefs.foodEntries.first())
     }
 

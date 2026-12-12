@@ -176,34 +176,14 @@ class FoodRepository(
     val hiddenFoodKeys: Flow<Set<String>> get() = prefs.hiddenFoodKeys
 
     fun entriesForDate(date: LocalDate): Flow<List<FoodEntry>> =
-        prefs.foodEntriesForMonth(YearMonth.from(date)).map { monthEntries ->
-            monthEntries.filter { it.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() == date }
-                .sortedByDescending { it.timestamp }
-        }
+        prefs.observeFood { prefs.diary.range(date, date).sortedByDescending { it.timestamp } }
 
-    /** Entries whose local date is in [start]..[end], decoding only overlapping month buckets. */
-    fun entriesBetween(start: LocalDate, end: LocalDate): Flow<List<FoodEntry>> {
-        val zone = ZoneId.systemDefault()
-        return prefs.foodEntriesForMonths(yearMonthsOverlapping(start, end)).map { monthEntries ->
-            monthEntries.filter { entry ->
-                val day = entry.timestamp.atZone(zone).toLocalDate()
-                !day.isBefore(start) && !day.isAfter(end)
-            }
-        }
-    }
+    /** Room resolves the inclusive date range before decoding diary entries. */
+    fun entriesBetween(start: LocalDate, end: LocalDate): Flow<List<FoodEntry>> =
+        prefs.observeFood { prefs.diary.range(start, end) }
 
-    /**
-     * Per-day calorie/macro totals for the date window, from the daily
-     * aggregates cache (flippidity C.1) instead of the year of [FoodEntry]
-     * rows. Progress reads these, so All-range compute never holds the full
-     * diary in memory and re-emits only when a day's totals actually change.
-     * Same date window as [entriesBetween]; days with no entries are absent.
-     */
-    fun dailyTotalsBetween(start: LocalDate, end: LocalDate): Flow<List<DailyFoodTotals>> {
-        return prefs.dailyFoodTotalsForMonths(yearMonthsOverlapping(start, end)).map { totals ->
-            totals.filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
-        }
-    }
+    fun dailyTotalsBetween(start: LocalDate, end: LocalDate): Flow<List<DailyFoodTotals>> =
+        prefs.observeFood { prefs.diary.totals(start, end) }
 
     fun entriesByMealForDate(date: LocalDate): Flow<List<Pair<String, List<FoodEntry>>>> =
         entriesForDate(date).map { dayEntries ->
@@ -227,13 +207,11 @@ class FoodRepository(
         writeHealth: Boolean = true,
     ) {
         val resolved = resolveReloggedImage(entry)
-        // Persistence commit — only this entry's month bucket is re-serialized
-        // and written, not the whole food log, then the Health Connect IPC insert.
-        // The durable command also carries the draft change and sync revision,
-        // so an interrupted save resumes before the next diary read or write.
-        PerfLog.measure("save", "dataStore", "month=${resolved.month()}") {
-            prefs.applyFoodEntryBucketChanges(
+        // Even deferred IPC has a durable task before the UI can dismiss.
+        PerfLog.measure("save", "room", "month=${resolved.month()}") {
+            prefs.applyFoodEntryBucketChangesImpl(
                 upsertsByMonth = mapOf(resolved.month() to listOf(resolved)),
+                nutritionAction = "write",
                 draft = draft,
                 clearDraft = clearDraft,
             )
@@ -253,15 +231,15 @@ class FoodRepository(
 
     /**
      * Bulk add (progressive-meal Log meal / Copy From Day) through one durable
-     * command covering month files, daily totals and sync revisions. Health Connect mirroring is skipped
+     * transaction covering rows, daily totals, revisions and the outbox. Delivery is deferred
      * when [writeHealth] is false — callers then run [mirrorEntryToHealth] in the
      * background after the UI has already dismissed.
      */
     suspend fun addEntries(entries: List<FoodEntry>, writeHealth: Boolean = true) {
         if (entries.isEmpty()) return
         val resolved = entries.map { resolveReloggedImage(it) }
-        PerfLog.measure("save", "dataStore", "count=${resolved.size}") {
-            prefs.applyFoodEntryBucketChanges(upsertsByMonth = resolved.groupBy { it.month() })
+        PerfLog.measure("save", "room", "count=${resolved.size}") {
+            prefs.applyFoodEntryBucketChangesImpl(resolved.groupBy { it.month() }, nutritionAction = "write")
         }
         if (writeHealth) {
             PerfLog.measure("save", "healthWrite", "count=${resolved.size}") {
@@ -315,64 +293,37 @@ class FoodRepository(
                 "ts=${original.timestamp.epochSecond}->${updated.timestamp.epochSecond} " +
                 "month=$oldMonth->$newMonth",
         )
-        if (oldMonth == newMonth) {
-            prefs.applyFoodEntryBucketChanges(upsertsByMonth = mapOf(newMonth to listOf(updated)))
-        } else {
-            prefs.applyFoodEntryBucketChanges(
-                upsertsByMonth = mapOf(newMonth to listOf(updated)),
-                removalIdsByMonth = mapOf(oldMonth to setOf(updated.id)),
-            )
-        }
-        PerfLog.event("op=editEntry phase=updateEntryDone id=${updated.id.toString().take(8)}")
-        if (shouldSyncHealth()) {
-            healthRetry.sync(updated, isUpdate = true)
-        } else {
-            // Sync off: still clean up the stale HC record for this entry (iOS
-            // parity, best-effort) so the restore path can't resurrect the
-            // pre-edit version later. The queue key goes first, matching
-            // deleteEntry, so an in-flight retry cannot rewrite the record
-            // after the deliberate delete.
-            healthRetry.forget(updated.id)
-            health?.deleteNutrition(updated.id)
-        }
+        val removals = if (oldMonth == newMonth) emptyMap() else mapOf(oldMonth to setOf(updated.id))
+        prefs.applyFoodEntryBucketChangesImpl(
+            upsertsByMonth = mapOf(newMonth to listOf(updated)),
+            removalIdsByMonth = removals,
+            nutritionAction = "update",
+        )
+        healthRetry.sync(updated, isUpdate = true)
     }
 
     /**
      * Batch content refresh for existing rows (AI fill-missing apply/undo).
      * Timestamps never move, so — unlike [updateEntry] — there are no
-     * cross-month removals. One replayable command updates the month buckets,
+     * cross-month removals. One Room transaction updates entries,
      * daily totals and sync revisions. Updates are not first
      * logs, so the review prompt stays out, same as [updateEntry].
      */
     suspend fun updateEntries(entries: List<FoodEntry>) {
         if (entries.isEmpty()) return
-        PerfLog.measure("save", "dataStore", "count=${entries.size}") {
-            prefs.applyFoodEntryBucketChanges(upsertsByMonth = entries.groupBy { it.month() })
+        PerfLog.measure("save", "room", "count=${entries.size}") {
+            prefs.applyFoodEntryBucketChangesImpl(entries.groupBy { it.month() }, nutritionAction = "update")
         }
-        if (shouldSyncHealth()) {
-            healthRetry.syncAll(entries, isUpdate = true)
-        } else {
-            // Sync off: same stale-record cleanup as [updateEntry], batched.
-            entries.forEach { healthRetry.forget(it.id); health?.deleteNutrition(it.id) }
-        }
+        healthRetry.syncAll(entries, isUpdate = true)
     }
 
     suspend fun deleteEntry(entry: FoodEntry) {
-        // Drop the queue key under the retry mutex, before the local row
-        // disappears, so an in-flight retry cannot recreate Health Connect data.
-        healthRetry.forget(entry.id)
         prefs.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(entry.month() to setOf(entry.id)))
         pruneOrphanedImages()
-        // Delete even when sync is off (iOS parity, best-effort) — a surviving
-        // fudai-tagged record would resurrect through restoreFromHealthConnect.
-        health?.deleteNutrition(entry.id)
+        healthRetry.delete(listOf(entry.id))
     }
 
     suspend fun replaceAll(entries: List<FoodEntry>) {
-        // The whole log is about to be replaced: keep queue keys only for rows
-        // that survive, before the local rows disappear (same ordering rule as
-        // deleteEntry).
-        healthRetry.retainAll(entries.map { it.id })
         prefs.replaceAllFoodEntries(entries)
         pruneOrphanedImages()
     }
@@ -392,7 +343,6 @@ class FoodRepository(
     }
 
     suspend fun clear() {
-        healthRetry.retainAll(emptyList())
         prefs.replaceAllFoodEntries(emptyList())
         pruneOrphanedImages()
     }
@@ -591,7 +541,7 @@ class FoodRepository(
      * Connect service.
      */
     private val healthRetry = NutritionHealthRetry(
-        prefs,
+        prefs.nutritionOutbox,
         health?.let { manager ->
             object : NutritionHealthSync {
                 override suspend fun writeGate() = manager.nutritionWriteGate()
@@ -620,8 +570,10 @@ class FoodRepository(
     suspend fun pruneOrphanedImages() {
         val store = imageStore ?: return
         ensureFavoritesMigrated()
-        val referenced = prefs.foodImageReferenceFilenames() ?: return
-        store.pruneUnreferenced(referenced)
+        prefs.withFoodRead {
+            val referenced = prefs.foodImageReferencesLocked() ?: return@withFoodRead
+            store.pruneUnreferenced(referenced)
+        }
     }
 
     private suspend fun deleteImageIfUnreferenced(imageFilename: String?) {
@@ -630,9 +582,10 @@ class FoodRepository(
         // One atomic pass over every reference source instead of four full
         // snapshot reads. Null = a decode failed and cleanup must keep the
         // file (fail-safe, matching the prune-skip behavior).
-        val referenced = prefs.foodImageReferenceFilenames() ?: return
-        if (filename in referenced) return
-        store.delete(filename)
+        prefs.withFoodRead {
+            val referenced = prefs.foodImageReferencesLocked() ?: return@withFoodRead
+            if (filename !in referenced) store.delete(filename)
+        }
     }
 
     // -- Restore from Health Connect --------------------------------------
@@ -818,7 +771,7 @@ class FoodRepository(
     suspend fun recent(days: Int = 30, now: Instant = Instant.now()): List<FoodEntry> {
         val cutoff = now.minus(days.toLong(), ChronoUnit.DAYS)
         return recentFoodTemplates(
-            prefs.foodEntries.first().filter { !it.timestamp.isBefore(cutoff) },
+            prefs.withFoodRead { prefs.diary.recent(cutoff) },
         )
     }
 
@@ -830,7 +783,7 @@ class FoodRepository(
     suspend fun frequent(days: Int = 90, now: Instant = Instant.now()): List<FrequentFoodGroup> {
         val cutoff = now.minus(days.toLong(), ChronoUnit.DAYS)
         return frequentFoodGroups(
-            prefs.foodEntries.first().filter { !it.timestamp.isBefore(cutoff) },
+            prefs.withFoodRead { prefs.diary.recent(cutoff) },
         )
     }
 
@@ -948,22 +901,17 @@ class FoodRepository(
 
     /**
      * Delete every diary row carrying [favoriteKey], across all month buckets.
-     * Mirrors [deleteEntry]'s ordering: Health retry queue keys dropped before
-     * the rows disappear, one replayable multi-bucket removal with sync
-     * tombstones, then Health deletes. Other keys' rows are untouched.
+     * Persist deletion tasks with the tombstones before contacting Health Connect.
      *
      * @return the number of rows removed.
      */
     suspend fun deleteLoggedRows(favoriteKey: String): Int {
         val victims = prefs.foodEntries.first().filter { it.favoriteKey == favoriteKey }
         if (victims.isEmpty()) return 0
-        victims.forEach { healthRetry.forget(it.id) }
         prefs.applyFoodEntryBucketChanges(
             removalIdsByMonth = victims.groupBy({ it.month() }, { it.id }).mapValues { it.value.toSet() },
         )
-        victims.forEach {
-            health?.deleteNutrition(it.id)
-        }
+        healthRetry.delete(victims.map { it.id })
         pruneOrphanedImages()
         bumpLibraryVersion()
         return victims.size

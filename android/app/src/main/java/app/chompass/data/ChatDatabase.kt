@@ -116,12 +116,14 @@ internal interface ChatDao {
     entities = [
         ChatRow::class, ChatAttachment::class, ChatChunk::class, ChatState::class,
         PlanState::class, PlanVersion::class, PlanReceipt::class, PlanCompletion::class,
+        FoodRow::class, FoodTotal::class, RevisionRow::class, NutritionEffect::class, FoodState::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 internal abstract class ChatDatabase : RoomDatabase() {
     abstract fun chat(): ChatDao
     abstract fun plans(): PlanDao
+    abstract fun food(): FoodDao
 }

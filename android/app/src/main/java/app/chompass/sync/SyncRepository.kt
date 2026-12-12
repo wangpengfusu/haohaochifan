@@ -11,6 +11,8 @@ import kotlinx.serialization.json.JsonObject
 import app.chompass.data.KeyStore
 import app.chompass.data.PreferencesStore
 import app.chompass.data.SyncRevision
+import app.chompass.data.revisionKey
+import app.chompass.data.nextRevision
 import app.chompass.export.SyncDocument
 import app.chompass.export.SyncMerge
 import app.chompass.models.BodyFatEntry
@@ -409,7 +411,8 @@ class SyncRepository(
         prefs.updateSyncRevisions { current ->
             val now = Instant.now().toString()
             updates.forEach { (id, kind) ->
-                current[id.toString()] = SyncRevision(updatedAt = now, kind = kind)
+                val key = revisionKey(kind, id.toString())
+                current[key] = nextRevision(current[key], SyncRevision(updatedAt = now, kind = kind))
             }
         }
     }
@@ -417,7 +420,8 @@ class SyncRepository(
     suspend fun tombstone(id: UUID, kind: String) {
         prefs.updateSyncRevisions { current ->
             val now = Instant.now().toString()
-            current[id.toString()] = SyncRevision(updatedAt = now, deletedAt = now, kind = kind)
+            val key = revisionKey(kind, id.toString())
+            current[key] = nextRevision(current[key], SyncRevision(updatedAt = now, deletedAt = now, kind = kind))
         }
     }
 
@@ -432,7 +436,8 @@ class SyncRepository(
         val missing = mutableMapOf<String, String>()
         val existing = prefs.syncRevisions.first()
         fun track(id: UUID, kind: String) {
-            if (id.toString() !in existing) missing[id.toString()] = kind
+            val key = revisionKey(kind, id.toString())
+            if (key !in existing) missing[key] = kind
         }
         prefs.foodEntries.first().forEach { track(it.id, "food") }
         prefs.favoriteFoodEntries.first().forEach { track(it.id, "favorite") }
@@ -488,7 +493,7 @@ class SyncRepository(
         val revisionMap = mutableMapOf<String, SyncRevision>()
 
         fun track(id: String, updatedAt: String, deletedAt: String?, kind: String) {
-            revisionMap[id] = SyncRevision(updatedAt, deletedAt, kind)
+            revisionMap[revisionKey(kind, id)] = SyncRevision(updatedAt, deletedAt, kind)
         }
 
         // `imageFilename` never rides the wire (local bytes only); emoji only
@@ -676,11 +681,11 @@ internal fun reattachLocalFields(entry: FoodEntry, local: Map<UUID, FoodEntry>):
     return app.chompass.data.reattachFoodLocalFields(entry, local[entry.id])
 }
 
-/** Last write wins on duplicate ids. */
+/** Retain a tombstone for each distinct kind and id. */
 internal fun wipeTombstones(rows: List<Pair<UUID, String>>, now: String): Map<String, SyncRevision> {
     val out = LinkedHashMap<String, SyncRevision>()
     for ((id, kind) in rows) {
-        out[id.toString()] = SyncRevision(updatedAt = now, deletedAt = now, kind = kind)
+        out[revisionKey(kind, id.toString())] = SyncRevision(updatedAt = now, deletedAt = now, kind = kind)
     }
     return out
 }

@@ -2,11 +2,17 @@ package app.chompass.data
 
 import android.app.Application
 import android.content.ContextWrapper
+import androidx.room.Room
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.PendingFoodAnalysisDraft
+import app.chompass.models.PendingFoodInputDraft
+import app.chompass.services.health.NutritionWriteGate
+import app.chompass.services.FoodImageStore
+import java.io.ByteArrayOutputStream
+import kotlinx.serialization.encodeToString
 import app.chompass.services.ai.FoodAnalysis
 import java.io.IOException
 import java.io.File
@@ -199,17 +205,20 @@ class FoodWriteRecoveryTest {
         assertEquals(remoteRevision, prefs().syncRevisions.first().getValue(old.id.toString()))
     }
 
-    @Test fun reopenedDataStoreAndColdBucketsRecoverEveryInterruptedStage() = runBlocking {
-        for (stage in listOf("prepared", "month:2026-02", "month:2026-01", "food", "aggregates", "committed")) {
+    @Test fun reopenedDataStoreAndRoomRecoverEveryInterruptedStage() = runBlocking {
+        for (stage in listOf("prepared", "month:2026-02", "month:2026-01", "food", "aggregates",
+            "diary-transaction", "diary-committed", "committed")) {
             val root = Files.createTempDirectory("food-recovery-").toFile()
             val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
                 override fun getFilesDir(): File = root
             }
+            fun openDatabase() = Room.databaseBuilder(context, ChatDatabase::class.java, File(root, "food.db").path).build()
+            var database = openDatabase()
             var storeJob = SupervisorJob()
             fun openStore() = PreferencesStore(context, PreferenceDataStoreFactory.create(
                 scope = CoroutineScope(Dispatchers.IO + storeJob),
                 produceFile = { File(root, "diary.preferences_pb") },
-            ))
+            ), ChatStore(database, File(root, "chat.json")))
             try {
                 val before = entry()
                 val after = before.copy(timestamp = entry(2).timestamp, name = "Recovered")
@@ -227,7 +236,9 @@ class FoodWriteRecoveryTest {
                     assertEquals("exit", expected.message)
                 }
                 storeJob.cancelAndJoin()
+                database.close()
                 dropFoodCache(root)
+                database = openDatabase()
                 storeJob = SupervisorJob()
                 val reopened = openStore()
                 assertEquals(listOf(after), reopened.foodEntries.first())
@@ -237,6 +248,7 @@ class FoodWriteRecoveryTest {
                 assertNull(reopened.dataStore.data.first()[Keys.PENDING_FOOD_WRITE])
             } finally {
                 storeJob.cancelAndJoin()
+                database.close()
                 dropFoodCache(root)
                 root.deleteRecursively()
             }
@@ -276,6 +288,155 @@ class FoodWriteRecoveryTest {
 
     // Simulate loss of process-local file caches after closing the DataStore.
     // Reflection keeps the cache-reset operation outside the production API.
+    @Test fun monthlyMigrationPreservesDraftsRevisionsAndPendingUpdatesAcrossInterruptions() = runBlocking {
+        val app: Application = RuntimeEnvironment.getApplication()
+        val key = UUID.randomUUID().toString()
+        val row = entry().copy(imageFilename = "meal.jpg", iron = 7.0, emoji = "🍜")
+        val input = PendingFoodInputDraft(imageFilenames = listOf("one.jpg", "two.jpg"),
+            createdAt = Instant.parse("2026-12-12T00:00:00Z"))
+        val revision = SyncRevision("2026-01-10T00:00:00Z")
+        val saved = mapOf(row.id.toString() to revision)
+        val db = Room.databaseBuilder(app, ChatDatabase::class.java, key).build()
+        val dir = File(app.filesDir, key).apply { mkdirs() }
+        val context = object : ContextWrapper(app) { override fun getFilesDir() = dir }
+        val job = SupervisorJob()
+        val store = PreferencesStore(context, PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(Dispatchers.IO + job), produceFile = { File(dir, "legacy.preferences_pb") },
+        ), ChatStore(db, File(dir, "chat.json")))
+        try {
+            store.foodBucketStore.replaceAll(mapOf(january to listOf(row)))
+            store.dataStore.edit {
+                it[Keys.SYNC_REVISIONS] = store.json.encodeToString(saved)
+                it[Keys.SYNC_EPOCH] = 9L
+                it[Keys.PENDING_FOOD_INPUT_DRAFT] = store.json.encodeToString(input)
+                it[Keys.PENDING_FOOD_ANALYSIS_DRAFT] = store.json.encodeToString(draft())
+                it[Keys.PENDING_NUTRITION_HEALTH_WRITES] = row.id.toString()
+            }
+            val file = File(dir, "chompass-buckets/food/$january.json")
+            val original = file.readBytes()
+            file.writeText("[broken]")
+            assertTrue(runCatching { store.foodEntries.first() }.isFailure)
+            assertNull(store.diary.dao.state())
+            assertEquals("[broken]", file.readText())
+            file.writeBytes(original)
+            for (stage in listOf("diary-backup", "diary-month", "diary-verified", "diary-activated")) {
+                store.foodPersistence.afterStage = { if (it == stage) throw IOException(stage) }
+                assertEquals(stage, runCatching { store.foodEntries.first() }.exceptionOrNull()?.message)
+                assertNotNull(store.rawSnapshot()[Keys.SYNC_REVISIONS])
+                if (stage != "diary-activated") assertNull(store.diary.dao.state())
+            }
+            store.foodPersistence.afterStage = null
+            assertEquals(listOf(row), store.foodEntries.first())
+            assertEquals(saved, store.syncRevisions.first())
+            assertEquals(9L, store.syncEpoch.first())
+            assertEquals(input, store.pendingFoodInputDraft.first())
+            assertEquals(draft(), store.pendingFoodAnalysisDraft.first())
+            assertEquals("update", store.diary.dao.effects().single().action)
+            assertNull(store.rawSnapshot()[Keys.SYNC_REVISIONS])
+            store.replaceAllFoodEntries(emptyList())
+            assertArrayEquals(original, file.readBytes())
+            assertEquals("delete", store.diary.dao.effects().single().action)
+            store.clearAll()
+            assertFalse(file.exists())
+            assertFalse(store.foodPersistence.snapshot.exists())
+        } finally {
+            job.cancelAndJoin()
+            db.close()
+        }
+    }
+
+    @Test fun interruptedDeferredDeliveryAndLateAcknowledgmentCannotDropANewerAction() = runBlocking {
+        val store = prefs()
+        store.setHealthConnectEnabled(true)
+        val row = entry()
+        val edited = row.copy(calories = 480)
+        val id = row.id.toString()
+        interruptAt("diary-committed") {
+            store.applyFoodEntryBucketChangesImpl(mapOf(january to listOf(row)), nutritionAction = "write")
+        }
+        assertEquals(row, store.foodEntryById(row.id))
+        assertEquals("write", store.diary.dao.effect(id)?.action)
+        val calls = mutableListOf<String>()
+        var canDelete = false
+        val adapter = object : NutritionHealthSync {
+            override suspend fun writeGate() = NutritionWriteGate.ALLOWED
+            override suspend fun write(entry: FoodEntry): Boolean = error("Retry must reconcile by client ID")
+            override suspend fun update(entry: FoodEntry): Boolean {
+                calls += "update:${entry.calories}"
+                if (entry == row) {
+                    store.applyFoodEntryBucketChangesImpl(mapOf(january to listOf(edited)), nutritionAction = "update")
+                } else {
+                    store.applyFoodEntryBucketChanges(removalIdsByMonth = mapOf(january to setOf(row.id)))
+                }
+                return true
+            }
+            override suspend fun delete(entryId: UUID): Boolean {
+                calls += "delete"
+                return canDelete
+            }
+        }
+        val worker = NutritionHealthRetry(store.nutritionOutbox, adapter)
+        worker.retryPending()
+        assertEquals("update", store.diary.dao.effect(id)?.action)
+        worker.retryPending()
+        assertEquals("delete", store.diary.dao.effect(id)?.action)
+        assertNull(store.foodEntryById(row.id))
+        canDelete = true
+        List(3) { async { NutritionHealthRetry(prefs().nutritionOutbox, adapter).retryPending() } }.awaitAll()
+        assertEquals(listOf("update:120", "update:480", "delete", "delete"), calls)
+        assertTrue(store.diary.dao.effects().isEmpty())
+    }
+
+    @Test fun futureRevisionAndSameIdFavoriteSurviveLocalMutation() = runBlocking {
+        val store = prefs()
+        val row = entry()
+        val id = row.id.toString()
+        val future = SyncRevision("2099-01-01T00:00:00Z")
+        val favorite = future.copy(kind = "favorite")
+        store.updateSyncRevisions {
+            it[id] = future
+            it[revisionKey("favorite", id)] = favorite
+        }
+        store.applyFoodEntryBucketChanges(mapOf(january to listOf(row)))
+        val saved = store.syncRevisions.first()
+        assertTrue(Instant.parse(saved.getValue(id).updatedAt) > Instant.parse(future.updatedAt))
+        assertEquals(favorite, saved[revisionKey("favorite", id)])
+    }
+
+    @Test fun diaryArchiveRestoresNewWritesWithPhotosAfterConflictAndRollback() = runBlocking {
+        val store = prefs()
+        val images = FoodImageStore(RuntimeEnvironment.getApplication())
+        val meal = entry().copy(imageFilename = "meal.jpg", sodium = 18.0)
+        val photo = ByteArray(180000) { (it % 193).toByte() }
+        images.file("meal.jpg").writeBytes(photo)
+        store.setHealthConnectEnabled(true)
+        store.applyFoodEntryBucketChangesImpl(mapOf(january to listOf(meal)), draft = draft(), nutritionAction = "write")
+        val original = FoodArchive.create(store, images)
+        val bytes = ByteArrayOutputStream().also { original.write(it, images) }.toByteArray()
+        val decoded = FoodArchive.read(bytes.inputStream())
+        assertEquals(original, decoded)
+        assertTrue(runCatching { FoodArchive.read(bytes.copyOf(bytes.size / 2).inputStream()) }.isFailure)
+        val outdated = decoded.preview(store)
+        store.replaceAllFoodEntries(emptyList())
+        images.file("meal.jpg").writeText("newer")
+        assertTrue(runCatching { store.restoreDiary(outdated, bytes.inputStream(), images) }
+            .exceptionOrNull() is DiaryChanged)
+        val preview = decoded.preview(store)
+        interruptAt("diary-restored") { store.restoreDiary(preview, bytes.inputStream(), images) }
+        assertTrue(store.foodEntries.first().isEmpty())
+        assertEquals("delete", store.diary.dao.effects().single().action)
+        store.restoreDiary(preview, bytes.inputStream(), images)
+        val restored = store.foodEntries.first().single()
+        assertEquals(meal, restored.copy(imageFilename = meal.imageFilename))
+        assertEquals("newer", images.file("meal.jpg").readText())
+        assertArrayEquals(photo, images.file(requireNotNull(restored.imageFilename)).readBytes())
+        assertEquals(draft(), store.pendingFoodAnalysisDraft.first())
+        assertEquals(original.effects, store.diary.dao.effects())
+        assertEquals(original.revisions, store.syncRevisions.first())
+        assertEquals(120, store.dailyFoodTotalsForMonths(listOf(january)).first().single().calories)
+        assertTrue(runCatching { store.restoreDiary(preview, bytes.inputStream(), images) }.isFailure)
+    }
+
     private fun dropFoodCache(root: File) {
         val field = FoodPersistence::class.java.getDeclaredField("instances")
         field.isAccessible = true

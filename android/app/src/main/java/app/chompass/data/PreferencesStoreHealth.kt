@@ -53,16 +53,6 @@ internal val PreferencesStore.healthChangesTokenTypesImpl: Flow<Set<String>> get
 internal suspend fun PreferencesStore.setHealthChangesTokenTypesImpl(types: Set<String>) =
     setStringPref(Keys.HEALTH_CHANGES_TOKEN_TYPES, types.joinToString(","))
 
-/// Food entries whose Health Connect write was never confirmed, retried on the next
-/// foreground sync (upstream fud-ai #204). Comma-joined UUIDs, matching
-/// [healthChangesTokenTypesImpl] — UUIDs cannot contain a comma, so the encoding
-/// is unambiguous and needs no JSON decode.
-internal val PreferencesStore.pendingNutritionHealthWritesImpl: Flow<Set<String>> get() = dataStore.data.map {
-    it[Keys.PENDING_NUTRITION_HEALTH_WRITES]?.split(",")?.filter { s -> s.isNotBlank() }?.toSet() ?: emptySet()
-}
-internal suspend fun PreferencesStore.setPendingNutritionHealthWritesImpl(ids: Set<String>) =
-    setStringPref(Keys.PENDING_NUTRITION_HEALTH_WRITES, ids.joinToString(","))
-
 /// Deletion tombstones for the Health Connect weight/body-fat re-import (upstream
 /// d03be0ea): every id the user deletes is recorded here, and a later import whose
 /// deterministic id maps onto one of them is dropped instead of resurrecting the
