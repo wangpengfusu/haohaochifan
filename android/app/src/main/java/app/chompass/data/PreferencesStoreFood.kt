@@ -9,9 +9,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.SetSerializer
@@ -36,42 +34,33 @@ private fun PreferencesStore.encodeEntryListImpl(entries: List<FoodEntry>): Stri
         json.encodeToString(ListSerializer(FoodEntry.serializer()), entries)
 
     /** Whole food log across all months. Gated on the one-time bucket-file migration. */
-internal val PreferencesStore.foodEntriesImpl: Flow<List<FoodEntry>> get() = flow {
-        migrateBucketsToFilesIfNeeded()
-        emitAll(foodBucketStore.allFlow())
-    }
+internal val PreferencesStore.foodEntriesImpl: Flow<List<FoodEntry>>
+    get() = observeFood { foodBucketStore.readAll() }
 
 /** Latest persisted snapshot of one diary row by id, or null when no log row
  *  matches — the retry queue's read-back for "is this row still there / what
  *  does it say now". Backed by the cached month buckets, so repeated lookups
  *  cost list assembly, not file I/O. */
-internal suspend fun PreferencesStore.foodEntryByIdImpl(id: UUID): FoodEntry? {
-    migrateBucketsToFilesIfNeeded()
+internal suspend fun PreferencesStore.foodEntryByIdImpl(id: UUID): FoodEntry? = withFoodRead {
     // Newest month first with early exit: the nutrition retry queue calls
     // this per pending item, and a hit in a recent month must not decode
     // the whole history first.
     for (month in foodBucketStore.monthsOnDisk().sortedDescending()) {
-        foodBucketStore.readMonth(month).firstOrNull { it.id == id }?.let { return it }
+        foodBucketStore.readMonth(month).firstOrNull { it.id == id }?.let { return@withFoodRead it }
     }
-    return null
+    null
 }
 
     /** One calendar month's entries only, gated on migration — the fast path for date-scoped reads. */
-internal fun PreferencesStore.foodEntriesForMonthImpl(month: YearMonth): Flow<List<FoodEntry>> = flow {
-        migrateBucketsToFilesIfNeeded()
-        emitAll(foodBucketStore.monthFlow(month))
-    }
+internal fun PreferencesStore.foodEntriesForMonthImpl(month: YearMonth): Flow<List<FoodEntry>> =
+    observeFood { foodBucketStore.readMonth(month) }
     /** Decode only the named month buckets (missing months → empty). */
-internal fun PreferencesStore.foodEntriesForMonthsImpl(months: Collection<YearMonth>): Flow<List<FoodEntry>> = flow {
-        migrateBucketsToFilesIfNeeded()
-        emitAll(foodBucketStore.monthsFlow(months))
-    }
+internal fun PreferencesStore.foodEntriesForMonthsImpl(months: Collection<YearMonth>): Flow<List<FoodEntry>> =
+    observeFood { months.flatMap { foodBucketStore.readMonth(it) } }
 
     /** Per-day food totals for the named months, from the aggregates cache (flippidity C.1). */
-internal fun PreferencesStore.dailyFoodTotalsForMonthsImpl(months: Collection<YearMonth>): Flow<List<DailyFoodTotals>> = flow {
-        migrateBucketsToFilesIfNeeded()
-        emitAll(foodAggregateBucketStore.monthsFlow(months))
-    }
+internal fun PreferencesStore.dailyFoodTotalsForMonthsImpl(months: Collection<YearMonth>): Flow<List<DailyFoodTotals>> =
+    observeFood { months.flatMap { foodAggregateBucketStore.readMonth(it) } }
 
     /**
      * Recomputes the daily-aggregate rows for [months] from the food month
@@ -96,62 +85,104 @@ internal suspend fun PreferencesStore.rebuildDailyAggregates(months: Collection<
         foodAggregateBucketStore.applyChanges(upserts, removals)
     }
 
-    /**
-     * Applies upserts (by id) and/or removals (by id) to exactly the named
-     * month buckets, in one atomic DataStore edit — so a cross-month move
-     * (remove from old bucket + insert into new) can never be observed
-     * half-applied. A bucket that ends up empty is removed entirely, so key
-     * count stays bounded (~12/year) rather than growing without limit.
-     *
-     * When [draft] is non-null it is written in the same transaction, so the
-     * crash-safety snapshot of a confirming AI entry commits atomically with
-     * the diary row instead of costing a second full-file DataStore write.
-     * When [clearDraft] is true the pending draft key is removed in the same
-     * transaction — used at Log-commit time so clearing the consumed draft
-     * never costs a second full-file DataStore write.
-     */
+/** Persists a replayable command before changing month files or derived totals. */
 internal suspend fun PreferencesStore.applyFoodEntryBucketChangesImpl(
-        upsertsByMonth: Map<YearMonth, List<FoodEntry>> = emptyMap(),
-        removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
-        draft: PendingFoodAnalysisDraft? = null,
-        clearDraft: Boolean = false,
-    ) {
-        if (upsertsByMonth.isEmpty() && removalIdsByMonth.isEmpty() && draft == null && !clearDraft) return
-        migrateBucketsToFilesIfNeeded()
-        // Month files are written first (upsert months before removal months, so
-        // a cross-month move interrupted by a crash leaves the row in BOTH
-        // months — visible, recoverable — rather than in neither). The draft
-        // commit is a separate DataStore edit: the two are no longer one atomic
-        // transaction (see docs/local/PLAN_FILE_BUCKETS.md). A crash between
-        // them leaves an entry without its re-edit snapshot — same UX as the
-        // post-commit clearDraft path — or a harmless orphan draft.
-        foodBucketStore.applyChanges(upsertsByMonth, removalIdsByMonth)
-        // Daily aggregates follow the same write: recompute the touched months
-        // from the (now updated) food cache so Progress never reads stale totals.
-        rebuildDailyAggregates(upsertsByMonth.keys + removalIdsByMonth.keys)
-        if (draft != null || clearDraft) {
-            dataStore.edit { prefs ->
-                if (draft != null) {
-                    prefs[Keys.PENDING_FOOD_ANALYSIS_DRAFT] =
-                        json.encodeToString(PendingFoodAnalysisDraft.serializer(), draft)
-                } else {
-                    prefs.remove(Keys.PENDING_FOOD_ANALYSIS_DRAFT)
-                }
+    upsertsByMonth: Map<YearMonth, List<FoodEntry>> = emptyMap(),
+    removalIdsByMonth: Map<YearMonth, Set<UUID>> = emptyMap(),
+    draft: PendingFoodAnalysisDraft? = null,
+    clearDraft: Boolean = false,
+) {
+    if (upsertsByMonth.isEmpty() && removalIdsByMonth.isEmpty() && draft == null && !clearDraft) return
+    withFoodRead {
+        val now = java.time.Instant.now().toString()
+        val revisions = removalIdsByMonth.values.flatten().associate {
+            it.toString() to SyncRevision(now, now, "food")
+        }.toMutableMap()
+        upsertsByMonth.values.flatten().forEach {
+            revisions[it.id.toString()] = SyncRevision(now, kind = "food")
+        }
+        executeFoodWriteLocked(FoodWriteCommand(
+            upserts = upsertsByMonth.mapKeys { it.key.toString() },
+            removals = removalIdsByMonth.mapKeys { it.key.toString() }.mapValues { (_, ids) -> ids.map { it.toString() }.toSet() },
+            revisions = revisions,
+            draft = draft,
+            clearDraft = clearDraft,
+        ))
+    }
+}
+
+/** Full replacement captures deletion revisions before preparing the durable command. */
+internal suspend fun PreferencesStore.replaceAllFoodEntriesImpl(
+    entries: List<FoodEntry>,
+) = withFoodRead {
+    val byMonth = entries.groupBy { YearMonth.from(it.timestamp.atZone(ZoneId.systemDefault())) }
+    val revisions = run {
+        val before = foodBucketStore.readAll().associateBy { it.id }
+        val after = entries.associateBy { it.id }
+        val now = java.time.Instant.now().toString()
+        buildMap {
+            before.keys.filterNot { it in after }.forEach { put(it.toString(), SyncRevision(now, now, "food")) }
+            after.forEach { (id, entry) ->
+                if (before[id] != entry) put(id.toString(), SyncRevision(now, kind = "food"))
             }
         }
     }
+    executeFoodWriteLocked(FoodWriteCommand(
+        replaceAll = true,
+        upserts = byMonth.mapKeys { it.key.toString() },
+        revisions = revisions,
+    ))
+}
 
-    /** Full replace (reseed / clear-all) — wipes every existing bucket file and regroups [entries] by month. */
-internal suspend fun PreferencesStore.replaceAllFoodEntriesImpl(entries: List<FoodEntry>) {
-        migrateBucketsToFilesIfNeeded()
-        val byMonth = entries.groupBy { YearMonth.from(it.timestamp.atZone(ZoneId.systemDefault())) }
-        foodBucketStore.replaceAll(byMonth)
-        // Full rebuild of the aggregate cache to match — months absent from the
-        // new diary have their aggregate files deleted too (replaceAll semantics).
-        foodAggregateBucketStore.replaceAll(
-            byMonth.mapValues { (_, monthEntries) -> aggregateFoodEntriesByDay(monthEntries) }
-        )
+/** A completed photo transfer only updates the photo fields of an unchanged row. */
+internal suspend fun PreferencesStore.updateFoodPhotoFieldsImpl(entries: List<FoodEntry>, updateRemoteRef: Boolean) = withFoodRead {
+    val current = foodBucketStore.readAll().associateBy { it.id }
+    val updates = entries.mapNotNull { transferred ->
+        val saved = current[transferred.id] ?: return@mapNotNull null
+        if (updateRemoteRef) {
+            if (saved.imageFilename != transferred.imageFilename) return@mapNotNull null
+            saved.copy(photoFilenames = transferred.photoFilenames)
+        } else {
+            if (saved.imageFilename != null || saved.photoFilenames != transferred.photoFilenames) return@mapNotNull null
+            saved.copy(imageFilename = transferred.imageFilename)
+        }
     }
+    if (updates.isNotEmpty()) {
+        val now = java.time.Instant.now().toString()
+        executeFoodWriteLocked(FoodWriteCommand(
+            upserts = updates.groupBy { YearMonth.from(it.timestamp.atZone(ZoneId.systemDefault())).toString() },
+            revisions = if (updateRemoteRef) updates.associate {
+                it.id.toString() to SyncRevision(now, kind = "food")
+            } else emptyMap(),
+        ))
+    }
+}
+
+/** Preserve local writes made after the export used to merge the remote document. */
+internal suspend fun PreferencesStore.applyFoodEntriesFromSyncImpl(
+    entries: List<FoodEntry>,
+    revisions: Map<String, SyncRevision>,
+    baseline: Map<String, SyncRevision>,
+) = withFoodRead {
+    val current = foodBucketStore.readAll().associateBy { it.id.toString() }
+    val saved = syncRevisionsFrom(dataStore.data.first())
+    val protectedIds = (current.keys + saved.filterValues { it.kind == "food" }.keys).filterTo(hashSetOf()) { id ->
+        val revision = saved[id] ?: current[id]?.let { SyncRevision(it.timestamp.toString(), kind = "food") }
+        revision != baseline[id]
+    }
+    // Downloads can attach local files without changing wire revisions after
+    // export. Merge these fields while holding the same lock as photo writes.
+    val merged = entries.filterNot { it.id.toString() in protectedIds }
+        .map { reattachFoodLocalFields(it, current[it.id.toString()]) }
+        .associateByTo(linkedMapOf()) { it.id.toString() }
+    protectedIds.forEach { id -> current[id]?.let { merged[id] = it } }
+    val byMonth = merged.values.groupBy { YearMonth.from(it.timestamp.atZone(ZoneId.systemDefault())) }
+    executeFoodWriteLocked(FoodWriteCommand(
+        replaceAll = true,
+        upserts = byMonth.mapKeys { it.key.toString() },
+        revisions = revisions.filterKeys { it !in protectedIds },
+    ))
+}
 
     /**
      * One-time migration of the legacy single-blob `foodEntries` key into
@@ -219,41 +250,47 @@ internal suspend fun PreferencesStore.setFavoritesAtomicImpl(entries: List<FoodE
 
 // -- Pending food analysis draft --------------------------------------
 internal val PreferencesStore.pendingFoodAnalysisDraftImpl: Flow<PendingFoodAnalysisDraft?>
-    get() = objectPref(Keys.PENDING_FOOD_ANALYSIS_DRAFT, PendingFoodAnalysisDraft.serializer())
+    get() = observeFood {
+        objectPref(Keys.PENDING_FOOD_ANALYSIS_DRAFT, PendingFoodAnalysisDraft.serializer()).first()
+    }
 
-internal suspend fun PreferencesStore.setPendingFoodAnalysisDraftImpl(draft: PendingFoodAnalysisDraft?) =
+internal suspend fun PreferencesStore.setPendingFoodAnalysisDraftImpl(draft: PendingFoodAnalysisDraft?) = withFoodRead {
     setObjectPrefOrRemove(Keys.PENDING_FOOD_ANALYSIS_DRAFT, PendingFoodAnalysisDraft.serializer(), draft)
+    foodPersistence.publish()
+}
 
 // -- Pending food input draft (failed camera+note input) --------------
 internal val PreferencesStore.pendingFoodInputDraftImpl: Flow<PendingFoodInputDraft?>
-    get() = objectPref(Keys.PENDING_FOOD_INPUT_DRAFT, PendingFoodInputDraft.serializer())
+    get() = dataStore.data.map { withFoodRead {
+        objectPref(Keys.PENDING_FOOD_INPUT_DRAFT, PendingFoodInputDraft.serializer()).first()
+    } }
 
-internal suspend fun PreferencesStore.setPendingFoodInputDraftImpl(draft: PendingFoodInputDraft?) =
+internal suspend fun PreferencesStore.setPendingFoodInputDraftImpl(draft: PendingFoodInputDraft?) = withFoodRead {
     setObjectPrefOrRemove(Keys.PENDING_FOOD_INPUT_DRAFT, PendingFoodInputDraft.serializer(), draft)
+}
 
 /**
  * Returns an atomic snapshot of every persisted food-image reference. A decode
  * failure returns null so cleanup never treats unreadable user data as empty.
  */
-internal suspend fun PreferencesStore.foodImageReferenceFilenamesImpl(): Set<String>? {
-    migrateBucketsToFilesIfNeeded()
+internal suspend fun PreferencesStore.foodImageReferenceFilenamesImpl(): Set<String>? = withFoodRead {
     val prefs = dataStore.data.first()
     val foods = foodBucketStore.readAll()
     val favorites = prefs[Keys.FAVORITE_ENTRIES]?.let { raw ->
         runCatching {
             json.decodeFromString(ListSerializer(FoodEntry.serializer()), raw)
-        }.getOrNull() ?: return null
+        }.getOrNull() ?: return@withFoodRead null
     }.orEmpty()
     val analysisDraft = prefs[Keys.PENDING_FOOD_ANALYSIS_DRAFT]?.let { raw ->
         runCatching { json.decodeFromString<PendingFoodAnalysisDraft>(raw) }.getOrNull()
-            ?: return null
+            ?: return@withFoodRead null
     }
     val inputDraft = prefs[Keys.PENDING_FOOD_INPUT_DRAFT]?.let { raw ->
         runCatching { json.decodeFromString<PendingFoodInputDraft>(raw) }.getOrNull()
-            ?: return null
+            ?: return@withFoodRead null
     }
 
-    return buildSet {
+    buildSet {
         foods.forEach { entry -> entry.imageFilename?.let { add(it) } }
         favorites.forEach { entry -> entry.imageFilename?.let { add(it) } }
         analysisDraft?.imageFilename?.let { add(it) }

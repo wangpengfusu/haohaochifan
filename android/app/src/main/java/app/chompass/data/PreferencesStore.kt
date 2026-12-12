@@ -1,6 +1,7 @@
 package app.chompass.data
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.chompass.models.AIProvider
 import app.chompass.models.AiProfile
@@ -46,8 +47,11 @@ import kotlinx.serialization.json.Json
  * functions for writes. Complex values (profile, entries, history) are stored
  * as JSON strings via kotlinx.serialization.
  */
-class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
-    internal val dataStore get() = appContext.fudaiDataStore
+class PreferencesStore internal constructor(
+    private val appContext: Context,
+    internal val dataStore: DataStore<Preferences>,
+) : NutritionSyncStore {
+    constructor(appContext: Context) : this(appContext, appContext.fudaiDataStore)
     // coerceInputValues: an enum value this build does not know (e.g. a meal
     // type added by a newer release) falls back to the property default
     // instead of failing the whole row (upstream fud-ai c278c64d).
@@ -68,8 +72,13 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
      * re-running the full key scan + monthsOnDisk() probe on every cold
      * flow collect is pure overhead.
      */
-    @Volatile
-    internal var bucketsMigrated = false
+    internal val foodPersistence by lazy {
+        FoodPersistence.get(File(appContext.filesDir, "chompass-buckets"), json)
+    }
+    internal var bucketsMigrated: Boolean
+        get() = foodPersistence.bucketsMigrated
+        set(value) { foodPersistence.bucketsMigrated = value }
+
 
     /**
      * File-backed month buckets for the unbounded datasets. Keeping them out of
@@ -149,31 +158,8 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
             order = compareBy(BodyCompositionEntry::date),
         )
     }
-    internal val foodBucketStore by lazy {
-        JsonBucketStore(
-            root = File(appContext.filesDir, "chompass-buckets/food"),
-            json = json,
-            serializer = FoodEntry.serializer(),
-            idOf = { it.id },
-            order = compareBy(FoodEntry::timestamp),
-        )
-    }
-    /**
-     * Derived per-day totals over [foodBucketStore] (flippidity C.1): Progress
-     * reads one small row per logged day instead of the year of [FoodEntry]s,
-     * so All-range compute no longer holds the full diary in memory. Written
-     * through on every food write; rebuilt from the food files by the bucket
-     * migration if ever empty. A cache, never a source of truth.
-     */
-    internal val foodAggregateBucketStore by lazy {
-        JsonBucketStore(
-            root = File(appContext.filesDir, "chompass-buckets/food-aggregates"),
-            json = json,
-            serializer = DailyFoodTotals.serializer(),
-            idOf = { it.id },
-            order = compareBy(DailyFoodTotals::date),
-        )
-    }
+    internal val foodBucketStore get() = foodPersistence.entries
+    internal val foodAggregateBucketStore get() = foodPersistence.aggregates
 
     val userProfile: Flow<UserProfile?> get() = userProfileImpl
     suspend fun setUserProfile(profile: UserProfile) = setUserProfileImpl(profile)
@@ -633,6 +619,16 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
         clearDraft: Boolean = false,
     ) = applyFoodEntryBucketChangesImpl(upsertsByMonth, removalIdsByMonth, draft, clearDraft)
     suspend fun replaceAllFoodEntries(entries: List<FoodEntry>) = replaceAllFoodEntriesImpl(entries)
+    internal suspend fun applyFoodEntriesFromSync(
+        entries: List<FoodEntry>,
+        revisions: Map<String, SyncRevision>,
+        baseline: Map<String, SyncRevision>,
+    ) = applyFoodEntriesFromSyncImpl(entries, revisions, baseline)
+    internal suspend fun updateFoodPhotoFields(entries: List<FoodEntry>, updateRemoteRef: Boolean) =
+        updateFoodPhotoFieldsImpl(entries, updateRemoteRef)
+    internal suspend fun foodSyncSnapshot(): Pair<List<FoodEntry>, Map<String, SyncRevision>> = withFoodRead {
+        foodBucketStore.readAll() to syncRevisionsFrom(dataStore.data.first())
+    }
     val favoriteKeys: Flow<Set<String>> get() = favoriteKeysImpl
     suspend fun setFavoriteKeys(keys: Set<String>) = setFavoriteKeysImpl(keys)
     val favoriteFoodEntries: Flow<List<FoodEntry>> get() = favoriteFoodEntriesImpl

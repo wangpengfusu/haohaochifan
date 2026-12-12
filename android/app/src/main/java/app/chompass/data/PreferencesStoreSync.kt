@@ -2,7 +2,9 @@ package app.chompass.data
 
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -19,9 +21,10 @@ data class SyncRevision(
 private val revisionSerializer = MapSerializer(String.serializer(), SyncRevision.serializer())
 
 internal val PreferencesStore.syncRevisionsImpl: Flow<Map<String, SyncRevision>>
-    get() = dataStore.data.map { prefs ->
-        prefs[Keys.SYNC_REVISIONS]?.let { json.decodeFromString(revisionSerializer, it) }.orEmpty()
-    }
+    get() = dataStore.data.map { withFoodRead { syncRevisionsFrom(dataStore.data.first()) } }
+
+internal fun PreferencesStore.syncRevisionsFrom(prefs: Preferences): Map<String, SyncRevision> =
+    prefs[Keys.SYNC_REVISIONS]?.let { json.decodeFromString(revisionSerializer, it) }.orEmpty()
 
 // Read and modify the latest map inside the serialized DataStore write.
 internal fun PreferencesStore.editRevisions(
@@ -39,7 +42,7 @@ internal fun PreferencesStore.editRevisions(
 }
 
 internal suspend fun PreferencesStore.updateSyncRevisionsImpl(update: (MutableMap<String, SyncRevision>) -> Unit) {
-    dataStore.edit { editRevisions(it, update) }
+    withFoodRead { dataStore.edit { editRevisions(it, update) } }
 }
 
 internal val PreferencesStore.syncEpochImpl: Flow<Long>

@@ -50,13 +50,13 @@ class SyncRepository(
         // Photo refs only ever leave the device when the user opted in (#122);
         // when gated off they drop out of the doc and the version falls back to 1.3.
         val withPhotos = emitPhotos && prefs.webDavPhotosEnabled.first()
-        val food = prefs.foodEntries.first().let { list ->
+        val (foodSnapshot, revisions) = prefs.foodSyncSnapshot()
+        val food = foodSnapshot.let { list ->
             if (withPhotos) list else list.map { it.copy(photoFilenames = emptyList()) }
         }
         val favorites = prefs.favoriteFoodEntries.first().let { list ->
             if (withPhotos) list else list.map { it.copy(photoFilenames = emptyList()) }
         }
-        val revisions = prefs.syncRevisions.first()
         return SyncDocument.buildJson(
             foodEntries = food,
             favorites = favorites,
@@ -323,8 +323,7 @@ class SyncRepository(
             cached += ref // the bytes came from the server — no re-upload needed
         }
         if (downloadedFood.isNotEmpty()) {
-            val byId = downloadedFood.associateBy { it.id }
-            prefs.replaceAllFoodEntries(foodNow.map { byId[it.id] ?: it })
+            prefs.updateFoodPhotoFields(downloadedFood, updateRemoteRef = false)
         }
 
         // Same for favorites (own rows, own photos).
@@ -392,15 +391,14 @@ class SyncRepository(
 
         if (uploadFor(prefs.foodEntries.first(), "food") { refsUpdatedFood += it }) return true
         if (refsUpdatedFood.isNotEmpty()) {
-            val byId = refsUpdatedFood.associateBy { it.id }
-            prefs.replaceAllFoodEntries(prefs.foodEntries.first().map { byId[it.id] ?: it })
+            prefs.updateFoodPhotoFields(refsUpdatedFood, updateRemoteRef = true)
         }
         if (uploadFor(prefs.favoriteFoodEntries.first(), "favorite") { refsUpdatedFavorites += it }) return true
         if (refsUpdatedFavorites.isNotEmpty()) {
             val byId = refsUpdatedFavorites.associateBy { it.id }
             prefs.setFavoritesAtomic(prefs.favoriteFoodEntries.first().map { byId[it.id] ?: it })
         }
-        if (refTouchUpdates.isNotEmpty()) touchMany(refTouchUpdates)
+        touchMany(refTouchUpdates.filter { it.second != "food" })
         return false
     }
 
@@ -498,14 +496,16 @@ class SyncRepository(
         // (#122) — rows merged from older docs lack both. Re-attach the local
         // visual fields before replacing, otherwise a sync/import drops every
         // food photo and emoji (#34).
-        val localFood = prefs.foodEntries.first().associateBy { it.id }
         val localFavorites = prefs.favoriteFoodEntries.first().associateBy { it.id }
 
         val liveFood = doc.foodEntries.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "food")
-            wire.entry?.let { reattachLocalFields(it, localFood) }
+            wire.entry
         }
-        prefs.replaceAllFoodEntries(liveFood)
+        val foodBaseline = local?.foodEntries.orEmpty().associate {
+            it.id to SyncRevision(it.updatedAt, it.deletedAt, "food")
+        }
+        prefs.applyFoodEntriesFromSync(liveFood, revisionMap.toMap(), foodBaseline)
 
         val liveFavorites = doc.favorites.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "favorite")
@@ -582,7 +582,7 @@ class SyncRepository(
         prefs.setGoalJournal(mergedJournal)
 
         prefs.updateSyncRevisions { current ->
-            revisionMap.forEach { (id, incoming) ->
+            revisionMap.filterValues { it.kind != "food" }.forEach { (id, incoming) ->
                 val saved = current[id]
                 if (saved == null || saved.updatedAt < incoming.updatedAt ||
                     (saved.updatedAt == incoming.updatedAt && saved.deletedAt == null)) {
@@ -673,12 +673,7 @@ private fun <T> removalsByMonth(
  * ref); a row without refs keeps the local refs (photo phase gated off).
  */
 internal fun reattachLocalFields(entry: FoodEntry, local: Map<UUID, FoodEntry>): FoodEntry {
-    val localEntry = local[entry.id] ?: return entry
-    return entry.copy(
-        imageFilename = entry.imageFilename ?: localEntry.imageFilename,
-        emoji = entry.emoji ?: localEntry.emoji,
-        photoFilenames = entry.photoFilenames.ifEmpty { localEntry.photoFilenames },
-    )
+    return app.chompass.data.reattachFoodLocalFields(entry, local[entry.id])
 }
 
 /** Last write wins on duplicate ids. */
