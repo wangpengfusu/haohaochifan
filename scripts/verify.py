@@ -112,6 +112,7 @@ def main():
     if args.profile == "core":
         steps = [
             ("web-tests", ["npm", "test", "--prefix", "web"]),
+            ("coach-retrieval", ["node", "scripts/evaluate_retrieval.mjs"]),
             ("web-typecheck", [tsc, "--checkJs", "--noEmit", "-p", "web/tsconfig.json"]),
             ("web-strict", [tsc, "--strict", "--allowJs", "--checkJs", "--noEmit", "--target", "ES2022",
                             "--module", "ES2022", "web/app/src/data/queries/coach-history.js",
