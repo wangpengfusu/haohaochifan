@@ -1,6 +1,6 @@
 // @ts-check
 import { bodyFacts } from "../lib/coach-guide.js";
-import { planOn } from "../features/fitness/history.js";
+import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
 import { coverageFor, coveragePicker, markCoverage } from "../features/diary/coverage.js";
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
@@ -630,16 +630,19 @@ export class DiaryView extends HTMLElement {
 
     // Macro day types (#60): today's (or the viewed past day's) targets resolve
     // journal-first (frozen actuals) with live plan resolution as fallback.
-    const dayPlan = this.date < todayIso() ? planOn((await prefs.schedule()).versions, this.date) : appPrefs.fitnessPlan;
+    const { versions } = await prefs.schedule();
+    const dayPlan = planOn(versions, this.date);
+    const temporary = Boolean(dayPlan && temporaryOn(versions, this.date, true));
     const nutrition = dayPlan?.nutrition;
     const approvedNutrition = nutrition?.effectiveFrom && this.date >= nutrition.effectiveFrom ? nutrition : null;
-    const baseTargets = prof ? dailyTargets(prof) : approvedNutrition;
+    const baseTargets = prof && !temporary ? dailyTargets(prof) : approvedNutrition;
     const dayResolved = baseTargets
-      ? resolveDayJournaled(journal, prof?.macroPlan ?? null, baseTargets, this.date, todayIso())
+      ? resolveDayJournaled(temporary ? [] : journal, temporary ? null : prof?.macroPlan ?? null,
+          baseTargets, this.date, todayIso())
       : null;
     const targets = dayResolved ? dayResolved.targets : null;
     const dayTypeChip =
-      dayResolved && (prof?.macroPlan?.enabled || dayResolved.profileName)
+      dayResolved && !temporary && (prof?.macroPlan?.enabled || dayResolved.profileName)
         ? `<button type="button" class="chip day-type-chip" data-day-type>${escapeHtml(
             dayResolved.profileName ?? t("day_types.chip_none"),
           )}</button>`

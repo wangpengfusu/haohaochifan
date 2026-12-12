@@ -508,12 +508,13 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun confirmPlan(expected: PlanPreview, edited: FitnessPlan) {
-        val receipt = planConfirmationReceipt(edited)
+    fun confirmPlan(expected: PlanPreview, edited: FitnessPlan, nutritionThrough: java.time.LocalDate? = null) {
+        val receipt = if (nutritionThrough == null) planConfirmationReceipt(edited)
+            else "已确认临时饮食目标，执行至 $nutritionThrough（含当天），到期恢复当时的长期目标。"
         saveConfirmed(receipt) {
             val message = ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt,
                 memoryContextKey = container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()))
-            container.prefs.confirmCoachPlan(expected.plan, edited, expected.id ?: throw PlanConflict(), message)
+            container.prefs.confirmCoachPlan(expected.plan, edited, expected.id ?: throw PlanConflict(), message, nutritionThrough)
         }
     }
 

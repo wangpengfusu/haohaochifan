@@ -1,4 +1,4 @@
-/** @typedef {{calories:number,proteinG:number,carbsG:number,fatG:number,guidance:string,effectiveFrom?:string}} PlanNutrition */
+/** @typedef {import("../domain/queries/training-day.js").PlanNutrition} PlanNutrition */
 // @ts-check
 import { appendChatMessages, getDatabase } from "./db.js";
 import { canonical, payloadHash } from "./sync-storage.js";
@@ -134,7 +134,9 @@ async function updateRecords(update, signal, operationId, reply) {
       }
       prefs.put(result.prefs);
       if (result.record) {
-        saveVersion(tx, result.prefs, "coach");
+        if (result.temporary) {
+          saveVersion(tx, result.prefs, "nutrition", result.temporary.content, result.temporary.through);
+        } else saveVersion(tx, result.prefs, "coach");
         tx.objectStore("commandReceipts").add(result.record);
       }
       return { ...result.prefs, receipt: result.record?.receipt, committedHistory: history?.messages };
@@ -168,12 +170,12 @@ export async function saveReply(reply, expected, signal) {
   }, signal, undefined, { messages: [reply.message], inputId: reply.inputId });
 }
 
-/** @param {ChatWrite["messages"]} [messages] */
-export async function confirmPlan(expected, edited, operationId, messages) {
+/** @param {ChatWrite["messages"]} [messages] @param {string|null} [nutritionThrough] */
+export async function confirmPlan(expected, edited, operationId, messages, nutritionThrough = null) {
   if (!operationId) throw new PlanConflict();
   const plan = validatePlan(edited);
   const snapshot = await planBaseline();
-  const [hash, inputHash] = await Promise.all([payloadHash(snapshot), payloadHash({ expected, plan })]);
+  const [hash, inputHash] = await Promise.all([payloadHash(snapshot), payloadHash(nutritionThrough === null ? { expected, plan } : { expected, plan, nutritionThrough })]);
   return updateRecords((p, body, prior, dependencies) => {
     if (prior) {
       if (prior.payloadHash !== inputHash || prior.receipt.commandType !== "confirmPlan") throw new PlanConflict();
@@ -185,11 +187,14 @@ export async function confirmPlan(expected, edited, operationId, messages) {
     const nutrition = plan.nutrition ? { ...plan.nutrition, effectiveFrom: todayIso() } : p.fitnessPlan?.nutrition ?? null;
     const planRevision = (p.planRevision ?? 0) + 1;
     const receipt = { operationId, commandType: "confirmPlan", planRevision, committedAt: new Date().toISOString() };
+    const temporary = nutritionThrough !== null;
+    if (temporary && (!plan.nutrition || !p.fitnessPlan)) throw new Error("请先确认长期计划并填写饮食目标。");
     return {
-      prefs: { ...p, planRevision, fitnessPlan: { ...plan, nutrition }, planProposal: null, coachPlanDraft: null,
-        coachGuide: { ...p.coachGuide, stage: "done" } },
+      prefs: { ...p, planRevision, fitnessPlan: temporary ? p.fitnessPlan : { ...plan, nutrition },
+        planProposal: null, coachPlanDraft: null, coachGuide: { ...p.coachGuide, stage: "done" } },
+      temporary: temporary ? { through: nutritionThrough, content: { ...p.fitnessPlan, nutrition } } : null,
       record: { operationId, payloadHash: inputHash, receipt },
-      profile: body && plan.nutrition ? { ...body, customCalories: nutrition.calories, customProtein: nutrition.proteinG,
+      profile: !temporary && body && plan.nutrition ? { ...body, customCalories: nutrition.calories, customProtein: nutrition.proteinG,
         customCarbs: nutrition.carbsG, customFat: nutrition.fatG, proteinTargetMode: "gramsPerDay", proteinGramsPerKg: null,
         autoBalanceMacro: null, goalSource: "manual", macroPlan: body.macroPlan ? { ...body.macroPlan, enabled: false } : null } : null,
     };
@@ -207,12 +212,15 @@ export async function confirmDetails(raw, expected) {
   return updateRecords((p, body, prior, dependencies) => {
     if (expected) checkBaseline(expected, dependencies);
     return {
-    prefs:{...p,coachGuide:{...p.coachGuide,...patch,stage:p.coachGuide?.stage === "done" ? "done":"plan"}},
-    profile: body ? {...body,
-      ...(patch.heightCm != null ? {heightCm:patch.heightCm}:{}),
-      ...(patch.weightKg != null ? {weightKg:patch.weightKg}:{}),
-      ...(patch.fatPercent != null ? {bodyFatPercentage:patch.fatPercent/100,bodyFatUpdatedAt:new Date().toISOString()}:{}),
-    } : null
+      prefs: { ...p, coachGuide: { ...p.coachGuide, ...patch, stage: p.coachGuide?.stage === "done" ? "done" : "plan" } },
+      profile: body ? {
+        ...body,
+        ...(patch.heightCm != null ? { heightCm: patch.heightCm } : {}),
+        ...(patch.weightKg != null ? { weightKg: patch.weightKg } : {}),
+        ...(patch.fatPercent != null ? {
+          bodyFatPercentage: patch.fatPercent / 100, bodyFatUpdatedAt: new Date().toISOString(),
+        } : {}),
+      } : null,
     };
   });
 }

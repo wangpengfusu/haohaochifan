@@ -113,11 +113,9 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
     val history: Flow<PlanHistory> = observe({
         dao.observe().map {
             db.withTransaction {
-                val versions = dao.versions().map { row ->
-                    DatedPlan(row, row.content?.let { prefs.json.decodeFromString<FitnessPlan>(it) })
-                }
+                val versions = prescriptions()
                 val active = dao.completions().filter { it.revokedAt == null }
-                PlanHistory(versions, active.associate { it.localDate to it.planRevision }, dao.state()?.token.orEmpty())
+                PlanHistory(versions, active.associateBy { it.localDate }, dao.state()?.token.orEmpty())
             }
         }
     }, { PlanHistory() })
@@ -150,17 +148,21 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
         }
     }
 
-    suspend fun setCompleted(day: String, completed: Boolean) {
-        LocalDate.parse(day)
+    private suspend fun prescriptions() = dao.versions().map { row ->
+        DatedPlan(row, row.content?.let { prefs.json.decodeFromString<FitnessPlan>(it) })
+    }
+
+    suspend fun setCompleted(day: String, completed: Boolean, expectedToken: String?) {
+        val date = LocalDate.parse(day)
         write("checkin") { state ->
             if (dao.isCompleted(day) == completed) return@write state
+            if (expectedToken != null && expectedToken != state.token) throw PlanConflict()
             val now = System.currentTimeMillis()
             if (completed) {
-                val base = dao.baselineOn(day)
-                val temporary = dao.overrideOn(day)?.takeIf { day < checkNotNull(it.validTo) }
-                val version = if (base?.content == null) null else temporary ?: base
+                val schedule = trainingDay(prescriptions(), date)
+                val version = schedule.prescription?.takeIf { it.plan != null }?.version
                 val row = PlanCompletion(UUID.randomUUID().toString(), day, version?.revision,
-                    now, ZoneId.systemDefault().id, "manual")
+                    now, ZoneId.systemDefault().id, "manual", sessionId = schedule.current?.id)
                 dao.insertCompletions(listOf(row))
             } else {
                 dao.revoke(day, now)

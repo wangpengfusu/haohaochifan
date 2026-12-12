@@ -93,7 +93,8 @@ internal suspend fun PreferencesStore.coachContext(
     val zone = ZoneId.of(dependencies.zone)
     val window = evidenceWindow(query, LocalDate.parse(dependencies.day))
     val history = planHistory.first()
-    val marks = chatStore.database.evidence().coverage().associateBy { it.date }
+    val marks = chatStore.database.evidence().coverageBetween(window.fromDate, window.toDateExclusive)
+        .associateBy { it.date }
     val untracked = untrackedDays.first()
     val byDay = meals.filterNot { it.planned }.groupBy { it.timestamp.atZone(zone).toLocalDate() }
     val sources = memoryIds.mapTo(mutableListOf()) { "memory:$it" }
@@ -101,9 +102,9 @@ internal suspend fun PreferencesStore.coachContext(
     val days = generateSequence(LocalDate.parse(window.fromDate)) { it.plusDays(1) }.takeWhile { it < end }.map { day ->
         val date = day.toString()
         val logged = byDay[day]
-        val checked = date in history.completed
-        val legacy = checked && history.completed[date] == null
-        val plan = history.on(day, preserveCompletion = true)
+        val done = history.completed[date]
+        val legacy = done?.evidenceType == "legacy_date_checkin"
+        val schedule = history.training(day)
         val mark = marks[date]
         val status = when {
             date in untracked -> "partial"
@@ -112,9 +113,10 @@ internal suspend fun PreferencesStore.coachContext(
             else -> mark?.status ?: "unknown"
         }
         sources.add("diary:$date:${dependencies.epoch}")
-        if (checked) sources.add("checkin:$date:${history.completed[date] ?: "unknown"}")
+        if (done != null) sources.add("checkin:${done.id}")
+        schedule.current?.let { sources.add("session:${it.id}") }
         DailyEvidence(date, logged?.sumOf { it.calories }, status,
-            plan?.let { !it.paused && day.dayOfWeek.value in it.trainingDays }, checked, legacy)
+            schedule.scheduled, done != null, legacy, schedule.current?.id)
     }.toList()
     val evidence = Json.encodeToString(summarizeEvidence(window, days))
     val prompt = "Task evidence DATA ($zone). Report logged and confirmed-complete denominators separately. " +

@@ -235,3 +235,9 @@ PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompl
 [Room v4](../android/app/src/main/java/app/chompass/data/CoachEvidence.kt) 与 [IndexedDB v14](../web/app/src/lib/db.js) 保存用户标记的自然日完整度和最近 100 个请求的来源、依赖及预算。历史天默认未知，零热量与空白分开计算，预记餐排除，未记录日按部分记录解释。[双端样例](../testdata/parity/coach_memory/evidence.json) 约定本地自然周、滚动七天、跨年和夏令时。发送、工具返回与计划确认检查生成依赖，设置中的请求诊断只导出编号、时间、计数和预算。网页端的[Luli 备份](../web/app/src/features/settings/luli-archive.js) 在独立事务内恢复计划、个人档案、打卡、聊天、记忆和完整度，恢复后需重新预览草案。
 
 [PWA 构建](../web/build-release.mjs) 用源码提交、清单、构建器及 worker 生成版本路径，入口与已安装应用共用根作用域。[发布脚本](../scripts/deploy_pages.sh) 从上次成功发布的本地快照或 PAGES_PREVIOUS_APP 读取前版，保留前版静态资源。[离线测试](../tools/ui-tests/release-browser.mjs) 同时运行两个版本的窗口，覆盖断网后懒加载。
+
+## 按日训练任务与限时饮食（2026-12-12）
+
+[Android](../android/app/src/main/java/app/chompass/data/TrainingDay.kt) 和 [Web](../web/app/src/domain/queries/training-day.js) 只重放查询日期适用的不可变计划版本，以日期和触发版本生成稳定任务编号，推导取消时间、前任任务和当时处方。暂停后恢复同一临时训练也会生成新编号。Room v5 与 Web 完成证据保留 sessionId，撤销后重算，存量打卡仍可按原计划版本读取。无版本的旧日期保留未知计划。周视图与 Luli 使用同一解析器。[共享样例](../testdata/parity/coach_memory/training-day.json)
+
+临时饮食以独立的 nutrition 版本叠加到生效计划上，确认时写记录与回执，长期档案及训练沿用原值。今日摄入优先解析选中日的临时目标，截止日含当天。新临时安排仅替换同类覆盖，结束后取届时的长期基线。

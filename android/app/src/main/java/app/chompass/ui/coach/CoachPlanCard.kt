@@ -8,13 +8,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 import app.chompass.models.FitnessPlan
 import app.chompass.models.PlanNutrition
 import app.chompass.models.validatedDraft
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (FitnessPlan) -> Unit) {
+internal fun CoachPlanCard(
+    draft: FitnessPlan,
+    busy: Boolean,
+    hasPlan: Boolean,
+    onConfirm: (FitnessPlan, LocalDate?) -> Unit,
+) {
     var editing by remember(draft) { mutableStateOf(false) }
     var title by remember(draft) { mutableStateOf(draft.title) }
     var content by remember(draft) { mutableStateOf(draft.instructions) }
@@ -27,6 +33,8 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
     var guidance by remember(draft) { mutableStateOf(draft.nutrition?.guidance.orEmpty()) }
     var fullGuidance by remember(draft) { mutableStateOf(false) }
     var error by remember(draft) { mutableStateOf("") }
+    var temporary by remember(draft) { mutableStateOf(false) }
+    var end by remember(draft) { mutableStateOf(LocalDate.now().toString()) }
     val weekdays = listOf("一", "二", "三", "四", "五", "六", "日")
     Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -84,18 +92,35 @@ internal fun CoachPlanCard(draft: FitnessPlan, busy: Boolean, onConfirm: (Fitnes
                     )
                 }
             } else Text("本次只更新训练；今日摄入沿用原饮食目标。")
-            Text("确认后生效，也可以在对话中发送“确认计划”。")
+            if (hasPlan && calories.isNotBlank()) {
+                FilterChip(temporary, { temporary = !temporary }, enabled = !busy,
+                    label = { Text("仅应用限时饮食目标") })
+                if (temporary) {
+                    OutlinedTextField(end, { end = it }, enabled = !busy, singleLine = true,
+                        label = { Text("截止日（含当天）YYYY-MM-DD") })
+                    Text("从今天起替换原临时饮食，训练沿用已有安排。到期恢复届时的长期目标。")
+                }
+            }
+            if (!temporary) Text("确认后生效，也可以在对话中发送“确认计划”。")
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
             Row {
                 TextButton(enabled = !busy, onClick = { editing = !editing }) { Text(if (editing) "预览" else "修改") }
                 Button(enabled = !busy, onClick = {
+                    val through = if (temporary && calories.isNotBlank()) {
+                        val date = runCatching { LocalDate.parse(end.trim()) }.getOrNull()
+                        if (date == null || date < LocalDate.now()) {
+                            error = "请填写今天或之后的截止日。"
+                            return@Button
+                        }
+                        date
+                    } else null
                     try { onConfirm(draft.copy(title = title, instructions = content, trainingDays = days,
                         sessionMinutes = minutes.toIntOrNull() ?: 0,
                         nutrition = if (listOf(calories, protein, carbs, fat, guidance).all { it.isBlank() }) null else
                             PlanNutrition(calories.toIntOrNull() ?: -1, protein.toIntOrNull() ?: -1,
-                                carbs.toIntOrNull() ?: -1, fat.toIntOrNull() ?: -1, guidance).validated()).validatedDraft()) }
+                                carbs.toIntOrNull() ?: -1, fat.toIntOrNull() ?: -1, guidance).validated()).validatedDraft(), through) }
                     catch (e: IllegalArgumentException) { error = e.message.orEmpty() }
-                }) { Text("确认计划") }
+                }) { Text(if (temporary && calories.isNotBlank()) "仅确认限时饮食" else "确认计划") }
             }
         }
     }

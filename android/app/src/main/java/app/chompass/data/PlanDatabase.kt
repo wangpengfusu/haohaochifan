@@ -76,6 +76,7 @@ internal data class PlanCompletion(
     val zone: String?,
     val evidenceType: String,
     val revokedAt: Long? = null,
+    val sessionId: String? = null,
 )
 
 @Dao
@@ -94,12 +95,6 @@ internal interface PlanDao {
 
     @Query("SELECT * FROM plan_revisions ORDER BY revision")
     suspend fun versions(): List<PlanVersion>
-
-    @Query("SELECT * FROM plan_revisions WHERE validFrom <= :day AND validTo IS NULL ORDER BY revision DESC LIMIT 1")
-    suspend fun baselineOn(day: String): PlanVersion?
-
-    @Query("SELECT * FROM plan_revisions WHERE validFrom <= :day AND validTo IS NOT NULL ORDER BY revision DESC LIMIT 1")
-    suspend fun overrideOn(day: String): PlanVersion?
 
     @Insert
     suspend fun insertReceipts(rows: List<PlanReceipt>)

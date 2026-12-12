@@ -57,8 +57,8 @@ internal suspend fun PreferencesStore.setUserProfileImpl(profile: UserProfile) =
 internal suspend fun PreferencesStore.setFitnessPlanImpl(plan: FitnessPlan?) =
     plans.write("edit") { state -> state.withPlan(plan?.let { json.encodeToString(it.normalized()) }) }
 
-suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean) =
-    plans.setCompleted(date, completed)
+suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean, expectedToken: String? = null) =
+    plans.setCompleted(date, completed, expectedToken)
 
 internal suspend fun PreferencesStore.completeWelcome(defaultPlan: FitnessPlan) {
     plans.write("welcome") { state ->
@@ -86,7 +86,7 @@ suspend fun PreferencesStore.updateFitnessPlan(
         if (temporaryThrough == null) {
             state.withPlan(json.encodeToString(updated))
         } else {
-            require(temporaryThrough >= LocalDate.now())
+            require(temporaryThrough >= LocalDate.now() && temporaryThrough < LocalDate.of(9999, 12, 31))
             val revision = state.planRevision + 1
             val temporary = PlanVersion.current(state, "temporary").copy(
                 revision = revision, basedOn = state.planRevision,
@@ -105,7 +105,7 @@ suspend fun PreferencesStore.saveCoachGuide(value: CoachGuide) =
 suspend fun PreferencesStore.planBaseline() = plans.read { it.baseline() }
 
 val PreferencesStore.planPreview: Flow<PlanPreview?>
-    get() = combine(plans.states, foodPersistence.commits, CoachMemoryRepository(this).state, untrackedDays) { state, _, _, _ ->
+    get() = combine(plans.states, foodPersistence.commits, CoachMemoryRepository(this).changes.distinctUntilChanged(), untrackedDays) { state, _, _, _ ->
         val draft = state.draft ?: return@combine null
         try {
             val plan = json.decodeFromString<FitnessPlan>(draft)
@@ -149,9 +149,11 @@ suspend fun PreferencesStore.confirmCoachPlan(
     edited: FitnessPlan,
     operationId: String? = null,
     message: ChatMessage? = null,
+    nutritionThrough: LocalDate? = null,
 ): PlanReceipt {
     val validated = edited.validatedDraft()
-    val payload = json.encodeToString(listOf(expected, validated)).toByteArray().chatDigest()
+    val content = json.encodeToString(listOf(expected, validated))
+    val payload = (content + (nutritionThrough?.let { ":nutrition:$it" } ?: "")).toByteArray().chatDigest()
     lateinit var receipt: PlanReceipt
     suspend fun confirm(state: PlanState): PlanState {
         val proposal = state.proposal?.let { json.decodeFromString<Proposal>(it) }
@@ -168,8 +170,21 @@ suspend fun PreferencesStore.confirmCoachPlan(
         val nutrition = validated.nutrition?.copy(effectiveFrom = LocalDate.now().toString())
         val plan = validated.copy(nutrition = nutrition ?: previous?.nutrition)
         val guide = state.guide?.let { json.decodeFromString<CoachGuide>(it) } ?: CoachGuide()
-        var next = state.withPlan(json.encodeToString(plan))
-        if (nutrition != null && state.profile != null) {
+        var next = if (nutritionThrough != null) {
+            requireNotNull(previous) { "请先确认长期计划。" }
+            requireNotNull(nutrition) { "请填写饮食目标。" }
+            require(nutritionThrough >= LocalDate.now() && nutritionThrough < LocalDate.of(9999, 12, 31)) {
+                "请检查饮食截止日期。"
+            }
+            val version = PlanVersion.current(state, "nutrition").copy(
+                revision = state.planRevision + 1, basedOn = state.planRevision,
+                content = json.encodeToString(previous.copy(nutrition = nutrition)),
+                validTo = nutritionThrough.plusDays(1).toString(),
+            )
+            plans.dao.insertVersions(listOf(version))
+            state.copy(planRevision = version.revision)
+        } else state.withPlan(json.encodeToString(plan))
+        if (nutritionThrough == null && nutrition != null && state.profile != null) {
             val profile = json.decodeFromString<UserProfile>(state.profile)
             next = next.withProfile(json.encodeToString(nutrition.applyTo(profile)))
         }

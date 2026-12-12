@@ -1,12 +1,14 @@
 // @ts-check
 import { entryMeal } from "../diary-meal.js";
-import { foodEntries, weights, water, bodyFat, profile as profileStore, prefs, goalJournal } from "../db.js";
+import { recentMeasurements, historySummary } from "../../data/queries/coach-history.js";
+import { foodEntries, weights, water, getDatabase, profile as profileStore, prefs, goalJournal } from "../db.js";
 import { dailyTargets, bmr, tdee } from "../chompass-core/formulas.js";
 import { averageForward, resolveDayJournaled } from "../chompass-core/macro-plan.js";
 import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAllowed } from "./providers.js";
 import { AI_TOOLS, READ_ONLY_TOOLS, WRITE_TOOLS } from "./tools.js";
 import { t } from "../i18n/index.js";
 import { shiftDate, todayIso } from "../date.js";
+import { planOn, temporaryOn } from "../../features/fitness/history.js";
 import { recentExchanges, textCost } from "../../features/coach/evidence.js";
 
 const BASE_SYSTEM = `You are Luli: a concise, encouraging calorie and macro tracking assistant embedded in a food diary app.
@@ -252,11 +254,16 @@ async function executeReadTool(tc) {
   const today = todayIso();
   if (tc.name === "get_diary_context") {
     const date = tc.input?.date || today;
-    const [rows, prof, journal] = await Promise.all([
+    const [rows, prof, journal, schedule] = await Promise.all([
       foodEntries.byDate(date),
       profileStore.load(),
-      goalJournal.all(),
+      goalJournal.all(), prefs.schedule(),
     ]);
+    const day = String(date).slice(0, 10);
+    const nutrition = planOn(schedule.versions, day)?.nutrition;
+    const temporary = temporaryOn(schedule.versions, day, true);
+    const targets = prof && !temporary ? resolveDayJournaled(journal, prof.macroPlan ?? null,
+      dailyTargets(prof), day, today).targets : nutrition ?? null;
     const entries = rows.filter(row => !row.planned);
     const totals = sumMacros(entries);
     return {
@@ -272,17 +279,7 @@ async function executeReadTool(tc) {
         fatG,
       })),
       totals,
-      // Day types (#60): journal-first (frozen actuals for past days), live
-      // resolution for today/future.
-      targets: prof
-        ? resolveDayJournaled(
-            journal,
-            prof.macroPlan ?? null,
-            dailyTargets(prof),
-            String(date).slice(0, 10),
-            today,
-          ).targets
-        : null,
+      targets,
     };
   }
   if (tc.name === "get_food_entries") {
@@ -291,14 +288,11 @@ async function executeReadTool(tc) {
     return { date, entries };
   }
   if (tc.name === "get_weight_history") {
-    const limit = Math.min(100, Math.max(1, Number(tc.input?.limit) || 30));
-    const all = (await weights.all()).slice().sort((a, b) => b.date.localeCompare(a.date));
-    return all.slice(0, limit);
+    return recentMeasurements(await getDatabase(), "weights", Number(tc.input?.limit));
   }
   if (tc.name === "get_body_fat_history") {
-    const limit = Math.min(100, Math.max(1, Number(tc.input?.limit) || 30));
-    const all = (await bodyFat.all()).slice().sort((a, b) => b.date.localeCompare(a.date));
-    return all.slice(0, limit).map((e) => ({
+    const rows = await recentMeasurements(await getDatabase(), "bodyFat", Number(tc.input?.limit));
+    return rows.map((e) => ({
       ...e,
       bodyFatPercent: e.bodyFatPercent > 1 ? e.bodyFatPercent : e.bodyFatPercent * 100,
     }));
@@ -329,13 +323,7 @@ async function executeReadTool(tc) {
     };
   }
   if (tc.name === "get_data_summary") {
-    const [prof, allFood, allW, allBf] = await Promise.all([
-      profileStore.load(),
-      foodEntries.all(),
-      weights.all(),
-      bodyFat.all(),
-    ]);
-    const days = new Set(allFood.map((e) => e.date));
+    const [prof, summary] = await Promise.all([profileStore.load(), historySummary(await getDatabase())]);
     return {
       profile: prof
         ? {
@@ -347,11 +335,7 @@ async function executeReadTool(tc) {
             tdee: Math.round(tdee(prof)),
           }
         : null,
-      diaryDays: days.size,
-      foodEntries: allFood.length,
-      weightEntries: allW.length,
-      bodyFatEntries: allBf.length,
-      latestWeightKg: allW.slice().sort((a, b) => b.date.localeCompare(a.date))[0]?.weightKg ?? null,
+      ...summary,
     };
   }
   throw new Error(`Unknown read-only tool "${tc.name}"`);
