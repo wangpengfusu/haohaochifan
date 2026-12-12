@@ -147,6 +147,7 @@ internal data class FoodWriteCommand(
     val metadataOnly: Boolean = false,
     val collections: CollectionWrite? = null,
     val localRevision: Boolean = false,
+    val meal: MealChange? = null,
 )
 
 /** Restore fields absent from older sync formats using the current local row. */
@@ -181,7 +182,11 @@ internal suspend fun PreferencesStore.executeFoodWriteLocked(command: FoodWriteC
         command.revisions.mapValues { (id, rev) -> nextRevision(previous[id]?.value(), rev) }
     } else command.revisions
     val prepared = command.copy(
-        schemaVersion = if (command.collections == null) 1 else 2,
+        schemaVersion = when {
+            command.meal != null -> 3
+            command.collections != null -> 2
+            else -> 1
+        },
         operationId = UUID.randomUUID().toString(),
         revisions = revisions,
     )
@@ -209,7 +214,11 @@ private suspend fun PreferencesStore.recoverFoodWriteLocked() {
     }
     val command = try {
         json.decodeFromString(FoodWriteCommand.serializer(), raw).also {
-            require(it.schemaVersion == (if (it.collections == null) 1 else 2)) { "Unsupported food write schema" }
+            require(it.schemaVersion == when {
+                it.meal != null -> 3
+                it.collections != null -> 2
+                else -> 1
+            }) { "Unsupported food write schema" }
             require(it.collections == null || !it.resetSettings)
             it.upserts.keys.forEach { month -> YearMonth.parse(month) }
             it.removals.forEach { (month, ids) ->

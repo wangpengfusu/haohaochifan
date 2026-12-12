@@ -19,7 +19,7 @@ const DB_NAME =
   typeof window !== "undefined" && /** @type {any} */ (window).CHOMPASS_DEMO
     ? "chompass-pwa-demo"
     : "chompass-pwa";
-const DB_VERSION = 14;
+const DB_VERSION = 15;
 
 /** @type {Promise<IDBDatabase>|null} */
 let dbPromise = null;
@@ -89,6 +89,10 @@ function openChompassDb() {
       db.createObjectStore("diaryCoverage", { keyPath: "date" });
       db.createObjectStore("contextManifests", { autoIncrement: true });
     }
+    if (oldVersion < 15) {
+      db.createObjectStore("mealTasks", { keyPath: "id" }).createIndex("date", "date");
+      db.createObjectStore("trainingFeedback", { keyPath: "id" });
+    }
     if (oldVersion < 14) {
       tx.objectStore("commandReceipts").createIndex("commandType", "receipt.commandType");
     }
@@ -147,12 +151,12 @@ export const foodEntries = {
   },
   /** @param {string} date ISO "YYYY-MM-DD" */
   async byDate(date) {
-    return (await store("foodEntries")).getAllFromIndex("date", date);
+    return (await (await store("foodEntries")).getAllFromIndex("date", date)).filter(entry => !entry.planned);
   },
   /** @param {string} start @param {string} end */
   async between(start, end) {
     if (start > end) return [];
-    return (await store("foodEntries")).getAllFromIndex("date", IDBKeyRange.bound(start, end));
+    return (await (await store("foodEntries")).getAllFromIndex("date", IDBKeyRange.bound(start, end))).filter(entry => !entry.planned);
   },
   async all() {
     return (await store("foodEntries")).getAll();

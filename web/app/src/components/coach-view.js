@@ -1,4 +1,6 @@
 // @ts-check
+import { fromCoach } from "../features/diary/meal-panel.js";
+import { handlesMeal } from "../features/diary/meal-task.js";
 import "./food-companion.js";
 import { todayIso } from "../lib/date.js";
 import { takeTextDraft } from "../lib/update-prompt.js";
@@ -123,7 +125,7 @@ export class CoachView extends HTMLElement {
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
     if (!this.activeProvider) {
-      this.innerHTML = `<food-companion></food-companion>
+      this.innerHTML = `<food-companion></food-companion><meal-panel coach></meal-panel>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input" id="coach-form">
@@ -134,7 +136,7 @@ export class CoachView extends HTMLElement {
       return;
     }
     this.innerHTML = `
-      <food-companion></food-companion>
+      <food-companion></food-companion><meal-panel coach></meal-panel>
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -402,6 +404,14 @@ export class CoachView extends HTMLElement {
       return;
     }
 
+    if (!requestText && (handlesMeal(text) || image && /菜单|挑一道|选餐|预算/.test(text))) {
+      await fromCoach(text, image);
+      this.draftText = "";
+      this.photo = null;
+      retainedDraft = null;
+      this.render();
+      return;
+    }
     if (!image && this.planDraft && isPlanConfirmation(text)) {
       this.draftText = "";
       textInput.value = "";

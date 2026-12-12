@@ -55,7 +55,7 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
     private suspend fun aggregate(days: Collection<String>, state: FoodState) {
         val zone = ZoneId.of(state.zone)
         for (day in days) {
-            val entries = dao.day(day).map(::decode)
+            val entries = dao.day(day).map(::decode).filterNot { it.planned }
             if (entries.isEmpty()) {
                 dao.deleteTotal(day)
             } else {
@@ -94,19 +94,38 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
         val removals = command.removals.values.flatten()
         val days = mutableSetOf<String>()
         if (command.replaceAll) {
+            if (!command.resetSettings) {
+                val incoming = changes.groupBy { it.localDate }
+                val marks = database.evidence().coverage()
+                val existing = if (marks.isEmpty()) emptyMap() else dao.all().groupBy { it.localDate }
+                fun actual(rows: List<FoodRow>?) = rows.orEmpty().filterNot { decode(it).planned }.associateBy { it.id }
+                for (coverage in marks) {
+                    if (actual(existing[coverage.date]) != actual(incoming[coverage.date])) {
+                        database.evidence().invalidate(coverage.date)
+                    }
+                }
+            }
             dao.clearEntries()
             dao.clearTotals()
         } else {
             val ids = (removals + changes.map { it.id }).distinct()
-            ids.chunked(500).forEach { batch -> dao.entries(batch).mapTo(days) { it.localDate } }
+            ids.chunked(500).forEach { batch ->
+                dao.entries(batch).filterNot { decode(it).planned }.mapTo(days) { it.localDate }
+            }
             removals.chunked(500).forEach { dao.remove(it) }
         }
         dao.put(changes)
-        changes.mapTo(days) { it.localDate }
+        changes.filterNot { decode(it).planned }.mapTo(days) { it.localDate }
         for (month in command.upserts.keys + command.removals.keys) {
             prefs.foodPersistence.afterStage?.invoke("month:$month")
         }
         prefs.foodPersistence.afterStage?.invoke("food")
+        val coverage = database.evidence()
+        if (command.replaceAll) {
+            if (command.resetSettings) coverage.clearCoverage()
+        } else {
+            days.forEach { coverage.invalidate(it) }
+        }
         aggregate(days, next)
         prefs.foodPersistence.afterStage?.invoke("aggregates")
     }
@@ -117,10 +136,12 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
             return
         }
         val pending = if (command.replaceAll) dao.effects().associateBy { it.entityId } else emptyMap()
+        val planned = command.upserts.values.flatten().filter { it.planned }.mapTo(hashSetOf()) { it.id.toString() }
         val effects = rows.mapNotNull { row ->
             if (row.kind != "food") return@mapNotNull null
             val action = when {
                 row.deletedAt != null -> "delete"
+                row.entityId in planned -> if (command.nutritionAction == "update") "delete" else return@mapNotNull null
                 command.nutritionAction == "update" && !enabled -> "delete"
                 command.nutritionAction != null && enabled -> command.nutritionAction
                 pending.containsKey(row.entityId) -> "update"
@@ -155,6 +176,16 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
         val rows = command.revisions.toRows()
         dao.saveRevisions(rows)
         if (!command.metadataOnly) enqueue(command, rows, enabled)
+        val meals = database.meals()
+        if (command.resetSettings) {
+            meals.clearReceipts()
+            meals.clear()
+        }
+        command.meal?.let { change ->
+            meals.put(change.row)
+            meals.receipt(change.receipt)
+            change.invalidatedDates.forEach { database.evidence().invalidate(it) }
+        }
         dao.save(next)
         prefs.foodPersistence.afterStage?.invoke("diary-transaction")
         next

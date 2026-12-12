@@ -25,14 +25,25 @@ export function trainingDay(versions, date, done) {
   let override = null;
   /** @type {Version|null} */
   let prescription = null;
+  /** @type {Version|null} */
+  let single = null;
   for (const version of versions) {
     if (version.validFrom > date || version.source === "nutrition") continue;
-    if (version.validTo === null) baseline = version;
-    else override = date < version.validTo ? version : null;
+    if (version.source === "single") {
+      if (!version.validTo || date >= version.validTo || sessions.at(-1)?.cancelledAt) continue;
+      single = version;
+    } else if (version.validTo === null) {
+      baseline = version;
+      if (!override || !version.content || version.content.paused) single = null;
+    } else {
+      override = date < version.validTo ? version : null;
+      single = null;
+    }
     prescription = baseline;
     if (baseline?.content && !baseline.content.paused && override?.content) {
       prescription = { ...override, content: { ...override.content, paused: false } };
     }
+    if (single && baseline?.content && !baseline.content.paused) prescription = single;
     const plan = prescription?.content;
     const next = plan && !plan.paused && plan.trainingDays.includes(weekday) ? prescription : null;
     const last = sessions.at(-1);

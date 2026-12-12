@@ -325,7 +325,7 @@ internal object Keys {
         val FOOD_AGGREGATES_SCHEMA = intPreferencesKey("foodAggregatesSchema")
         const val FOOD_AGGREGATES_SCHEMA_MICROS = 2
         const val FOOD_AGGREGATES_SCHEMA_ALL_NUTRIENTS = 3
-        const val FOOD_AGGREGATES_SCHEMA_LATEST = FOOD_AGGREGATES_SCHEMA_ALL_NUTRIENTS
+        const val FOOD_AGGREGATES_SCHEMA_LATEST = 4 // Exclude planned rows from consumed totals.
 
         fun foodEntriesBucket(month: YearMonth): Preferences.Key<String> =
             stringPreferencesKey(FOOD_ENTRIES_BUCKET_PREFIX + month.toString())

@@ -113,7 +113,7 @@ export function buildIntakeAverageBlock(entries, isoToday) {
   const days = new Map();
   for (const e of entries) {
     const day = e.date;
-    if (!day || day >= isoToday) continue;
+    if (!day || day >= isoToday || e.planned) continue;
     const acc = days.get(day) ?? { kcal: 0, p: 0, c: 0, f: 0 };
     acc.kcal += e.calories ?? 0;
     acc.p += e.proteinG ?? 0;

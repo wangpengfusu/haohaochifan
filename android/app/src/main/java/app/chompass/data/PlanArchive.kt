@@ -50,6 +50,7 @@ internal data class PlanSnapshot(
     val versions: List<PlanVersion>,
     val receipts: List<PlanReceipt>,
     val completions: List<PlanCompletion>,
+    val feedback: List<TrainingFeedback> = emptyList(),
 ) {
     fun validate(json: Json) {
         require(state.id == 1 && state.planRevision >= 0 && state.profileRevision >= 0)
@@ -79,6 +80,12 @@ internal data class PlanSnapshot(
         require(completions.distinctBy { it.id }.size == completions.size)
         val prescriptions = versions.map { row ->
             DatedPlan(row, row.content?.let { json.decodeFromString<FitnessPlan>(it) })
+        }
+        require(feedback.distinctBy { it.id }.size == feedback.size)
+        for (entry in feedback) {
+            val session = trainingDay(prescriptions, LocalDate.parse(entry.localDate), entry).current
+            require(session?.id == entry.id && session.planRevision == entry.planRevision)
+            entry.validate()
         }
         val activeDays = mutableSetOf<String>()
         for (entry in completions) {
@@ -122,12 +129,12 @@ internal data class PlanArchive(
     fun writeTo(output: OutputStream) = Json.encodeToStream(Envelope(archiveDigest(this), this), output)
 
     companion object {
-        fun create(snapshot: PlanSnapshot) = PlanArchive(1, 2, BuildConfig.SOURCE_SHA, Instant.now().toString(), snapshot)
+        fun create(snapshot: PlanSnapshot) = PlanArchive(1, 3, BuildConfig.SOURCE_SHA, Instant.now().toString(), snapshot)
 
         fun readFrom(input: InputStream, json: Json): PlanArchive {
             val envelope = Json.decodeFromStream<Envelope>(input)
             val archive = envelope.archive
-            require(archive.formatVersion == 1 && archive.schemaVersion in 1..2)
+            require(archive.formatVersion == 1 && archive.schemaVersion in 1..3)
             require(archiveDigest(archive) == envelope.digest) { "Invalid plan archive" }
             archive.snapshot.validate(json)
             return archive

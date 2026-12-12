@@ -54,6 +54,7 @@ internal fun aggregateFoodEntriesByDay(
 ): List<DailyFoodTotals> {
     val byDay = LinkedHashMap<LocalDate, MutableList<FoodEntry>>()
     for (entry in entries) {
+        if (entry.planned) continue
         byDay.getOrPut(entry.timestamp.atZone(zone).toLocalDate()) { ArrayList() }.add(entry)
     }
     return byDay.map { (day, dayEntries) ->

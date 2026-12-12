@@ -1,4 +1,5 @@
 // @ts-check
+import "../features/diary/meal-panel.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
@@ -921,6 +922,7 @@ export class DiaryView extends HTMLElement {
       }
 
       ${showFasting ? fastingCard(appPrefs) : ""}
+      <meal-panel date="${this.date}"></meal-panel>
       ${this.date <= today && !untrackedRow ?
         coveragePicker(this.date, getActiveLocale(), entries.some(row => !row.planned), coverage?.status) : ""}
 

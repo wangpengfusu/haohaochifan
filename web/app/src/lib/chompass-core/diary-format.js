@@ -307,6 +307,7 @@ const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"];
 export function exportDiary({ entries, targets = {}, dateRange, notes = [], mealCatalog = null, untrackedDays = [] }) {
   const byDate = new Map();
   for (const e of entries) {
+    if (e.planned) continue;
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     byDate.get(e.date).push(e);
   }

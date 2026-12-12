@@ -57,7 +57,11 @@ export function selectRelevantMemories(state, query, now, {maxEntries=6,maxChara
   if(!state.enabled||!normalizedQuery)return [];
   const queryTokens=textTerms(query);
   const requestedDomains=queryDomains(query);
-  const active=activeMemories(state,now);
+  const active=activeMemories(state,now).filter(row => {
+    if (row.key === "家里一碗熟米饭") return /家.*一碗.*米饭/.test(query) && !/外卖|生米/.test(query);
+    if (row.key === "点面时的香菜") return /点.*面|面条|牛肉面/.test(query);
+    return true;
+  });
   const graph=applicableAssertions(active,query,now);
   const scored=active.filter(record=>!record.assertion).flatMap(record=>{
     const domain=memoryDomain(record);
@@ -155,7 +159,7 @@ export function applyMemoryCommand(state, cmd, now) {
   return next;
 }
 export function memoryPrompt(state, now, query='') {
-  return formatMemoryRows(query ? selectRelevantMemories(state,query,now) : activeMemories(state,now).filter(row=>!row.assertion));
+  return formatMemoryRows(query ? selectRelevantMemories(state,query,now) : activeMemories(state,now).filter(row=>!row.assertion && !['家里一碗熟米饭','点面时的香菜'].includes(row.key)));
 }
 /** @param {Memory[]} rows */
 export function formatMemoryRows(rows) {

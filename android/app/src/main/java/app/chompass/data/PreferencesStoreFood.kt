@@ -127,7 +127,7 @@ internal suspend fun PreferencesStore.applyFoodEntriesFromSyncImpl(
     val saved = diary.revisions()
     val protectedIds = (current.keys + saved.filterValues { it.kind == "food" }.keys).filterTo(hashSetOf()) { id ->
         val revision = saved[id] ?: current[id]?.let { SyncRevision(it.timestamp.toString(), kind = "food") }
-        revision != baseline[id]
+        current[id]?.planned == true || revision != baseline[id]
     }
     // Downloads can attach local files without changing wire revisions after
     // export. Merge these fields while holding the same lock as photo writes.
@@ -259,6 +259,7 @@ internal suspend fun PreferencesStore.foodImageReferencesLocked(): Set<String>? 
     }
 
     return buildSet {
+        chatStore.database.meals().photos().forEach { add(it) }
         foods.forEach { entry -> entry.imageFilename?.let { add(it) } }
         favorites.forEach { entry -> entry.imageFilename?.let { add(it) } }
         analysisDraft?.imageFilename?.let { add(it) }

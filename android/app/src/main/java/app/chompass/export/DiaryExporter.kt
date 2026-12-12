@@ -97,7 +97,7 @@ object DiaryExporter {
         val byDay: Map<LocalDate, List<FoodEntry>> = entries
             .filter {
                 val d = it.timestamp.atZone(zone).toLocalDate()
-                !d.isBefore(lo) && !d.isAfter(hi)
+                !it.planned && !d.isBefore(lo) && !d.isAfter(hi)
             }
             .groupBy { it.timestamp.atZone(zone).toLocalDate() }
             .toSortedMap()
@@ -157,6 +157,7 @@ object DiaryExporter {
         val refsByEntryId = mutableMapOf<String, List<String>>()
         val fileByRef = linkedMapOf<String, File>()
         for (e in entries) {
+            if (e.planned) continue
             val refs = mutableListOf<String>()
             for (file in photoFilesByEntryId[e.id.toString()].orEmpty()) {
                 if (!file.canRead() || file.length() == 0L) continue

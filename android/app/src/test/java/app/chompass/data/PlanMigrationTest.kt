@@ -214,6 +214,44 @@ class PlanMigrationTest {
         assertEquals(CoachGuide.Stage.DONE, prefs.coachGuide.first().stage)
     }
 
+    @Test fun shorterSessionDoesNotExpireHotelWeekOrChangeLongTermPlan() = runBlocking {
+        val today = LocalDate.now()
+        val start = today.plusDays(8L - today.dayOfWeek.value)
+        prefs.completeWelcome(draft)
+        prefs.adoptWelcome(prefs.planHistory.first())
+        prefs.updateFitnessPlan(draft, listOf(2,4), 20, "出差", "酒店徒手",
+            start.plusDays(6), prefs.planHistory.first().token, start)
+        val before = prefs.planHistory.first()
+        val day = start.plusDays(1)
+        assertNull(before.training(start).current)
+        val id = requireNotNull(before.training(day).current).id
+        prefs.updateFitnessPlan(draft, listOf(2), 15, "短版", "3/9/3", day, before.token, day, id)
+        prefs.updateFitnessPlan(draft, listOf(1), 30, "长期", "骑车")
+        val history = prefs.planHistory.first()
+        assertEquals(15, history.on(day)?.sessionMinutes)
+        assertEquals(id, history.training(day).current?.replacesSessionId)
+        assertEquals(20, history.training(day.plusDays(2)).current?.prescribedContent?.sessionMinutes)
+        assertEquals(30, history.on(start.plusDays(7))?.sessionMinutes)
+        plans.export().snapshot.validate(prefs.json)
+    }
+
+    @Test fun feedbackDoesNotMarkCompletedAndIsArchived() = runBlocking {
+        val today = LocalDate.now()
+        prefs.setFitnessPlan(draft.copy(trainingDays = listOf(today.dayOfWeek.value)))
+        val before = prefs.planHistory.first()
+        prefs.recordFeedback(before, today, "未练", "加班", "", null)
+        val history = prefs.planHistory.first()
+        assertTrue(history.completed.isEmpty())
+        assertEquals("加班", history.feedback.getValue(today.toString()).reason)
+        assertTrue(runCatching { prefs.recordFeedback(before, today, "主动休息", "", "", null) }
+            .exceptionOrNull() is PlanConflict)
+        val archive = plans.export()
+        archive.snapshot.validate(prefs.json)
+        assertEquals(1, archive.snapshot.feedback.size)
+        prefs.setFitnessCompleted(today.toString(), true, history.token)
+        assertEquals("", prefs.planHistory.first().feedback.getValue(today.toString()).outcome)
+    }
+
     @Test fun temporaryScheduleExpiresToTheLatestBaselineAndCheckinsKeepTheirVersion() = runBlocking {
         val today = LocalDate.now()
         prefs.completeWelcome(draft)

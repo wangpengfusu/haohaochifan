@@ -1,0 +1,112 @@
+// @ts-check
+import { getDatabase } from "../../lib/db.js";
+import { commitAfterReads } from "../../../vendor/idb.js";
+import { localIsoDate, shiftDate, todayIso } from "../../lib/date.js";
+import { trainingDay } from "../../domain/queries/training-day.js";
+import { saveVersion } from "./history.js";
+import { canonical, WriteConflict } from "../../lib/sync-storage.js";
+
+export function dayResult(schedule, date) {
+  const report = schedule.feedback?.get(date);
+  return schedule.completed.get(date) ?? (report?.outcome ? report : null);
+}
+
+export function validateFeedback(row) {
+  return ["", "部分完成", "主动休息", "未练"].includes(row.outcome) &&
+    ["", "合适", "太累", "太轻松"].includes(row.fit) &&
+    (row.minutes == null || Number.isInteger(row.minutes) && row.minutes >= 1 && row.minutes <= 1440) &&
+    typeof row.reason === "string" && row.reason.length <= 140;
+}
+
+export async function updateWeek(schedule, action, date, input = null) {
+  const db = await getDatabase();
+  const tx = db.transaction(["prefs", "planRevisions", "trainingFeedback", "sessionCompletions", "collectionEpochs"], "readwrite");
+  const prefs = tx.objectStore("prefs");
+  const reports = tx.objectStore("trainingFeedback");
+  const epochs = tx.objectStore("collectionEpochs");
+  const events = tx.objectStore("sessionCompletions");
+  return commitAfterReads(tx, [prefs.get("singleton"), tx.objectStore("planRevisions").getAll(),
+    events.index("activeDay").get(date), reports.getAll(), epochs.get("context")], (state, versions, done, rows, context) => {
+    const report = rows.find(row => row.localDate === date);
+    if (!state?.fitnessPlan || (state.planRevision ?? 0) !== schedule.revision ||
+        canonical(versions) !== canonical(schedule.versions) || canonical(done) !== canonical(schedule.completed.get(date)) ||
+        canonical(report) !== canonical(schedule.feedback.get(date))) throw new WriteConflict();
+    const before = trainingDay(versions, date, dayResult(schedule,date)).current;
+    const next = { ...state, planRevision: schedule.revision + 1 };
+    if (action === "feedback") {
+      if (!before || date > todayIso() || !validateFeedback(input) || done && input.outcome) throw new WriteConflict();
+      reports.put({ ...input, id: before.id, sessionId:before.id, updatedAt:Date.now(), localDate: date,
+        planRevision: before.planRevision });
+    } else if (action === "adopt") {
+      if (versions.filter(v => !v.validTo).at(-1)?.source !== "welcome") throw new WriteConflict();
+      saveVersion(tx, next, "adopt");
+      prefs.put(next);
+    } else {
+      const weekly = action === "hotel";
+      if (date < todayIso() || state.fitnessPlan.paused ||
+        !weekly && (action !== "single" || !before || done || report?.outcome)) throw new WriteConflict();
+      const title = weekly ? "酒店徒手" : "单次短版";
+      const parts = weekly ? "热身：3 分钟\n力量：徒手训练 14 分钟\n放松：3 分钟" :
+        "热身：3 分钟\n力量：原计划主练缩至 9 分钟\n放松：3 分钟";
+      const content = { ...state.fitnessPlan, title, nutrition:null,
+        instructions:"第1次｜"+ title +"\n"+ parts + (weekly ? "\n第2次｜"+title+"\n"+parts : ""),
+        trainingDays:weekly ? [2,4] : [new Date(date+"T12:00:00").getDay() || 7], sessionMinutes:weekly ? 20 : 15 };
+      saveVersion(tx,next,weekly ? "temporary" : "single",content,weekly ? shiftDate(date,6) : date,date);
+      prefs.put(next);
+    }
+    epochs.put({ ...context, scope:"context",epoch:(context?.epoch ?? 0)+1 });
+  });
+}
+
+export function weekStats(schedule, monday, asOf, entries, marks, tasks) {
+  const days = Array.from({length:7},(_,i) => shiftDate(monday,i)).filter(day => day <= asOf);
+  const stats = { recorded:0, complete:0, partial:0, unknown:0, fasted:0, average:null, due:0,
+    finished:0, missing:0, outcomes:{}, shown:0, executed:0, notes:0, feedback:0 };
+  let kcal = 0;
+  for (const date of days) {
+    const log = entries.filter(entry => entry.date === date && !entry.planned);
+    const note = tasks.some(task => task.date === date && task.stage === "note");
+    const status = marks.find(row => row.date === date)?.status;
+    if (log.length || note) stats.recorded++;
+    if (status === "complete" && !note && log.length && log.every(row =>
+      ["calories","proteinG","carbsG","fatG"].every(key => Number.isFinite(row[key])))) {
+      stats.complete++;
+      kcal += log.reduce((n,row) => n + row.calories,0);
+    } else if (note || log.length || status === "partial") stats.partial++;
+    else if (status === "fasted") stats.fasted++;
+    else stats.unknown++;
+    const { current, prescription } = trainingDay(schedule.versions,date,dayResult(schedule,date));
+    if (!prescription?.content) stats.missing++;
+    if (!current || prescription.source === "welcome") continue;
+    const done = schedule.completed.get(date)?.sessionId === current.id;
+    const report = schedule.feedback?.get(date);
+    const result = report?.id === current.id ? report : null;
+    if (result?.reason || result?.fit) stats.feedback++;
+    if (!done && date === asOf && !result?.outcome) continue;
+    stats.due++;
+    if (done) stats.finished++;
+    else {
+      const outcome = result?.outcome || "未记录";
+      stats.outcomes[outcome] = (stats.outcomes[outcome] ?? 0)+1;
+    }
+  }
+  if (stats.complete) stats.average = Math.round(kcal/stats.complete);
+  for (const task of tasks) {
+    if (!task.shownAt || !days.includes(localIsoDate(new Date(task.shownAt)))) continue;
+    stats.shown++;
+    if (!task.recommended) continue;
+    if (task.stage === "note" && (task.note ?? task.draft).name === task.recommended) {
+      stats.executed++;
+      stats.notes++;
+    } else if (task.stage === "eaten" && entries.some(row => row.id === task.entryId && !row.planned &&
+        row.name === task.recommended)) stats.executed++;
+  }
+  return stats;
+}
+
+export async function loadWeek(schedule, monday, asOf) {
+  const db = await getDatabase();
+  const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks"],"readonly");
+  return commitAfterReads(tx, [tx.objectStore("foodEntries").getAll(),tx.objectStore("diaryCoverage").getAll(),
+    tx.objectStore("mealTasks").getAll()], (entries,marks,tasks) => weekStats(schedule,monday,asOf,entries,marks,tasks));
+}

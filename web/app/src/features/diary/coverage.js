@@ -12,11 +12,13 @@ export async function coverageFor(date) {
 export async function markCoverage(date, status) {
   if (date > todayIso() || shiftDate(date, 0) !== date ||
       !["unknown", "complete", "partial", "fasted"].includes(status)) throw new Error("Invalid diary coverage");
-  const tx = (await getDatabase()).transaction(["foodEntries", "diaryCoverage", "collectionEpochs"], "readwrite");
+  const tx = (await getDatabase()).transaction(["foodEntries", "diaryCoverage", "collectionEpochs", "mealTasks"], "readwrite");
   const epochs = tx.objectStore("collectionEpochs");
   return commitAfterReads(tx, [
     tx.objectStore("foodEntries").index("date").getAll(date), epochs.get("context"),
-  ], (meals, current) => {
+    tx.objectStore("mealTasks").index("date").getAll(date),
+  ], (meals, current, tasks) => {
+    if ((status === "complete" || status === "fasted") && tasks.some(task => task.stage === "note")) throw new Error("还有待补记录");
     const logged = meals.some(meal => !meal.planned);
     if ((logged && status === "fasted") || (!logged && status === "complete")) throw new Error("Diary changed");
     tx.objectStore("diaryCoverage").put({ date, status, source: "user", updatedAt: new Date().toISOString() });

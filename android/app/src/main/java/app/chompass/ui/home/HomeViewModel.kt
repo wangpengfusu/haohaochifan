@@ -7,6 +7,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.chompass.AppContainer
 import app.chompass.data.editGoalJournal
+import app.chompass.data.commitMeal
+import app.chompass.data.MealAction
+import app.chompass.data.MealConflict
 import app.chompass.R
 import app.chompass.data.SavedFoodIndexEntry
 import app.chompass.data.asSuggestion
@@ -430,9 +433,9 @@ data class HomeUiState(
     val caloriesToday: Int get() = todayEntries.sumOf { it.calories }
     val loggedCaloriesToday: Int get() = todayEntries.filter { !it.planned }.sumOf { it.calories }
     val plannedCaloriesToday: Int get() = todayEntries.filter { it.planned }.sumOf { it.calories }
-    val proteinToday: Double get() = todayEntries.sumOf { it.protein }
-    val carbsToday: Double get() = todayEntries.sumOf { it.carbs }
-    val fatToday: Double get() = todayEntries.sumOf { it.fat }
+    val proteinToday: Double get() = todayEntries.filterNot { it.planned }.sumOf { it.protein }
+    val carbsToday: Double get() = todayEntries.filterNot { it.planned }.sumOf { it.carbs }
+    val fatToday: Double get() = todayEntries.filterNot { it.planned }.sumOf { it.fat }
     val baseCalorieGoal: Int get() = resolvedDayTargets.targets.calories
 
     /**
@@ -3913,9 +3916,15 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.value.mealTimesEnabled,
                 CurrentMealCatalog.value,
             )
-            container.mealWriter.updateEntry(entry, updated)
-            // The row's stamp is now (≤ now), so the mirror passes the HC guard.
-            if (!container.foodRepository.mirrorEntryToHealth(updated)) markHealthSyncFailed()
+            if (!entry.planned) return@launch
+            val old = legacyMeal(entry)
+            val logged = legacyMeal(updated)
+            try {
+                container.prefs.commitMeal(old.copy(day = logged.day, draft = logged.draft), MealAction.CONFIRM, updated)
+                container.foodRepository.retryPendingHealthWrites()
+            } catch (_: MealConflict) {
+                // An edit or another confirmation won. The observed diary supplies the current row.
+            }
         }
     }
 

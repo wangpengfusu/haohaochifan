@@ -1,6 +1,10 @@
 package app.chompass.data
 
 import android.app.Application
+import app.chompass.ui.home.mealFromText
+import app.chompass.ui.home.moneyMinor
+import app.chompass.ui.home.scale
+import app.chompass.ui.home.withFood
 import android.content.ContextWrapper
 import androidx.room.Room
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -79,6 +83,117 @@ class FoodWriteRecoveryTest {
         } finally {
             prefs().foodPersistence.afterStage = null
         }
+    }
+
+    @Test fun legacyPlanAdoptionIsAtomicAndOldLogCanBeCorrectedInPlace() = runBlocking {
+        val store = prefs()
+        val repo = FoodRepository(store)
+        val planned = entry().copy(planned = true)
+        repo.addEntry(planned)
+        val task = app.chompass.ui.home.legacyMeal(planned)
+        val first = store.commitMeal(task, MealAction.CONFIRM, planned)
+        assertEquals(planned.id.toString(), first.entryId)
+        assertEquals(120, store.withFoodRead { store.diary.totals(january).single().calories })
+        assertTrue(runCatching { store.commitMeal(task, MealAction.CONFIRM, planned, "late") }.isFailure)
+        val undone = store.commitMeal(first, MealAction.UNDO)
+        assertEquals(MealStage.PLANNED, undone.stage)
+        assertTrue(store.foodEntries.first().isEmpty())
+        assertNotEquals(first.entryId, store.commitMeal(undone, MealAction.CONFIRM, planned).entryId)
+        val oldLog = entry().copy(calories = 620)
+        repo.addEntry(oldLog)
+        val edit = app.chompass.ui.home.legacyMeal(oldLog)
+        val saved = store.commitMeal(edit, MealAction.CONFIRM, oldLog.copy(calories = 310))
+        assertEquals(oldLog.id.toString(), saved.entryId)
+        assertEquals(430, store.withFoodRead { store.diary.totals(january).single().calories })
+    }
+
+    @Test fun reviewCountsOnlyCompleteDaysAndSeparatesMissingTraining() = runBlocking {
+        val store = prefs()
+        val monday = java.time.LocalDate.parse("2026-01-05")
+        val repo = FoodRepository(store)
+        for (i in 0L..3L) {
+            val day = monday.plusDays(i)
+            repo.addEntry(entry().copy(calories = if (i == 3L) 900 else 500,
+                timestamp = day.atTime(12,0).atZone(java.time.ZoneId.systemDefault()).toInstant()))
+            if (i < 3) store.markCoverage(day, "complete")
+        }
+        store.commitMeal(MealTask(day = monday.plusDays(4).toString(), draft = MealDraft(name = "面")), MealAction.NOTE)
+        val plan = app.chompass.models.FitnessPlan(trainingDays = listOf(1,3,5), sessionMinutes = 40,
+            title = "常规", instructions = "步行")
+        val version = PlanVersion(1, null, monday.toString(), "UTC", 0, "edit")
+        val done = listOf(monday, monday.plusDays(4)).associate {
+            it.toString() to PlanCompletion("done$it", it.toString(), 1, 0, "UTC", "manual", sessionId = "$it:1")
+        }
+        val history = PlanHistory(listOf(DatedPlan(version, plan)), done)
+        val review = store.weeklyReview(history, monday, monday.plusDays(6))
+        assertEquals(5, review.recorded)
+        assertEquals(3, review.complete)
+        assertEquals(2, review.partial)
+        assertEquals(2, review.unknown)
+        assertEquals(500, review.average)
+        assertEquals(3, review.due)
+        assertEquals(2, review.finished)
+        val wednesday = monday.plusDays(2).toString()
+        val report = TrainingFeedback("$wednesday:1", wednesday, 1, "未练", "加班", "", null, 0)
+        val updated = store.weeklyReview(history.copy(feedback = mapOf(wednesday to report)), monday, monday.plusDays(6))
+        assertEquals(1, updated.feedback)
+        assertEquals(3, updated.due)
+        assertEquals(2, updated.finished)
+    }
+
+    @Test fun plannedMealsAreExcludedAndConfirmationCanBeReplayedOrUndone() = runBlocking {
+        val store = prefs()
+        val repo = FoodRepository(store)
+        val lunch = entry().copy(calories = 1040)
+        repo.addEntry(lunch)
+        repo.addEntry(entry().copy(calories = 580, planned = true))
+        val date = lunch.timestamp.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        fun input() = MealTask(day = date.toString(), draft = MealDraft(name = "豆腐饭", time = "19:10", kcal = "580"))
+        val plan = store.commitMeal(input(), MealAction.PLAN)
+        assertEquals(1040, store.withFoodRead { store.diary.totals(january).single().calories })
+        val food = entry().copy(calories = 490)
+        val edited = plan.copy(draft = plan.draft.copy(kcal = "490"))
+        interruptAt("diary-committed") { store.commitMeal(edited, MealAction.CONFIRM, food) }
+        val logged = store.commitMeal(edited, MealAction.CONFIRM, food)
+        assertEquals(1530, store.withFoodRead { store.diary.totals(january).single().calories })
+        assertTrue(runCatching { store.commitMeal(edited, MealAction.CONFIRM, food, "second-tab") }.exceptionOrNull() is MealConflict)
+        val undone = store.commitMeal(logged, MealAction.UNDO)
+        assertEquals("580", undone.draft.kcal)
+        assertEquals(1040, store.withFoodRead { store.diary.totals(january).single().calories })
+        val again = store.commitMeal(undone, MealAction.CONFIRM, food)
+        assertNotEquals(logged.entryId, again.entryId)
+        assertEquals(again, store.commitMeal(edited, MealAction.CONFIRM, food))
+        assertEquals(1530, store.withFoodRead { store.diary.totals(january).single().calories })
+    }
+
+    @Test fun compoundInputCanSaveOnlyYesterdayAndUnknownNutritionRoundTrips() = runBlocking {
+        val store = prefs()
+        val draft = store.mealFromText("帮我记一下，昨晚吃了牛肉面。以后点面都别放香菜。").single()
+        assertEquals(java.time.LocalDate.now().minusDays(1).toString(), draft.day)
+        assertEquals("点面时不加香菜", draft.draft.preference)
+        val note = store.commitMeal(draft.copy(draft = draft.draft.copy(preference = null)), MealAction.NOTE)
+        assertTrue(store.foodEntries.first().isEmpty())
+        assertTrue(CoachMemoryRepository(store).current().records.isEmpty())
+        val images = FoodImageStore(RuntimeEnvironment.getApplication())
+        val buffer = ByteArrayOutputStream()
+        FoodArchive.create(store, images).write(buffer, images)
+        val restored = FoodArchive.read(buffer.toByteArray().inputStream())
+        assertEquals(note, restored.tasks.single().task())
+        store.commitMeal(note, MealAction.CONFIRM, entry())
+        assertEquals(1, store.foodEntries.first().size)
+        assertFalse(store.chatStore.database.meals().hasNote(note.day))
+    }
+
+    @Test fun ricePortionIsIndependentOfTheMainDish() {
+        val base = entry().copy(calories = 580, constituents = listOf(
+            app.chompass.models.FoodConstituent("豆腐", 400, 22.0, 34.0, 20.0, 300.0),
+            app.chompass.models.FoodConstituent("米饭", 180, 4.0, 40.0, 0.0, 150.0)))
+        val draft = MealDraft().withFood(base)
+        assertEquals("490", draft.scale(1, 0.5).scale(1, 0.5).kcal)
+        assertEquals("290", draft.scale(null, 0.5).kcal)
+        assertEquals("580", draft.scale(1, 0.5).scale(1, 1.0).kcal)
+        assertNull(moneyMinor("26元起"))
+        assertEquals(2600, moneyMinor("26.00"))
     }
 
     @Test fun bucketMoveReplayKeepsOneRevisionEvenIfRoomAlreadyCommitted() = runBlocking {

@@ -60,7 +60,10 @@ class SyncRepository(
 
     private suspend fun snapshot(zone: ZoneId, emitPhotos: Boolean) = prefs.withCollectionLock {
         val withPhotos = emitPhotos && prefs.webDavPhotosEnabled.first()
-        val (food, revisions, epoch) = prefs.foodSyncSnapshot()
+        val (allFood, allRevisions, epoch) = prefs.foodSyncSnapshot()
+        val food = allFood.filterNot { it.planned }
+        val localPlans = allFood.filter { it.planned }.mapTo(hashSetOf()) { it.id.toString() }
+        val revisions = allRevisions.filterKeys { it !in localPlans }
         val favorites = prefs.favoriteFoodEntries.first()
         val weights = prefs.weightEntries.first()
         val bodyFats = prefs.bodyFatEntries.first()
@@ -323,7 +326,7 @@ class SyncRepository(
         }
 
         // Downloads: refs advertised for entries without local bytes.
-        val foodNow = prefs.foodEntries.first()
+        val foodNow = prefs.foodEntries.first().filterNot { it.planned }
         val downloadedFood = mutableListOf<FoodEntry>()
         for (entry in foodNow) {
             val ref = entry.photoFilenames.firstOrNull() ?: continue
@@ -403,7 +406,7 @@ class SyncRepository(
             return false
         }
 
-        if (uploadFor(prefs.foodEntries.first()) { refsUpdatedFood += it }) return true
+        if (uploadFor(prefs.foodEntries.first().filterNot { it.planned }) { refsUpdatedFood += it }) return true
         if (refsUpdatedFood.isNotEmpty()) {
             prefs.updateFoodPhotoFields(refsUpdatedFood, updateRemoteRef = true)
         }
@@ -535,6 +538,10 @@ class SyncRepository(
         val liveFood = doc.foodEntries.mapNotNull { wire ->
             track(wire.id, wire.updatedAt, wire.deletedAt, "food")
             wire.entry
+        }
+        val localPlans = prefs.foodEntries.first().filter { it.planned }.mapTo(hashSetOf()) { it.id }
+        if (liveFood.any { it.id in localPlans }) {
+            return SyncResult.Failed("远端实吃与本机待吃使用了同一条记录，请先在今日摄入核对该安排。")
         }
         val foodBaseline = local.foodEntries.associate {
             it.id to SyncRevision(it.updatedAt, it.deletedAt, "food")

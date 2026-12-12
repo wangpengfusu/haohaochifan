@@ -8,6 +8,74 @@ import { withBrowser } from "./browser.mjs";
 const site = await mkdtemp(join(tmpdir(), "hhf-offline-"));
 const evaluate = (js, fn) => js("(" + fn.toString() + ")()");
 
+async function nextMealAndReview() {
+  const { foodEntries, prefs } = await import("./src/lib/db.js");
+  const { shiftDate,todayIso } = await import("./src/lib/date.js");
+  const { newMeal, commitMeal, mealTasks, withFood, withLines, portion, mealFromText, minor } =
+    await import("./src/features/diary/meal-task.js");
+  const { updateWeek, weekStats } = await import("./src/features/fitness/weekly-review.js");
+  const { markCoverage } = await import("./src/features/diary/coverage.js");
+  const { exportLuli, previewLuli } = await import("./src/features/settings/luli-archive.js");
+  const { planOn } = await import("./src/features/fitness/history.js");
+  const check = (ok,message) => { if (!ok) throw new Error(message); };
+  const rejected = promise => promise.then(() => false, () => true);
+  const today = todayIso();
+  const row = {id:crypto.randomUUID(), name:"午餐", date:today, time:"12:00", mealType:"lunch",
+    calories:1040, proteinG:10, carbsG:20, fatG:30, source:"manual"};
+  await foodEntries.put(row);
+  const total = async () => (await foodEntries.byDate(today)).reduce((n,e) => n+e.calories,0);
+  const input = newMeal();
+  const food = withLines({...row, name:"豆腐饭"},[
+    { name:"配菜",calories:400,proteinG:20,carbsG:10,fatG:20,servingSizeGrams:300 },
+    { name:"米饭",calories:180,proteinG:2,carbsG:40,fatG:1,servingSizeGrams:150 },
+  ]);
+  input.draft = withFood({...input.draft, menu:[{label:"豆腐饭"}], selected:0, budget:"30", price:"26",checked:true},food);
+  const planned = await commitMeal(input,"plan");
+  check(await total() === 1040 && planned.draft.budget === "" && minor("26 起") === null,"pending/menu");
+  const edit = {...planned, draft:portion(planned.draft,1,0.5)};
+  const [first,second] = await Promise.all([commitMeal(edit,"confirm"),commitMeal(edit,"confirm")]);
+  check(first.entryId === second.entryId && await total() === 1530,"same generation");
+  check(await rejected(commitMeal(edit,"confirm","second-tab")),"stale revision");
+  const undo = await commitMeal(first,"undo");
+  check(undo.draft.calories === 580 && await total() === 1040,"undo restores original plan");
+  const again = await commitMeal(undo,"confirm");
+  check(again.entryId !== first.entryId && await total() === 1620,"fresh id");
+  const [yesterday] = await mealFromText("帮我记一下，昨晚吃了牛肉面。以后点面都别放香菜。");
+  check(yesterday.draft.preference?.key === "点面时的香菜" && yesterday.draft.date === shiftDate(today,-1),"split");
+  yesterday.draft.preference = null;
+  const note = await commitMeal(yesterday,"note");
+  check(await rejected(markCoverage(note.date,"complete")) && await total() === 1620,"note only");
+  const logged = await commitMeal({...note,draft:withFood(note.draft,{...row,name:"牛肉面",calories:620})},"confirm");
+  const half = (await mealFromText("刚才那份吃了一半")).find(t => t.entryId === logged.entryId);
+  check(half.draft.calories === 310 && (await commitMeal(half,"confirm")).date === note.date,"correct yesterday");
+  const starter = { trainingDays:[1,3,5],sessionMinutes:40,title:"常规",instructions:"步行" };
+  await prefs.completeWelcome(starter);
+  await updateWeek(await prefs.schedule(),"adopt",today);
+  const start = shiftDate(today,8-(new Date(today+"T12:00:00").getDay()||7));
+  await updateWeek(await prefs.schedule(),"hotel",start);
+  await updateWeek(await prefs.schedule(),"single",shiftDate(start,1));
+  await prefs.updateFitnessPlan(starter,{...starter, sessionMinutes:30});
+  const schedule = await prefs.schedule();
+  const minutes = offset => planOn(schedule.versions,shiftDate(start,offset)).sessionMinutes;
+  check(minutes(1) === 15 && minutes(3) === 20 && minutes(7) === 30,"layered plans");
+  const monday = "2026-12-07";
+  const days = [0,1,2,3,4,5,6].map(i => shiftDate(monday,i));
+  const history = { versions:[{revision:1,content:starter,source:"edit",validFrom:monday,validTo:null}],
+    completed:new Map([days[0],days[4]].map(day => [day,{sessionId:day+":1",planRevision:1}])), feedback:new Map() };
+  const stats = () => weekStats(history,monday,days[6],days.slice(0,4).map(date => ({...row,date})),
+    days.slice(0,3).map(date => ({date,status:"complete"})),[{stage:"note",date:days[4]}]);
+  const before = stats();
+  history.feedback.set(days[2],{ id:days[2]+":1",outcome:"未练",reason:"加班",planRevision:1 });
+  const after = stats();
+  check(before.average === 1040 && before.complete === 3 && before.unknown === 2 && before.partial === 2 &&
+    before.due === 3 && after.due === 3 && after.finished === 2 && after.feedback === 1,"weekly denominators");
+  const file = JSON.parse(JSON.stringify(await exportLuli()));
+  const preview = await previewLuli(file);
+  await preview.restore();
+  check((await mealTasks()).length === 2 && await rejected(commitMeal(again,"undo","stale-restore")),"restore");
+  return true;
+}
+
 async function migrate() {
   const draft = { title: "训练", instructions: "步行", trainingDays: [1, 3], sessionMinutes: 20 };
   await new Promise((resolve, reject) => {
@@ -410,6 +478,9 @@ try {
     console.log("Context expiry, coverage, manifest isolation, stale restore and archive round trip passed");
     assert.ok(await evaluate(js, fileImportsAndUndo));
     console.log("Multi-store import abort, replay, composition, note merge and versioned undo passed");
+    await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
+    assert.ok(await evaluate(js, nextMealAndReview));
+    console.log("Meal replay, portion, undo, note, correction, plan layers, week stats and restore passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     await call("Network.enable");
     await call("Network.setCacheDisabled", { cacheDisabled: true });
