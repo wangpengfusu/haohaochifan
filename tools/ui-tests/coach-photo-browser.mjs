@@ -91,9 +91,13 @@ try {
  assert.ok(Math.abs(resumed - interrupted) < .1);
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await wait('matchMedia("(prefers-reduced-motion: reduce)").matches');
- // Wait for the media-query change event before performing the next navigation.
- await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
  await selectTab('home');
+ // CSS uses a 0.01ms transition in reduced motion. Inspect it before the next
+ // paint so the test still rejects a real navigation animation.
+ assert.equal(await js(`document.querySelector("${indicator}").getAnimations().every(
+   motion => motion instanceof CSSTransition && motion.effect.getTiming().duration <= 0.01
+ )`), true);
+ await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
  assert.equal(await js(`document.querySelector("${indicator}").getAnimations().length`), 0);
  assert.equal(await js(indicatorFits), true);
  await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:844,deviceScaleFactor:1,mobile:true});
