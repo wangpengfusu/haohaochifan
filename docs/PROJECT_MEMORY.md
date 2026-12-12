@@ -68,7 +68,7 @@ The complete proposed Coach memory/UI contract is [COACH_MEMORY_FRONTEND_SPEC.md
 
 - Before describing a feature as shipped, check `docs/CHANGELOG.md` and its feature-specific status/source. `docs/GROUNDED_ENTRY.md` is explicitly WIP; the production UI is feature-flagged off. On-device food analysis is optional and distinct from cloud AI; Coach requires a cloud provider.
 - Changes to JSON wire formats require a new/updated contract version, strict importer compatibility, and parity fixtures. Changes to shared calculations/defaults require synchronized Kotlin/PWA updates and golden tests.
-- PWA is not built by a bundler; static assets are deployed as files. For its service worker, follow `web/README.md` cache-version guidance.
+- PWA uses native ES modules and deploys static files. Generate and verify its offline asset inventory using the commands in [web/README.md](../web/README.md).
 - This note was created from repository documentation and source inspection on 2026-12-05. It does not establish who authored or owns the product, and it does not replace source verification.
 
 ## Bailian-only model channel (2026-12-05)
@@ -197,3 +197,13 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 ## 新用户入门健身计划（2026-12-08）
 
 首次完成欢迎流程时，Android 与 PWA 在欢迎状态的同一笔本地事务中保存默认健身计划。默认周一、三、五，每次 20 分钟，包含轻量徒手训练，无预设营养目标。已有计划在欢迎流程中继续使用。健身页的编辑表单可直接修改当前计划的名称、训练内容、日期和时长，并保留饮食安排和完成记录。实现见 [Android 偏好存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 与 [PWA 偏好存储](../web/app/src/lib/db.js)。
+
+## 原子写入、计划基线与离线资源（2026-12-12）
+
+PWA IndexedDB v11 将十二类可同步业务集合的记录、逐实体修订、集合与同步 epoch、操作回执放入同一写事务。修订使用 [kind, entityId] 复合主键，升级事务迁入 v10 修订并记录补录数量。食品批量操作、目标日志集合替换、同步快照与远端合并接入事务入口。实现见 [事务执行器](../web/app/src/lib/sync-storage.js)、[业务 facade](../web/app/src/lib/db.js) 和 [IndexedDB 包装](../web/app/vendor/idb.js)。
+
+Android 与 PWA 在现有本地事务中维护正式计划及档案版本。Luli 生成草案前捕获版本和内容基线，确认时比较基线、消费草案并记录幂等回执。旧草案和基线过期草案经重新预览后确认。实现见 [Android 计划存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreProfile.kt) 和 [PWA 计划确认](../web/app/src/lib/coach-plan.js)。
+
+Android 修订映射的读取和更新共同进入 DataStore edit，离线修改也登记修订并递增 syncEpoch。双端 WebDAV 每轮重新 GET、合并、条件 PUT，最多三轮。404 使用 create-only，已有资源使用当前强 ETag。弱或缺失验证器、连续冲突和上传期间新变化保存待同步状态。Android 跨文件提交恢复、全量快照协调及跨 kind 同 UUID 修订仍待后续存储迁移完成。实现见 [Android 修订存储](../android/app/src/main/java/app/chompass/data/PreferencesStoreSync.kt)、[Android 同步](../android/app/src/main/java/app/chompass/sync/SyncRepository.kt) 和 [PWA 同步](../web/app/src/lib/sync.js)。
+
+PWA 离线清单由 TypeScript AST 遍历模块依赖并纳入 HTML、CSS、语言包和显式 WASM 入口。Service Worker 校验资源摘要后标记就绪，沿用用户触发更新流程。按 buildId 归档发布资源和活跃旧标签页保留策略属于后续发布批次。生成与验证命令见 [Web 开发说明](../web/README.md)。[统一专项验证入口](../scripts/verify.py) 记录源码指纹、工具版本、逐步结果及日志。

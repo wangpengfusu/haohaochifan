@@ -1,0 +1,201 @@
+import assert from "node:assert/strict";
+import { appendFile, cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { withBrowser } from "./browser.mjs";
+
+const site = await mkdtemp(join(tmpdir(), "hhf-offline-"));
+const evaluate = (js, fn) => js("(" + fn.toString() + ")()");
+
+async function migrate() {
+  const draft = { title: "训练", instructions: "步行", trainingDays: [1, 3], sessionMinutes: 20 };
+  await new Promise((resolve, reject) => {
+    const open = indexedDB.open("chompass-pwa", 10);
+    open.onerror = () => reject(open.error);
+    open.onupgradeneeded = () => {
+      const names = ["foodEntries", "weights", "bodyFat", "measurements", "water", "profile", "keys", "prefs",
+        "chat", "favorites", "recipes", "dailyNotes", "nicotine", "caffeine", "goalJournal", "untrackedDays",
+        "bodyComposition", "coachMemory"];
+      for (const name of names) {
+        const keyPath = ["goalJournal", "untrackedDays"].includes(name) ? "date" : "id";
+        open.result.createObjectStore(name, { keyPath }).createIndex("date", "date");
+      }
+      const when = "2025-01-01T00:00:00.000Z";
+      open.transaction.objectStore("prefs").put({ id: "singleton", coachPlanDraft: draft, syncRevisions: {
+        removed: { kind: "food", updatedAt: when, deletedAt: when },
+        known: { kind: "water", updatedAt: when },
+      } });
+      for (const id of ["known", "missing"]) {
+        open.transaction.objectStore("water").put({ id, date: "2024-01-01", amountMl: 120 });
+      }
+    };
+    open.onsuccess = () => { open.result.close(); resolve(); };
+  });
+  const db = await import("./src/lib/db.js");
+  const sync = await import("./src/lib/sync.js");
+  const plan = await import("./src/lib/coach-plan.js");
+  const marker = await (await db.rawStore("migrationState")).get("sync-v11");
+  const doc = await sync.buildLocalSyncDocument();
+  const legacy = await plan.confirmPlan(draft, draft, null).then(() => false, () => true);
+  await plan.savePlanDraft(draft, undefined, undefined, null);
+  return [marker.sourceVersion, marker.recovered, marker.migrated, doc.water.map(row => row.updated_at),
+    doc.food_entries[0].deleted_at, legacy, Boolean((await db.prefs.load()).planProposal)];
+}
+
+async function exerciseStorage() {
+  const db = await import("./src/lib/db.js");
+  const sync = await import("./src/lib/sync.js");
+  const plan = await import("./src/lib/coach-plan.js");
+  const all = async name => (await db.rawStore(name)).getAll();
+  const check = (ok, label) => { if (!ok) throw new Error(label); };
+  const rejected = async promise => promise.then(() => false, () => true);
+  const sample = { name: "test", date: "2026-12-12", time: "08:00", mealType: "breakfast", calories: 100,
+    proteinG: 8, fatG: 4, carbsG: 8, source: "manual" };
+  const batch = Array.from({ length: 20 }, (_, i) => ({ ...sample, id: "item-" + i }));
+  const results = await Promise.all(batch.map((entry, i) => db.foodEntries.put(entry, { operationId: "op-" + i })));
+  const rows = await db.foodEntries.all();
+  const revisions = (await all("entityRevisions")).filter(row => row.kind === "food" && !row.deletedAt);
+  const receipts = await all("commandReceipts");
+  check(rows.length === 20 && revisions.length === 20 && receipts.length === 20, "20 concurrent writes");
+  const retry = await db.foodEntries.put(batch[0], { operationId: "op-0" });
+  check(retry.committedAt === results[0].committedAt, "same receipt");
+  check(await rejected(db.foodEntries.put(batch[1], { operationId: "op-0" })), "receipt mismatch");
+  const epoch = async () => (await (await db.rawStore("collectionEpochs")).get("food")).epoch;
+  const before = await epoch();
+  check(await rejected(db.foodEntries.putAll([{ ...sample, id: "rolled-back" }, batch[0]].map(x => x),
+    { operationId: "failed-batch", expectedEpoch: before - 1 })), "stale batch");
+  const original = IDBObjectStore.prototype.add;
+  IDBObjectStore.prototype.add = function (...args) {
+    if (this.name === "commandReceipts") throw new DOMException("Injected quota failure", "QuotaExceededError");
+    return original.apply(this, args);
+  };
+  try {
+    check(await rejected(db.foodEntries.putAll([{ ...sample, id: "rolled-back" }, batch[0]])), "injected abort");
+  } finally { IDBObjectStore.prototype.add = original; }
+  check((await db.foodEntries.all()).length === 20 && await epoch() === before &&
+    (await all("commandReceipts")).length === 20 &&
+    (await db.foodEntries.readVersioned("rolled-back")).revision === 0, "batch rollback");
+
+  await db.favorites.put(batch[1]);
+  const stale = await sync.buildLocalSyncDocument();
+  await db.foodEntries.delete(batch[1].id);
+  await sync.importAndMergeSyncDocument(stale);
+  const current = await sync.buildLocalSyncDocument();
+  check(current.food_entries.find(row => row.id === batch[1].id).deleted_at && !current.favorites[0].deleted_at,
+    "typed tombstone and stale sync");
+  await db.weights.put({ id: "duplicate-1", date: "2026-12-12", weightKg: 65 });
+  await db.weights.put({ id: "duplicate-2", date: "2026-12-12", weightKg: 65 });
+  await sync.importAndMergeSyncDocument(await sync.buildLocalSyncDocument());
+  check((await db.weights.all()).length === 1, "merged weight dedupe persisted");
+  const draft = (await db.prefs.load()).coachPlanDraft;
+  let saved = await plan.savePlanDraft(draft);
+  const oldBaseline = await plan.planBaseline();
+  await db.prefs.save({ fitnessPlan: { ...draft, sessionMinutes: 35 } });
+  check(await rejected(plan.savePlanDraft(draft, undefined, oldBaseline)), "in-flight plan proposal");
+  check(await rejected(plan.confirmPlan(draft, draft, saved.planProposal.id)), "plan conflict");
+  saved = await plan.savePlanDraft(draft);
+  await db.profile.save({ heightCm: 170, weightKg: 65 });
+  check(await rejected(plan.confirmPlan(draft, draft, saved.planProposal.id)), "profile conflict");
+  saved = await plan.savePlanDraft(draft);
+  const id = saved.planProposal.id;
+  const confirmed = await Promise.all([plan.confirmPlan(draft, draft, id), plan.confirmPlan(draft, draft, id)]);
+  check(confirmed[0].receipt.committedAt === confirmed[1].receipt.committedAt &&
+    (await db.prefs.load()).planRevision === 2, "plan retry");
+  check(await rejected(plan.confirmPlan(draft, { ...draft, sessionMinutes: 50 }, id)), "plan operation mismatch");
+  return [rows.length, revisions.length, receipts.length];
+}
+
+async function webDav() {
+  const { water } = await import("./src/lib/db.js");
+  const sync = await import("./src/lib/sync.js");
+  await sync.saveWebDavSettings({ url: "https://dav.invalid/doc", username: "fixture", password: "mock" });
+  const original = window.fetch;
+  const seen = [];
+  const states = [];
+  let mode, gets = 0;
+  const remote = await sync.buildLocalSyncDocument();
+  window.fetch = async (url, opts) => {
+    if (url !== "https://dav.invalid/doc") throw new Error("unexpected URL");
+    if (opts.method === "PUT") {
+      seen.push(opts.headers["If-Match"] ?? opts.headers["If-None-Match"] ?? "unconditional");
+      if (mode === "race") await water.put({ id: "during", date: "2026-12-12", amountMl: 200 });
+      return new Response(null, { status: mode === "conflict" ? 412 : 201 });
+    }
+    if (mode === "race") return new Response(null, { status: 404 });
+    const etag = mode === "weak" ? 'W/"w"' : '"' + (++gets) + '"';
+    return new Response(JSON.stringify(remote), { headers: mode === "hidden" ? {} : { ETag: etag } });
+  };
+  try {
+    for (mode of ["weak", "hidden", "conflict", "race", "success"]) {
+      gets = 0;
+      await sync.syncWebDavNow();
+      const cfg = await sync.loadWebDavSettings();
+      states.push(cfg.pendingReason);
+      if (mode === "conflict" && cfg.lastSyncAt) throw new Error("conflict marked successful");
+    }
+    return { seen, states };
+  } finally { window.fetch = original; }
+}
+
+async function competingEdit() {
+  const { foodEntries } = await import("./src/lib/db.js");
+  const { entry } = await foodEntries.readVersioned("item-0");
+  return foodEntries.put({ ...entry, calories: 180 }, { expectedRevision: 1 })
+    .then(() => "committed", error => error.constructor.name);
+}
+
+try {
+  await cp(resolve(import.meta.dirname, "../../web/app"), site, { recursive: true });
+  await writeFile(join(site, "test.html"), "<!doctype html><title>Local fixture</title>");
+  await withBrowser(async ({ address, js, call, newTab, exists, click, wait }) => {
+    const fixture = address + "/test.html";
+    await call("Page.navigate", { url: fixture });
+    await wait('document.title === "Local fixture"');
+    assert.deepEqual(await evaluate(js, migrate), [10, 1, 2, ["2025-01-01T00:00:00.000Z", "2024-01-01T00:00:00Z"],
+      "2025-01-01T00:00:00.000Z", true, true]);
+    console.log("v10 migration, legacy draft review passed");
+    assert.deepEqual(await evaluate(js, exerciseStorage), [20, 20, 20]);
+    const other = await newTab(fixture);
+    try {
+      for (let i = 0; i < 100 && !await other.js('document.title === "Local fixture"'); i++) await sleep(40);
+      const results = await Promise.all([evaluate(js, competingEdit), evaluate(other.js, competingEdit)]);
+      assert.deepEqual(results.sort(), ["WriteConflict", "committed"]);
+    } finally { other.socket.close(); }
+    console.log("20 rows, 20 revisions, 20 receipts, abort, cross-tab edit, tombstone and plan replay passed");
+    assert.deepEqual(await evaluate(js, webDav), {
+      seen: ['"1"', '"2"', '"3"', "*", '"1"'],
+      states: ["weak_etag", "missing_etag", "conflict", "local_changes", null],
+    });
+    console.log("WebDAV validators, bounded conflicts and edit during PUT passed");
+    await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
+    await call("Network.enable");
+    await call("Network.setCacheDisabled", { cacheDisabled: true });
+    await call("Page.navigate", { url: address });
+    await wait(exists("welcome-view button"));
+    await wait("!!navigator.serviceWorker.controller");
+    await appendFile(join(site, "sw.js"), "\n// Fixture update\n");
+    await js("navigator.serviceWorker.ready.then(r => r.update()).then(() => true)");
+    await wait("navigator.serviceWorker.ready.then(r => !!r.waiting)");
+    const first = await js("performance.timeOrigin");
+    await click(".update-toast__reload");
+    await wait("performance.timeOrigin !== " + first + " && !!document.querySelector('welcome-view button')");
+    await call("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    for (const lang of ["zh-CN", "en"]) {
+      await js('import("./src/lib/db.js").then(db => db.prefs.save({uiLang:' + JSON.stringify(lang) + '}))');
+      const previous = await js("performance.timeOrigin");
+      await call("Page.reload", { ignoreCache: false });
+      await wait("performance.timeOrigin !== " + previous + " && !!document.querySelector('welcome-view button')");
+      await click("welcome-view button");
+      await wait(exists("#coach-text"));
+      await click('#bottom-nav a[href="#/home"]');
+      await wait(exists("diary-view"));
+      await click('#bottom-nav a[href="#/fitness"]');
+      await wait(exists("fitness-plan-view"));
+      assert.ok(await js("document.querySelector('#view').innerText.length > 5"));
+      console.log(lang, "offline welcome, coach, home and fitness passed");
+    }
+  }, site);
+} finally {
+  await rm(site, { force: true, recursive: true, maxRetries: 3 });
+}

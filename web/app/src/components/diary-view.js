@@ -1792,9 +1792,7 @@ export class DiaryView extends HTMLElement {
       const now = new Date();
       const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const built = progressiveMealToFoodEntries(current, { date: this.date, time });
-      for (const entry of built) {
-        await foodEntries.put(entry);
-      }
+      await foodEntries.putAll(built);
       discardProgressiveMeal();
       sheet.close();
       this.render();
@@ -2077,9 +2075,8 @@ export class DiaryView extends HTMLElement {
     sheet.body.querySelector("[data-copy-confirm]")?.addEventListener("click", async () => {
       const ids = [...sheet.body.querySelectorAll("[data-copy-id]:checked")].map((el) => el.getAttribute("data-copy-id"));
       const meal = guessMealTypeFromPrefs(await prefs.load());
-      for (const e of dayEntries.filter((x) => ids.includes(x.id))) {
-        await foodEntries.put(duplicatedForLogging(e, this.date, undefined, meal));
-      }
+      const copies = dayEntries.filter(x => ids.includes(x.id)).map(e => duplicatedForLogging(e, this.date, undefined, meal));
+      await foodEntries.putAll(copies);
       sheet.close();
       parentSheet.close();
       this.render();

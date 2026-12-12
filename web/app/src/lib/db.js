@@ -1,5 +1,6 @@
 // @ts-check
-import { openDB, Store } from "../../vendor/idb.js";
+import { openDB, Store, commitAfterReads, wrapTransaction } from "../../vendor/idb.js";
+import { migrateSyncStorage, writeTracked, writeBatch, clearTracked, readCollection, readVersioned, canonical } from "./sync-storage.js";
 import {
   DEFAULT_OPTIONAL_NUTRIENT_GOALS,
   DEFAULT_HOME_TOP,
@@ -17,13 +18,13 @@ const DB_NAME =
   typeof window !== "undefined" && /** @type {any} */ (window).CHOMPASS_DEMO
     ? "chompass-pwa-demo"
     : "chompass-pwa";
-const DB_VERSION = 10;
+const DB_VERSION = 11;
 
 /** @type {Promise<IDBDatabase>|null} */
 let dbPromise = null;
 
 function openChompassDb() {
-  return openDB(DB_NAME, DB_VERSION, (db, oldVersion) => {
+  return openDB(DB_NAME, DB_VERSION, (db, oldVersion, _newVersion, tx) => {
     if (oldVersion < 10) db.createObjectStore("coachMemory", { keyPath: "id" });
     if (oldVersion < 1) {
       db.createObjectStore("foodEntries", { keyPath: "id" }).createIndex("date", "date");
@@ -81,6 +82,7 @@ function openChompassDb() {
         db.createObjectStore("bodyComposition", { keyPath: "id" }).createIndex("date", "date");
       }
     }
+    if (oldVersion < 11) migrateSyncStorage(db, tx, oldVersion);
   });
 }
 
@@ -89,7 +91,18 @@ export async function getDatabase() {
 }
 
 async function db() {
-  if (!dbPromise) dbPromise = openChompassDb();
+  if (!dbPromise) {
+    dbPromise = openChompassDb().then(connection => {
+      connection.onversionchange = () => {
+        connection.close();
+        dbPromise = null;
+      };
+      return connection;
+    }).catch(error => {
+      dbPromise = null;
+      throw error;
+    });
+  }
   return dbPromise;
 }
 
@@ -107,61 +120,20 @@ export async function rawStore(storeName) {
   return store(storeName);
 }
 
-/** @type {number} */
-let revisionHooksSuppressed = 0;
-
-/**
- * Suppress sync revision touch/tombstone while applying a merged sync document.
- * @template T
- * @param {() => Promise<T>} fn
- * @returns {Promise<T>}
- */
-export async function withRevisionHooksSuppressed(fn) {
-  revisionHooksSuppressed += 1;
-  try {
-    return await fn();
-  } finally {
-    revisionHooksSuppressed -= 1;
-  }
-}
-
-/**
- * @param {string} id
- * @param {string} kind
- */
-async function touchRevision(id, kind) {
-  if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  revisions[id] = { updatedAt: new Date().toISOString(), deletedAt: null, kind };
-  await prefs.save({ syncRevisions: revisions });
-}
-
-/**
- * @param {string} id
- * @param {string} kind
- */
-async function tombstoneRevision(id, kind) {
-  if (revisionHooksSuppressed > 0 || !id) return;
-  const p = await prefs.load();
-  const revisions = { ...(p.syncRevisions ?? {}) };
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: now, kind };
-  await prefs.save({ syncRevisions: revisions });
-}
-
 export const foodEntries = {
+  async readVersioned(id) {
+    return readVersioned(await db(), "foodEntries", "food", id);
+  },
+  async putAll(entries, options = {}) {
+    return writeBatch(await db(), "foodEntries", "food", entries.map(entry => ({ key: entry.id, entry })), options);
+  },
   /** @param {import('./chompass-core/models.js').FoodEntry} entry */
-  async put(entry) {
-    const result = await (await store("foodEntries")).put(entry);
-    await touchRevision(entry.id, "food");
-    return result;
+  async put(entry, options = {}) {
+    return writeTracked(await db(), "foodEntries", "food", entry.id, entry, options);
   },
   /** @param {string} id */
-  async delete(id) {
-    const result = await (await store("foodEntries")).delete(id);
-    await tombstoneRevision(id, "food");
-    return result;
+  async delete(id, options = {}) {
+    return writeTracked(await db(), "foodEntries", "food", id, null, options);
   },
   /** @param {string} date ISO "YYYY-MM-DD" */
   async byDate(date) {
@@ -171,43 +143,35 @@ export const foodEntries = {
     return (await store("foodEntries")).getAll();
   },
   async clear() {
-    return (await store("foodEntries")).clear();
+    return clearTracked(await db(), "foodEntries", "food");
   },
 };
 
 export const favorites = {
   /** @param {import('./chompass-core/models.js').FoodEntry} entry */
   async put(entry) {
-    const result = await (await store("favorites")).put(entry);
-    await touchRevision(entry.id, "favorite");
-    return result;
+    return writeTracked(await db(), "favorites", "favorite", entry.id, entry);
   },
   /** @param {string} id */
   async delete(id) {
-    const result = await (await store("favorites")).delete(id);
-    await tombstoneRevision(id, "favorite");
-    return result;
+    return writeTracked(await db(), "favorites", "favorite", id);
   },
   async all() {
     return (await store("favorites")).getAll();
   },
   async clear() {
-    return (await store("favorites")).clear();
+    return clearTracked(await db(), "favorites", "favorite");
   },
 };
 
 export const recipes = {
   /** @param {import('./chompass-core/models.js').Recipe} recipe */
   async put(recipe) {
-    const result = await (await store("recipes")).put(recipe);
-    await touchRevision(recipe.id, "recipe");
-    return result;
+    return writeTracked(await db(), "recipes", "recipe", recipe.id, recipe);
   },
   /** @param {string} id */
   async delete(id) {
-    const result = await (await store("recipes")).delete(id);
-    await tombstoneRevision(id, "recipe");
-    return result;
+    return writeTracked(await db(), "recipes", "recipe", id);
   },
   async all() {
     return (await store("recipes")).getAll();
@@ -217,97 +181,77 @@ export const recipes = {
     return (await store("recipes")).get(id);
   },
   async clear() {
-    return (await store("recipes")).clear();
+    return clearTracked(await db(), "recipes", "recipe");
   },
 };
 
 export const weights = {
   async put(entry) {
-    const result = await (await store("weights")).put(entry);
-    await touchRevision(entry.id, "weight");
-    return result;
+    return writeTracked(await db(), "weights", "weight", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("weights")).delete(id);
-    await tombstoneRevision(id, "weight");
-    return result;
+    return writeTracked(await db(), "weights", "weight", id);
   },
   async all() {
     return (await store("weights")).getAll();
   },
   async clear() {
-    return (await store("weights")).clear();
+    return clearTracked(await db(), "weights", "weight");
   },
 };
 
 export const bodyFat = {
   async put(entry) {
-    const result = await (await store("bodyFat")).put(entry);
-    await touchRevision(entry.id, "bodyfat");
-    return result;
+    return writeTracked(await db(), "bodyFat", "bodyfat", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("bodyFat")).delete(id);
-    await tombstoneRevision(id, "bodyfat");
-    return result;
+    return writeTracked(await db(), "bodyFat", "bodyfat", id);
   },
   async all() {
     return (await store("bodyFat")).getAll();
   },
   async clear() {
-    return (await store("bodyFat")).clear();
+    return clearTracked(await db(), "bodyFat", "bodyfat");
   },
 };
 
 export const measurements = {
   async put(entry) {
-    const result = await (await store("measurements")).put(entry);
-    await touchRevision(entry.id, "measure");
-    return result;
+    return writeTracked(await db(), "measurements", "measure", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("measurements")).delete(id);
-    await tombstoneRevision(id, "measure");
-    return result;
+    return writeTracked(await db(), "measurements", "measure", id);
   },
   async all() {
     return (await store("measurements")).getAll();
   },
   async clear() {
-    return (await store("measurements")).clear();
+    return clearTracked(await db(), "measurements", "measure");
   },
 };
 
 export const bodyComposition = {
   /** @param {import("./chompass-core/models.js").BodyCompositionEntry} entry */
   async put(entry) {
-    const result = await (await store("bodyComposition")).put(entry);
-    await touchRevision(entry.id, "composition");
-    return result;
+    return writeTracked(await db(), "bodyComposition", "composition", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("bodyComposition")).delete(id);
-    await tombstoneRevision(id, "composition");
-    return result;
+    return writeTracked(await db(), "bodyComposition", "composition", id);
   },
   async all() {
     return (await store("bodyComposition")).getAll();
   },
   async clear() {
-    return (await store("bodyComposition")).clear();
+    return clearTracked(await db(), "bodyComposition", "composition");
   },
 };
 
 export const water = {
   async put(entry) {
-    const result = await (await store("water")).put(entry);
-    await touchRevision(entry.id, "water");
-    return result;
+    return writeTracked(await db(), "water", "water", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("water")).delete(id);
-    await tombstoneRevision(id, "water");
-    return result;
+    return writeTracked(await db(), "water", "water", id);
   },
   /** @param {string} date */
   async byDate(date) {
@@ -317,21 +261,17 @@ export const water = {
     return (await store("water")).getAll();
   },
   async clear() {
-    return (await store("water")).clear();
+    return clearTracked(await db(), "water", "water");
   },
 };
 
 export const nicotine = {
   /** @param {import("./chompass-core/models.js").NicotineEntry} entry */
   async put(entry) {
-    const result = await (await store("nicotine")).put(entry);
-    await touchRevision(entry.id, "nicotine");
-    return result;
+    return writeTracked(await db(), "nicotine", "nicotine", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("nicotine")).delete(id);
-    await tombstoneRevision(id, "nicotine");
-    return result;
+    return writeTracked(await db(), "nicotine", "nicotine", id);
   },
   /** @param {string} date */
   async byDate(date) {
@@ -341,21 +281,17 @@ export const nicotine = {
     return (await store("nicotine")).getAll();
   },
   async clear() {
-    return (await store("nicotine")).clear();
+    return clearTracked(await db(), "nicotine", "nicotine");
   },
 };
 
 export const caffeine = {
   /** @param {import("./chompass-core/models.js").CaffeineEntry} entry */
   async put(entry) {
-    const result = await (await store("caffeine")).put(entry);
-    await touchRevision(entry.id, "caffeine");
-    return result;
+    return writeTracked(await db(), "caffeine", "caffeine", entry.id, entry);
   },
   async delete(id) {
-    const result = await (await store("caffeine")).delete(id);
-    await tombstoneRevision(id, "caffeine");
-    return result;
+    return writeTracked(await db(), "caffeine", "caffeine", id);
   },
   /** @param {string} date */
   async byDate(date) {
@@ -365,21 +301,17 @@ export const caffeine = {
     return (await store("caffeine")).getAll();
   },
   async clear() {
-    return (await store("caffeine")).clear();
+    return clearTracked(await db(), "caffeine", "caffeine");
   },
 };
 
 export const dailyNotes = {
   /** @param {import('./chompass-core/models.js').DailyNote} note */
   async put(note) {
-    const result = await (await store("dailyNotes")).put(note);
-    await touchRevision(note.id, "daily_note");
-    return result;
+    return writeTracked(await db(), "dailyNotes", "daily_note", note.id, note);
   },
   async delete(id) {
-    const result = await (await store("dailyNotes")).delete(id);
-    await tombstoneRevision(id, "daily_note");
-    return result;
+    return writeTracked(await db(), "dailyNotes", "daily_note", id);
   },
   /** @param {string} date */
   async byDate(date) {
@@ -389,30 +321,39 @@ export const dailyNotes = {
     return (await store("dailyNotes")).getAll();
   },
   async clear() {
-    return (await store("dailyNotes")).clear();
+    return clearTracked(await db(), "dailyNotes", "daily_note");
   },
 };
 
 /** Per-day goal journal (Codeberg #60). Entries carry both `date` (key)
  *  and the deterministic per-day sync id (goalJournalIdFor) for merges. */
 export const goalJournal = {
+  async snapshot() {
+    return readCollection(await db(), "goalJournal", "goal_journal");
+  },
+  async replace(snapshot, updated) {
+    const current = new Map(snapshot.rows.map(row => [row.date, row]));
+    const next = new Map(updated.map(row => [row.date, row]));
+    const changes = updated.filter(row => canonical(current.get(row.date)) !== canonical(row))
+      .map(entry => ({ key: entry.date, entry }));
+    for (const row of snapshot.rows) {
+      if (!next.has(row.date)) changes.push({ key: row.date, entry: null });
+    }
+    return writeBatch(await db(), "goalJournal", "goal_journal", changes, { expectedEpoch: snapshot.epoch });
+  },
   /** @param {import('./chompass-core/macro-plan.js').GoalJournalEntry & { id?: string }} entry */
   async put(entry) {
-    const result = await (await store("goalJournal")).put(entry);
-    await touchRevision(entry.id ?? entry.date, "goal_journal");
-    return result;
+    return writeTracked(await db(), "goalJournal", "goal_journal", entry.date, entry);
   },
   async delete(id) {
-    const result = await (await store("goalJournal")).delete(id);
-    await tombstoneRevision(id, "goal_journal");
-    return result;
+    return writeTracked(await db(), "goalJournal", "goal_journal", id);
   },
   /** @returns {Promise<import('./chompass-core/macro-plan.js').GoalJournalEntry[]>} */
   async all() {
     return (await store("goalJournal")).getAll();
   },
   async clear() {
-    return (await store("goalJournal")).clear();
+    return clearTracked(await db(), "goalJournal", "goal_journal");
   },
 };
 
@@ -440,17 +381,29 @@ const PROFILE_ID = "singleton";
 const PREFS_ID = "singleton";
 const CHAT_ID = "singleton";
 
+async function writeProfile(value) {
+  const tx = (await db()).transaction(["prefs", "profile"], "readwrite");
+  const prefsStore = tx.objectStore("prefs");
+  const body = tx.objectStore("profile");
+  return commitAfterReads(tx, [prefsStore.get(PREFS_ID), body.get(PROFILE_ID)], (current, old) => {
+    if (canonical(old) === canonical(value)) return;
+    if (value) body.put(value);
+    else body.delete(PROFILE_ID);
+    prefsStore.put({ id: PREFS_ID, ...current, profileRevision: (current?.profileRevision ?? 0) + 1 });
+  });
+}
+
 export const profile = {
   /** @param {import('./chompass-core/models.js').UserProfile} p */
   async save(p) {
-    return (await store("profile")).put({ id: PROFILE_ID, ...p });
+    return writeProfile({ ...p, id: PROFILE_ID });
   },
   /** @returns {Promise<import('./chompass-core/models.js').UserProfile|undefined>} */
   async load() {
     return (await store("profile")).get(PROFILE_ID);
   },
   async clear() {
-    return (await store("profile")).delete(PROFILE_ID);
+    return writeProfile(undefined);
   },
 };
 
@@ -481,6 +434,9 @@ export const profile = {
 
 /** @typedef {Object} AppPrefs
  * @property {boolean} [onboardingComplete]
+ * @property {number} [planRevision]
+ * @property {number} [profileRevision]
+ * @property {{id: string, baseline: string, createdAt: string}|null} [planProposal]
  * @property {{stage:string,weightKg?:number|null,heightCm?:number|null,fatPercent?:number|null}} [coachGuide]
  * @property {{trainingDays:number[],sessionMinutes:number,paused?:boolean,title?:string,instructions?:string,nutrition?:import("./coach-plan.js").PlanNutrition|null}|null} [fitnessPlan]
  * @property {string[]} [fitnessCompletedDates]
@@ -548,8 +504,7 @@ export const profile = {
  * @property {string[]} [progressHiddenTrackedItems] Tracker rows hidden on Progress (#154)
 
  * @property {string} [progressRangeId] Last Progress range chip selection (unset until first pick)
- * @property {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} [syncRevisions]
- * @property {{ url?: string, username?: string, password?: string, etag?: string|null, lastSyncAt?: string|null, autoSync?: boolean, autoSyncDay?: string|null }} [webdav]
+ * @property {{ url?: string, username?: string, password?: string, etag?: string|null, lastSyncAt?: string|null, autoSync?: boolean, autoSyncDay?: string|null, pendingReason?: string|null, syncedEpoch?: number }} [webdav]
  */
 
 export const DEFAULT_PREFS = /** @type {AppPrefs} */ ({
@@ -656,6 +611,7 @@ export const prefs = {
         id: PREFS_ID,
         ...current,
         onboardingComplete: true,
+        planRevision: (current.planRevision ?? 0) + Number(!current.fitnessPlan && !current.onboardingComplete),
         fitnessPlan: current.fitnessPlan ?? (current.onboardingComplete ? null : defaultPlan),
       };
     });
@@ -687,6 +643,7 @@ export const prefs = {
       return {
         id: PREFS_ID,
         ...current,
+        planRevision: (current.planRevision ?? 0) + 1,
         fitnessPlan: {
           ...current.fitnessPlan,
           trainingDays: [...trainingDays].sort(),
@@ -703,6 +660,9 @@ export const prefs = {
     await (await store("prefs")).update(PREFS_ID, row => {
       const current = normalizePrefs(row);
       const next = { ...current, ...patch, primaryAiProvider: "bailian", aiFallbackEnabled: false, fallbackAiProvider: "" };
+      next.planRevision = (current.planRevision ?? 0) + Number(canonical(next.fitnessPlan) !== canonical(current.fitnessPlan));
+      next.profileRevision = current.profileRevision;
+      next.planProposal = current.planProposal;
       if (patch.optionalNutrientGoals) {
         next.optionalNutrientGoals = { ...current.optionalNutrientGoals, ...patch.optionalNutrientGoals };
       }
@@ -745,22 +705,10 @@ export const keys = {
 };
 
 export async function clearAllUserData() {
-  await Promise.all([
-    foodEntries.clear(),
-    untrackedDays.clear(),
-    favorites.clear(),
-    recipes.clear(),
-    weights.clear(),
-    bodyFat.clear(),
-    measurements.clear(),
-    water.clear(),
-    nicotine.clear(),
-    caffeine.clear(),
-    goalJournal.clear(),
-    profile.clear(),
-    chat.clear(),
-    keys.clear(),
-    (await store("coachMemory")).clear(),
-  ]);
-  await prefs.save({ onboardingComplete: false, syncRevisions: {}, webdav: undefined });
+  const connection = await db();
+  const names = Array.from(connection.objectStoreNames);
+  const tx = connection.transaction(names, "readwrite");
+  for (const name of names) tx.objectStore(name).clear();
+  tx.objectStore("prefs").put({ id: PREFS_ID, onboardingComplete: false });
+  await wrapTransaction(tx);
 }

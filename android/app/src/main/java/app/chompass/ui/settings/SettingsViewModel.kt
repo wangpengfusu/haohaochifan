@@ -2538,10 +2538,9 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.notifications.cancelRemindersForDataWipe()
             val tombs = container.syncRepository.tombstonesForWipe()
-            container.prefs.clearAll()
+            container.prefs.clearAll(tombs)
             container.keyStore.clearAll()
             container.imageStore.clearAll()
-            if (tombs.isNotEmpty()) container.prefs.setSyncRevisions(tombs)
             onComplete()
         }
     }

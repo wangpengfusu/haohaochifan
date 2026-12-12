@@ -6,7 +6,7 @@
 // the real upgrade chain, and require the store to exist and serve reads/writes.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { untrackedDays, bodyComposition, withRevisionHooksSuppressed } from "../db.js";
+import { untrackedDays, bodyComposition, rawStore } from "../db.js";
 
 /**
  * Minimal in-memory IndexedDB covering exactly what vendor/idb.js uses: open with
@@ -43,6 +43,7 @@ function installFakeIndexedDb() {
           record.stores.set(n, store);
           storeNames.add(n);
           return {
+            put(value) { store.rows.set(value[store.keyPath], value); },
             /** @param {string} indexName @param {string} keyPath */
             createIndex(indexName, keyPath) {
               void indexName;
@@ -62,6 +63,8 @@ function installFakeIndexedDb() {
           }
           const tx = { oncomplete: null, onerror: null, onabort: null };
           tx.objectStore = () => ({
+            get(key) { return makeRequest(record.stores.get(n).rows.get(key)); },
+            openCursor() { return makeRequest(null); },
             /** @param {any} value */
             put(value) {
               record.stores.get(n).rows.set(value[record.stores.get(n).keyPath], value);
@@ -81,6 +84,7 @@ function installFakeIndexedDb() {
 
       const req = {
         result: db,
+        transaction: { objectStore: n => db.transaction(n).objectStore(n) },
         onsuccess: null,
         onerror: null,
         onupgradeneeded: null,
@@ -104,6 +108,8 @@ function openBaseline(version) {
     req.onupgradeneeded = (/** @type {any} */ event) => {
       // Stand-in for the pre-hotfix v1-7 history: what matters is the on-disk
       // version and the missing untrackedDays store.
+      for (const store of ["prefs", "weights", "water", "foodEntries", "favorites", "bodyFat", "measurements",
+        "dailyNotes", "nicotine", "caffeine", "recipes"]) event.target.result.createObjectStore(store, { keyPath: "id" });
       event.target.result.createObjectStore("goalJournal", { keyPath: "date" }).createIndex("date", "date");
     };
     req.onsuccess = () => resolve();
@@ -140,13 +146,15 @@ describe("db upgrade chain (#112)", () => {
     assert.equal(databases.get("chompass-pwa").stores.has("bodyComposition"), true);
     assert.deepEqual(await bodyComposition.all(), []);
     const comp = { id: "66666666-6666-4666-8666-666666666666", date: "2026-10-29T07:05:00.000Z", leanMassKg: 64.5 };
-    // Revision hooks read the `prefs` store, which the pre-v8 baseline never had;
-    // suppression keeps this test on the store contract it is about.
-    await withRevisionHooksSuppressed(async () => {
-      await bodyComposition.put(comp);
-      assert.deepEqual(await bodyComposition.all(), [comp]);
-      await bodyComposition.delete(comp.id);
-      assert.deepEqual(await bodyComposition.all(), []);
-    });
+    // Native browser tests cover multi-store transactions. This fake only models store creation.
+    const composition = await rawStore("bodyComposition");
+    await composition.put(comp);
+    assert.deepEqual(await bodyComposition.all(), [comp]);
+    await composition.delete(comp.id);
+    assert.deepEqual(await bodyComposition.all(), []);
+    const stores = databases.get("chompass-pwa").stores;
+    for (const name of ["entityRevisions", "collectionEpochs", "commandReceipts", "migrationState"]) {
+      assert.equal(stores.has(name), true);
+    }
   });
 });

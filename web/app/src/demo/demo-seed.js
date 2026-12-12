@@ -5,7 +5,7 @@
 // demo flag is actually set.
 //
 // Performance rules (Phase 2): records are written through Store.putAll (one
-// transaction per object store) inside withRevisionHooksSuppressed, so the
+// transaction per object store) on the isolated demo database, so the
 // dataset lands in a handful of transactions instead of ~5,100 (one per
 // record + a prefs read/write per record for sync revisions). The 2y series
 // is thinned (skipProbability 0.5/0.55) — visually identical at every hero
@@ -20,14 +20,9 @@ import {
   seedProfile,
 } from "../lib/dev-seed.js";
 import {
-  foodEntries,
-  weights,
-  bodyFat,
-  favorites,
   profile as profileStore,
   prefs,
   rawStore,
-  withRevisionHooksSuppressed,
 } from "../lib/db.js";
 
 /** @returns {boolean} */
@@ -40,10 +35,10 @@ export function isDemo() {
 
 async function clearDemoStores() {
   await Promise.all([
-    foodEntries.clear(),
-    weights.clear(),
-    bodyFat.clear(),
-    favorites.clear(),
+    (await rawStore("foodEntries")).clear(),
+    (await rawStore("weights")).clear(),
+    (await rawStore("bodyFat")).clear(),
+    (await rawStore("favorites")).clear(),
     profileStore.clear(),
   ]);
   await prefs.save({ onboardingComplete: true, theme: "dark" });
@@ -76,18 +71,16 @@ async function bulkPut(storeName, values) {
 export async function seedDemo() {
   if (!isDemo())
     throw new Error("seedDemo is demo-only; set window.CHOMPASS_DEMO first");
-  await withRevisionHooksSuppressed(async () => {
-    await clearDemoStores();
-    await seedProfile();
-    // Demo-only goal so the Progress screen shows a real "Goal" badge + line.
-    // 64 kg sits just below the ~64.5 kg the 2y S-curve ends at, so the story
-    // is a success: fast middle, slow finish, ~1 week of loss left to goal.
-    const prof = await profileStore.load();
-    if (prof) {
-      await profileStore.save({ ...prof, goalWeightKg: 64 });
-    }
-    await bulkPut("favorites", buildFavorites());
-  });
+  await clearDemoStores();
+  await seedProfile();
+  // Demo-only goal so the Progress screen shows a real "Goal" badge + line.
+  // 64 kg sits just below the ~64.5 kg the 2y S-curve ends at, so the story
+  // is a success: fast middle, slow finish, ~1 week of loss left to goal.
+  const prof = await profileStore.load();
+  if (prof) {
+    await profileStore.save({ ...prof, goalWeightKg: 64 });
+  }
+  await bulkPut("favorites", buildFavorites());
 }
 
 /** Re-seed the weight + body-fat stores to the canonical 2y S-curve journey,
@@ -95,16 +88,14 @@ export async function seedDemo() {
  *  (see demo-driver beatTrend) and the scene stays identical on every loop. */
 export async function reseedWeights() {
   if (!isDemo()) return;
-  await withRevisionHooksSuppressed(async () => {
-    await weights.clear();
-    await bodyFat.clear();
-    // Drop the last 3 days: beatTrend logs them one by one (2 programmatic
-    // readings, then the real log-weight dialog).
-    const cutoff = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
-    const keep = (/** @type {{ date: string }} */ w) => w.date.slice(0, 10) < cutoff;
-    await bulkPut("weights", buildWeightHistory(730, WEIGHT_OPTS).filter(keep));
-    await bulkPut("bodyFat", buildBodyFatHistory(730, BODY_FAT_OPTS).filter(keep));
-  });
+  await (await rawStore("weights")).clear();
+  await (await rawStore("bodyFat")).clear();
+  // Drop the last 3 days: beatTrend logs them one by one (2 programmatic
+  // readings, then the real log-weight dialog).
+  const cutoff = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const keep = (/** @type {{ date: string }} */ w) => w.date.slice(0, 10) < cutoff;
+  await bulkPut("weights", buildWeightHistory(730, WEIGHT_OPTS).filter(keep));
+  await bulkPut("bodyFat", buildBodyFatHistory(730, BODY_FAT_OPTS).filter(keep));
 }
 
 /** Re-seed the diary between demo loops so every loop starts fresh. 90 days
@@ -113,11 +104,9 @@ export async function reseedWeights() {
  *  back to calendar-day averaging and the predicted rate turns absurd. */
 export async function reseedDiary() {
   if (!isDemo()) return;
-  await withRevisionHooksSuppressed(async () => {
-    await foodEntries.clear();
-    await bulkPut(
-      "foodEntries",
-      buildDiaryEntries(90, { lightToday: true, calorieScale: DEMO_CALORIE_SCALE }),
-    );
-  });
+  await (await rawStore("foodEntries")).clear();
+  await bulkPut(
+    "foodEntries",
+    buildDiaryEntries(90, { lightToday: true, calorieScale: DEMO_CALORIE_SCALE }),
+  );
 }

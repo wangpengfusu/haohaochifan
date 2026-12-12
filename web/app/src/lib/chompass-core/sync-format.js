@@ -370,7 +370,7 @@ export function foodEntryFromSyncWire(wire) {
  *   goalJournal?: import('./macro-plan.js').GoalJournalEntry[],
  *   profile?: { updatedAt: string, deletedAt?: string|null, payload: object }|null,
  *   prefs?: { updatedAt: string, deletedAt?: string|null, payload: object }|null,
- *   revisions?: Record<string, { updatedAt: string, deletedAt?: string|null }>,
+ *   revisions?: Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string, entityId?: string }>,
  *   generatedAt?: string,
  * }} input
  */
@@ -378,31 +378,21 @@ export function exportSyncDocument(input) {
   const revisions = input.revisions ?? {};
   const generatedAt = input.generatedAt ?? new Date().toISOString();
 
-  /** @param {string} id @param {string} fallback */
-  const metaFor = (id, fallback) => {
-    const rev = revisions[id];
+  /** @param {string} id @param {string} fallback @param {string} kind */
+  const metaFor = (id, fallback, kind) => {
+    const rev = revisions[`${kind}/${id}`] ?? revisions[id];
     return {
       updated_at: rev?.updatedAt ?? fallback,
       deleted_at: rev?.deletedAt ?? null,
     };
   };
 
-  const foodWire = (/** @type {import('./models.js').FoodEntry} */ e) => {
-    const meta = metaFor(e.id, `${e.date}T${e.time}:00Z`);
+  const foodWire = (/** @type {import('./models.js').FoodEntry} */ e, kind) => {
+    const meta = metaFor(e.id, `${e.date}T${e.time}:00Z`, kind);
     return foodEntryToSyncWire(e, meta.updated_at, meta.deleted_at);
   };
 
-  const tombstones = Object.entries(revisions)
-    .filter(([, rev]) => rev.deletedAt)
-    .map(([id, rev]) => ({ id, updated_at: rev.updatedAt, deleted_at: rev.deletedAt }));
-
-  /** @type {any[]} */
-  const foodEntries = (input.foodEntries ?? []).map(foodWire);
-  for (const t of tombstones) {
-    if (foodEntries.some((e) => e.id === t.id)) continue;
-    // Unknown-kind tombstones are attached to food_entries only when the id
-    // is not already represented; clients also emit typed tombstone rows.
-  }
+  const foodEntries = (input.foodEntries ?? []).map(e => foodWire(e, "food"));
 
   return {
     export: {
@@ -421,9 +411,9 @@ export function exportSyncDocument(input) {
       generated_at: generatedAt,
     },
     food_entries: foodEntries,
-    favorites: (input.favorites ?? []).map(foodWire),
+    favorites: (input.favorites ?? []).map(e => foodWire(e, "favorite")),
     weights: (input.weights ?? []).map((w) => {
-      const meta = metaFor(w.id, w.date);
+      const meta = metaFor(w.id, w.date, "weight");
       return {
         id: w.id,
         updated_at: meta.updated_at,
@@ -433,7 +423,7 @@ export function exportSyncDocument(input) {
       };
     }),
     body_fat: (input.bodyFat ?? []).map((b) => {
-      const meta = metaFor(b.id, b.date);
+      const meta = metaFor(b.id, b.date, "bodyfat");
       return {
         id: b.id,
         updated_at: meta.updated_at,
@@ -443,7 +433,7 @@ export function exportSyncDocument(input) {
       };
     }),
     measurements: (input.measurements ?? []).map((m) => {
-      const meta = metaFor(m.id, m.date);
+      const meta = metaFor(m.id, m.date, "measure");
       /** @type {Record<string, any>} */
       const wire = {
         id: m.id,
@@ -457,7 +447,7 @@ export function exportSyncDocument(input) {
       return wire;
     }),
     body_composition: (input.bodyComposition ?? []).map((c) => {
-      const meta = metaFor(c.id, c.date);
+      const meta = metaFor(c.id, c.date, "composition");
       /** @type {Record<string, any>} */
       const wire = {
         id: c.id,
@@ -471,7 +461,7 @@ export function exportSyncDocument(input) {
       return wire;
     }),
     water: (input.water ?? []).map((w) => {
-      const meta = metaFor(w.id, `${w.date}T00:00:00Z`);
+      const meta = metaFor(w.id, `${w.date}T00:00:00Z`, "water");
       return {
         id: w.id,
         updated_at: meta.updated_at,
@@ -481,7 +471,7 @@ export function exportSyncDocument(input) {
       };
     }),
     daily_notes: (input.dailyNotes ?? []).map((n) => {
-      const meta = metaFor(n.id, `${n.date}T00:00:00Z`);
+      const meta = metaFor(n.id, `${n.date}T00:00:00Z`, "daily_note");
       return {
         id: n.id,
         updated_at: meta.updated_at,
@@ -491,7 +481,7 @@ export function exportSyncDocument(input) {
       };
     }),
     nicotine_entries: (input.nicotine ?? []).map((n) => {
-      const meta = metaFor(n.id, `${n.date}T00:00:00Z`);
+      const meta = metaFor(n.id, `${n.date}T00:00:00Z`, "nicotine");
       return {
         id: n.id,
         updated_at: meta.updated_at,
@@ -503,7 +493,7 @@ export function exportSyncDocument(input) {
       };
     }),
     caffeine_entries: (input.caffeine ?? []).map((c) => {
-      const meta = metaFor(c.id, `${c.date}T00:00:00Z`);
+      const meta = metaFor(c.id, `${c.date}T00:00:00Z`, "caffeine");
       return {
         id: c.id,
         updated_at: meta.updated_at,
@@ -514,7 +504,7 @@ export function exportSyncDocument(input) {
       };
     }),
     recipes: (input.recipes ?? []).map((r) => {
-      const meta = metaFor(r.id, r.createdAt);
+      const meta = metaFor(r.id, r.createdAt, "recipe");
       return {
         id: r.id,
         updated_at: meta.updated_at,
@@ -547,7 +537,7 @@ export function exportSyncDocument(input) {
     }),
     goal_journal: (input.goalJournal ?? []).map((e) => {
       const id = goalJournalIdFor(e.date);
-      const meta = metaFor(id, new Date(e.updatedAtMillis ?? 0).toISOString());
+      const meta = metaFor(id, new Date(e.updatedAtMillis ?? 0).toISOString(), "goal_journal");
       return {
         id,
         updated_at: meta.updated_at,
@@ -583,7 +573,7 @@ export function exportSyncDocument(input) {
  * Append typed tombstone stubs for ids present in revisions but missing from live lists.
  * Call after exportSyncDocument when revisions may contain deletes.
  * @param {any} doc
- * @param {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} revisions
+ * @param {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string, entityId?: string }>} revisions
  */
 export function appendTombstones(doc, revisions) {
   const buckets = {
@@ -600,17 +590,21 @@ export function appendTombstones(doc, revisions) {
     recipe: "recipes",
     goal_journal: "goal_journal",
   };
-  for (const [id, rev] of Object.entries(revisions)) {
+  const byBucket = new Map();
+  for (const [revisionKey, rev] of Object.entries(revisions)) {
+    const id = rev.entityId ?? revisionKey;
     if (!rev.deletedAt) continue;
     const key = buckets[/** @type {keyof typeof buckets} */ (rev.kind ?? "food")] ?? "food_entries";
     const list = doc[key] ?? (doc[key] = []);
-    if (list.some((/** @type {any} */ r) => r.id === id)) {
-      const existing = list.find((/** @type {any} */ r) => r.id === id);
+    if (!byBucket.has(key)) byBucket.set(key, new Map(list.map(row => [row.id, row])));
+    const existing = byBucket.get(key).get(id);
+    if (existing) {
       existing.updated_at = rev.updatedAt;
       existing.deleted_at = rev.deletedAt;
       continue;
     }
     list.push({ id, updated_at: rev.updatedAt, deleted_at: rev.deletedAt });
+    if (key === "body_composition" && doc.export) doc.export.format_version = SYNC_COMPOSITION_VERSION;
   }
   return doc;
 }

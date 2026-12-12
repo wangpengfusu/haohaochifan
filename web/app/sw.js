@@ -2,97 +2,36 @@
 // injection, which fights the no-bundler decision for this app). Caches only
 // the static app shell, cache-first, versioned; never touches user data
 // (IndexedDB/Cache API stay cleanly separated).
-const CACHE_NAME = "chompass-shell-v57";
+const CACHE_NAME = "chompass-shell-v58";
 // Copied from src/lib/version.js (service workers cannot import ES modules
 // here; version-parity.test.js keeps the two strings equal).
 const APP_VERSION = "6.3.1";
 
-const SHELL_ASSETS = [
-  "./icons/luli.png",
-  "./src/components/food-companion.js",
-  "./src/lib/ai/food-companion.js",
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./css/main.css",
-  "./fonts/fonts.css",
-  "./fonts/manrope-400.woff2",
-  "./fonts/manrope-500.woff2",
-  "./fonts/manrope-600.woff2",
-  "./fonts/manrope-700.woff2",
-  "./src/app.js",
-  "./src/components/diary-view.js",
-  "./src/components/entry-form.js",
-  "./src/components/settings-view.js",
-  "./src/components/coach-view.js",
-  "./src/components/coach-memory.js",
-  "./src/components/coach-connection.js",
-  "./src/lib/coach-guide.js",
-  "./src/lib/coach-plan.js",
-  "./src/lib/diary-meal.js",
-  "./src/lib/memory/core.js",
-  "./src/lib/memory/graph.js",
-  "./src/lib/memory/store.js",
-  "./src/components/barcode-scanner.js",
-  "./src/components/progress-view.js",
-  "./src/components/analyze-view.js",
-  "./src/components/onboarding-view.js",
-  "./src/components/welcome-view.js",
-  "./src/components/fitness-plan-view.js",
-  "./src/components/fitness-profile.js",
-  "./src/components/measurements-view.js",
-  "./src/components/add-meal-view.js",
-  "./src/lib/db.js",
-  "./src/lib/off-client.js",
-  "./src/lib/version.js",
-  "./src/lib/update-prompt.js",
-  "./src/lib/barcode-detect.js",
-  "./src/lib/media-devices.js",
-  "./src/lib/charts.js",
-  "./src/lib/dev-seed.js",
-  "./src/lib/recent-foods.js",
-  "./src/lib/saved-meals.js",
-  "./src/lib/recipes.js",
-  "./src/lib/meal-schedule.js",
-  "./src/lib/meal-share.js",
-  "./src/lib/speech.js",
-  "./src/lib/download.js",
-  "./src/lib/home-nutrients.js",
-  "./src/lib/install-prompt.js",
-  "./src/lib/ui/sheet.js",
-  "./src/lib/ui/dialog.js",
-  "./src/lib/ui/focus-trap.js",
-  "./src/lib/ui/subpage.js",
-  "./src/lib/ui/camera-capture.js",
-  "./src/lib/ui/photo-ai-flow.js",
-  "./src/lib/ui/voice-capture.js",
-  "./src/lib/chompass-core/models.js",
-  "./src/lib/chompass-core/formulas.js",
-  "./src/lib/chompass-core/forecast.js",
-  "./src/lib/chompass-core/diary-format.js",
-  "./src/lib/chompass-core/body-metrics-format.js",
-  "./src/lib/chompass-core/export-text.js",
-  "./src/lib/ai/providers.js",
-  "./src/lib/ai/key-storage.js",
-  "./src/lib/ai/tools.js",
-  "./src/lib/ai/coach.js",
-  "./src/lib/ai/image.js",
-  "./src/lib/ai/food-analyze.js",
-  "./src/lib/ai/off-prompt-context.js",
-  "./vendor/idb.js",
-  "./vendor/zxing/zxing-reader.js",
-  "./vendor/zxing/zxing_reader.wasm",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./icons/apple-touch-icon.png",
-];
+importScripts("./offline-manifest.js");
+const { buildId, assets } = self.offlineManifest;
+const buildCache = CACHE_NAME + "-" + buildId;
+const paths = new Set(assets.map(item => new URL(item.url, self.registration.scope).href));
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)),
-  );
-});
+async function cacheAsset(cache, asset) {
+  const response = await fetch(asset.url, { cache: "reload" });
+  if (!response.ok) throw new Error("Missing offline resource " + asset.url);
+  const bytes = await response.clone().arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  if (hash !== asset.sha256) throw new Error("Offline resource changed " + asset.url);
+  await cache.put(asset.url, response);
+}
+
+async function installBuild() {
+  const cache = await caches.open(buildCache);
+  if (await cache.match("./.ready")) return;
+  for (let first = 0; first < assets.length; first += 8) {
+    await Promise.all(assets.slice(first, first + 8).map(asset => cacheAsset(cache, asset)));
+  }
+  await cache.put("./.ready", new Response(buildId));
+}
+
+self.addEventListener("install", event => event.waitUntil(installBuild()));
 
 // Wait in the "waiting" state (instead of skipWaiting() on install) so an
 // update never yanks the cache/scripts out from under an open tab mid-session.
@@ -111,37 +50,22 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((names) =>
         Promise.all(
-          names.filter((n) => n !== CACHE_NAME).map((n) => caches.delete(n)),
+          names.filter(n => n.startsWith("chompass-shell-") && n !== buildCache).map((n) => caches.delete(n)),
         ),
       )
       .then(() => self.clients.claim()),
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== location.origin) return; // never cache cross-origin (AI providers, Open Food Facts)
-  // Never cache the marketing-hero demo shell (demo.html + src/demo/*): it is
-  // regenerated with the site and cache-first here would serve a stale driver.
-  if (url.pathname.includes("/demo")) return;
-  // Never keep the worker script: the version probe in update-prompt.js asks
-  // for it with a cache-busting query string, and a stored copy would pin the
-  // answer to whatever the cache held.
-  if (url.pathname.endsWith("/sw.js")) return;
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      });
-    }),
-  );
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("Authorization")) return;
+  const url = new URL(request.url);
+  if (url.origin !== location.origin) return;
+  if (request.mode === "navigate" && url.pathname === new URL(self.registration.scope).pathname) {
+    event.respondWith(caches.open(buildCache).then(async cache => await cache.match("./index.html") ?? fetch(request)));
+    return;
+  }
+  if (!paths.has(url.href)) return;
+  event.respondWith(caches.open(buildCache).then(async cache => await cache.match(request) ?? fetch(request)));
 });

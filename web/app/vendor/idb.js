@@ -5,18 +5,26 @@
 /**
  * @param {string} name
  * @param {number} version
- * @param {(db: IDBDatabase, oldVersion: number, newVersion: number) => void} upgrade
+ * @param {(db: IDBDatabase, oldVersion: number, newVersion: number, tx: IDBTransaction) => void} upgrade
  * @returns {Promise<IDBDatabase>}
  */
 export function openDB(name, version, upgrade) {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(name, version);
+    let blocked = false;
     req.onupgradeneeded = (event) => {
-      upgrade(req.result, event.oldVersion, event.newVersion ?? version);
+      upgrade(req.result, event.oldVersion, event.newVersion ?? version, req.transaction);
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      if (blocked) { req.result.close(); return; }
+      req.result.onversionchange = () => req.result.close();
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error(`openDB("${name}") blocked by another open connection`));
+    req.onblocked = () => {
+      blocked = true;
+      reject(new DOMException("请关闭其他好好吃饭页面，再刷新此页完成数据升级。", "UpgradeBlockedError"));
+    };
   });
 }
 
@@ -29,7 +37,7 @@ function wrapRequest(req) {
 }
 
 /** @param {IDBTransaction} tx */
-function wrapTransaction(tx) {
+export function wrapTransaction(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve(undefined);
     tx.onerror = () => reject(tx.error);
@@ -106,4 +114,28 @@ export class Store {
     tx.objectStore(this.name).clear();
     return wrapTransaction(tx);
   }
+}
+
+/**
+ * Queue reads synchronously. The last success callback can still issue writes.
+ * @template T
+ * @param {IDBTransaction} tx
+ * @param {IDBRequest[]} reads
+ * @param {(...values: any[]) => T} apply
+ * @returns {Promise<T>}
+ */
+export function commitAfterReads(tx, reads, apply) {
+  return new Promise((resolve, reject) => {
+    let result, failure;
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error("事务已中止，请重试。"));
+    tx.oncomplete = () => resolve(result);
+    reads.at(-1).onsuccess = () => {
+      try {
+        result = apply(...reads.map(request => request.result));
+      } catch (error) {
+        failure = error;
+        tx.abort();
+      }
+    };
+  });
 }

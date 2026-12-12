@@ -3,7 +3,7 @@ import "./food-companion.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
-import { confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
+import { planBaseline, PlanConflict, confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
 import { commitMemory, loadMemory } from "../lib/memory/store.js";
 import { contextKey, formatMemoryRows, memoryHistoryKey, selectRelevantMemories } from "../lib/memory/core.js";
 import { canConfirmMemory, resolveMemoryDraft } from "../lib/memory/graph.js";
@@ -55,6 +55,8 @@ export class CoachView extends HTMLElement {
       this.activeProvider = this.providers[0] ?? null;
     }
     this.planDraft = appPrefs.coachPlanDraft ?? null;
+    this.proposalId = appPrefs.planProposal?.id ?? null;
+    this.needsPlanReview = Boolean(this.planDraft && !this.proposalId);
     this.guide = appPrefs.coachGuide ?? { stage: "profile" };
     this.fullProfile = await profile.load();
     this.hasPlan = Boolean(appPrefs.fitnessPlan);
@@ -139,7 +141,9 @@ export class CoachView extends HTMLElement {
         ${askPlan ? `${renderBubble({role:"assistant",text:"要一起制定健身计划吗？"})}
           <div class="btn-row"><button class="btn btn--primary" data-plan>制定计划</button><button class="btn btn--ghost" data-chat>先聊聊</button></div>` : ""}
         ${!askDetails && !askPlan && !this.history.length ? renderBubble({role:"assistant",text:"今天想聊点什么？"}) : ""}
-        ${this.planDraft ? renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
+        ${this.planDraft ? this.needsPlanReview ?
+          '<article class="card entry-form"><p>请核对当前计划和个人信息，再重新预览草案。</p><a href="#/fitness">查看当前计划</a><button class="btn" data-review-plan>重新预览草案</button></article>' :
+          renderPlanDraft(this.planDraft, this.editingPlan, this.sending) : ""}
         ${this.pendingProposals.map((p, i) => renderProposalCard(p, i, this._energyUnit)).join("")}
         ${this.memoryProposal ? `<article class="card entry-form"><strong>记忆裁决</strong><p>${escapeHtml(this.memoryProposal.decision.message).replaceAll("\n","<br>")}</p>
           <div class="btn-row">${canConfirmMemory(this.memoryProposal.decision) ? '<button type="button" class="btn btn--primary" data-memory-save>确认保存</button>' : ""}
@@ -210,6 +214,17 @@ export class CoachView extends HTMLElement {
     this.querySelector("[data-plan]")?.addEventListener("click", () => this.requestPlan());
     this.querySelector("[data-chat]")?.addEventListener("click", () => this.advanceGuide({...this.guide, stage:"done"}));
     this.querySelector("#coach-form").addEventListener("submit", (ev) => this.onSend(ev));
+    this.querySelector("[data-review-plan]")?.addEventListener("click", async () => {
+      try {
+        const saved = await savePlanDraft(this.planDraft, this.connection.signal, undefined, this.proposalId);
+        this.proposalId = saved.planProposal.id;
+        this.planDraft = saved.coachPlanDraft;
+        this.needsPlanReview = false;
+        this.render();
+      } catch (error) {
+        if (this.isConnected) this.querySelector("#coach-status").textContent = error.message;
+      }
+    });
     this.querySelector("[data-plan-editor]")?.addEventListener("submit", ev => ev.preventDefault());
     this.querySelector("[data-edit-plan]")?.addEventListener("click", () => { this.editingPlan = true; this.render(); });
     this.querySelector("[data-confirm-plan]")?.addEventListener("click", () => this.acceptPlan());
@@ -272,7 +287,8 @@ export class CoachView extends HTMLElement {
           carbsG:values[2] === "" ? -1 : Number(values[2]),fatG:values[3] === "" ? -1 : Number(values[3]),guidance} : null};
       }
       const receipt = planConfirmationReceipt(edited);
-      const state = await confirmPlan(this.planDraft, edited);
+      if (this.needsPlanReview) throw new PlanConflict();
+      const state = await confirmPlan(this.planDraft, edited, this.proposalId);
       this.guide = state.coachGuide;
       this.planDraft = null;
       this.hasPlan = true;
@@ -284,7 +300,17 @@ export class CoachView extends HTMLElement {
       await this.persist().catch(() => {});
       this.render();
       this.querySelector("#coach-status").innerHTML = `${escapeHtml(receipt)} <a href="#/home">今日摄入</a> · <a href="#/fitness">查看计划</a>`;
-    } catch (error) { this.querySelector("#coach-status").textContent = error.message; }
+    } catch (error) {
+      if (error instanceof PlanConflict) {
+        const latest = await prefs.load();
+        this.planDraft = latest.coachPlanDraft;
+        this.proposalId = latest.planProposal?.id ?? null;
+        this.needsPlanReview = Boolean(this.planDraft);
+        this.editingPlan = false;
+        this.render();
+      }
+      this.querySelector("#coach-status").textContent = error.message;
+    }
     finally { this.advancing = false; }
   }
 
@@ -420,6 +446,7 @@ export class CoachView extends HTMLElement {
       config.model = resolveProviderModel(this.activeProvider, config.model, "primary");
 
       if (image) void updateFoodCompanion({providerId:this.activeProvider, config, image, signal:this.connection.signal});
+      const baseline = await planBaseline();
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,
@@ -444,7 +471,9 @@ export class CoachView extends HTMLElement {
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
       if (draft) {
-        const saved = await savePlanDraft(draft.input, this.connection.signal);
+        const saved = await savePlanDraft(draft.input, this.connection.signal, baseline);
+        this.proposalId = saved.planProposal.id;
+        this.needsPlanReview = false;
         this.planDraft = saved.coachPlanDraft;
         this.editingPlan = false;
       }

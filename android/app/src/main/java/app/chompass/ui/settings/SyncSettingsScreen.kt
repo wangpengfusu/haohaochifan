@@ -60,6 +60,14 @@ fun SyncSettingsScreen(
         webDavPhotosEnabled = container.prefs.webDavPhotosEnabled.first()
         webDavPhotosWifiOnly = container.prefs.webDavPhotosWifiOnly.first()
         lastSyncAt = container.prefs.lastSyncAt.first()
+        syncMessage = when (container.prefs.syncPendingReason.first()) {
+            null -> null
+            "missing_etag", "weak_or_invalid_etag" -> activityContext.getString(R.string.sync_error_strong_etag)
+            "conflict" -> activityContext.getString(R.string.sync_error_conflict_persisted)
+            "invalid_document" -> activityContext.getString(R.string.sync_error_remote_invalid)
+            "local_changes" -> activityContext.getString(R.string.sync_pending_local_changes)
+            else -> activityContext.getString(R.string.error_webdav_sync_failed)
+        }
         localFolderName = if (container.prefs.localBackupTreeUri.first().isNotBlank()) {
             container.prefs.localBackupFolderName.first()
         } else {

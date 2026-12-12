@@ -5,6 +5,8 @@
   "description": "Dev-only tooling for web/app — not a runtime dependency, the deployed app is plain ES modules.",
   "type": "module",
   "scripts": {
+    "offline": "node offline-manifest.mjs",
+    "offline:check": "node offline-manifest.mjs --check",
     "typecheck": "tsc --checkJs --noEmit -p tsconfig.json",
     "test": "TZ=UTC node --test app/src/lib/chompass-core/__tests__/*.test.js app/src/lib/__tests__/*.test.js"
   },

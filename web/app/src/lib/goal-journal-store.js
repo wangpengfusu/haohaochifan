@@ -46,13 +46,13 @@ export async function refreshGoalJournal(source = "PLAN") {
     await profileStore.save(restamped);
     prof = restamped;
   }
-  const current = await goalJournal.all();
+  const snapshot = await goalJournal.snapshot();
+  const current = snapshot.rows;
   const today = localCalendarDay();
   const base = dailyTargets(prof);
   const updated = updatedJournalEntries(prof, current, base, today, Date.now(), source);
   if (!updated) return;
-  await goalJournal.clear();
-  for (const entry of updated) await goalJournal.put({ ...entry, id: goalJournalIdFor(entry.date) });
+  await goalJournal.replace(snapshot, updated.map(entry => ({ ...entry, id: goalJournalIdFor(entry.date) })));
 }
 
 /** Home quick-switch trigger (manual day-type toggle writes today's entry). */

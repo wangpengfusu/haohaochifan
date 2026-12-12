@@ -2342,6 +2342,7 @@
     <string name="sync_error_remote_invalid">Remote sync document is invalid</string>
     <string name="sync_error_local_rebuild_failed">Local sync rebuild failed after conflict</string>
     <string name="sync_error_remote_invalid_conflict">Remote sync document invalid after conflict</string>
+    <string name="sync_error_strong_etag">Sync pending. Configure the server to return a strong ETag, then retry.</string>
     <string name="sync_error_conflict_persisted">WebDAV conflict persisted; try again</string>
     <string name="sync_error_merged_invalid">Merged sync document invalid</string>
     <string name="sync_success_synced">Synced with WebDAV</string>
@@ -3166,4 +3167,5 @@
     <string name="fitness_starter_instructions">Warm up by walking in place.\nAlternate chair sit-to-stands and wall push-ups, with rests as needed.\nFinish with easy walking and gentle stretching.</string>
     <string name="fitness_title_label">Plan name</string>
     <string name="fitness_instructions_label">Workout instructions</string>
+    <string name="sync_pending_local_changes">New local changes are waiting to sync.</string>
 </resources>

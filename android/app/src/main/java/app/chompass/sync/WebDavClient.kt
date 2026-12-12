@@ -64,7 +64,6 @@ class WebDavClient(
         when (mode) {
             WebDavPutMode.CreateOnly -> builder.header("If-None-Match", "*")
             is WebDavPutMode.IfMatch -> builder.header("If-Match", mode.etag)
-            WebDavPutMode.Unconditional -> Unit
         }
         http.newCall(builder.build()).execute().use { response ->
             when (response.code) {
@@ -148,34 +147,15 @@ sealed class WebDavPutMode {
 
     /** Only succeed if the current ETag matches. */
     data class IfMatch(val etag: String) : WebDavPutMode()
-
-    /** Overwrite with no precondition (no / broken ETag from the server). */
-    data object Unconditional : WebDavPutMode()
 }
 
-/**
- * Choose PUT preconditions from a prior GET.
- *
- * Important: a missing ETag on an existing file must NOT use If-None-Match: *
- * (that means "create only" and 412s on every subsequent sync).
- */
-internal fun webDavPutMode(etag: String?, notFound: Boolean): WebDavPutMode = when {
-    notFound -> WebDavPutMode.CreateOnly
-    !etag.isNullOrBlank() -> WebDavPutMode.IfMatch(normalizeEtagForIfMatch(etag))
-    else -> WebDavPutMode.Unconditional
-}
-
-/**
- * If-Match uses strong comparison; weak validators (W/"…") never match.
- * Strip the weak prefix so Apache/Hetzner-style ETags can still be used.
- */
-internal fun normalizeEtagForIfMatch(etag: String): String {
-    val trimmed = etag.trim()
-    return if (trimmed.startsWith("W/", ignoreCase = true)) {
-        trimmed.substring(2).trimStart()
-    } else {
-        trimmed
-    }
+/** null keeps the document pending until the server supplies a strong validator. */
+internal fun webDavPutMode(etag: String?, notFound: Boolean): WebDavPutMode? {
+    if (notFound) return WebDavPutMode.CreateOnly
+    val tag = etag?.trim() ?: return null
+    if (tag.length < 2 || tag.first() != '"' || tag.last() != '"') return null
+    if (tag.substring(1, tag.lastIndex).any { it == '"' || it.code < 33 || it.code == 127 }) return null
+    return WebDavPutMode.IfMatch(tag)
 }
 
 /**
