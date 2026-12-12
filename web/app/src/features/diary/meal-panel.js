@@ -197,6 +197,7 @@ function editMeal(task) {
     busy = true;
     dialog.querySelectorAll("input,select,button").forEach(/** @param {any} el */ el => { el.disabled = true; });
     try {
+      clearTimeout(timer);
       await pending;
       const d = task.draft;
       const [op, index] = key.split("-");
@@ -293,8 +294,9 @@ function editMeal(task) {
   });
   async function verifyMemory() {
     if (!task.draft.memoryKey) return;
-    const memory = await loadMemory();
-    if (task.draft.memoryKey !== contextKey(memory,Date.now())) {
+    const memory = await loadMemory().catch(() => null);
+    if (!dialog.open || !task.draft.memoryKey) return;
+    if (!memory || task.draft.memoryKey !== contextKey(memory,Date.now())) {
       change({...newMeal(task.date).draft, mealType:task.draft.mealType,time:task.draft.time});
       render();
       status("常用份量已变更，请重新填写");
@@ -346,7 +348,9 @@ export async function fromCoach(text, image) {
 
 class MealPanel extends HTMLElement {
   connectedCallback() {
-    this.refresh = () => void this.render();
+    this.refresh = () => void this.render().catch(() => {
+      this.textContent = "餐食读取失败，请重新打开页面。";
+    });
     window.addEventListener("meal-update",this.refresh);
     if (typeof BroadcastChannel !== "undefined") {
       this.channel = new BroadcastChannel("meal-update");
@@ -365,10 +369,13 @@ class MealPanel extends HTMLElement {
     const tasks = await mealTasks();
     const entries = coach ? [] : await foodEntries.byDate(date);
     const logged = new Set(entries.map(row => row.id));
+    const linked = tasks.filter(task => task.stage === "eaten" && logged.has(task.entryId));
+    const versions = await Promise.all(linked.map(task => foodEntries.readVersioned(task.entryId)));
+    const byId = new Map(versions.map(record => [record.entry?.id,record]));
     for (const task of tasks) {
       if (task.stage === "eaten") {
         if (coach || !logged.has(task.entryId)) continue;
-        const {entry, revision} = await foodEntries.readVersioned(task.entryId);
+        const {entry, revision} = byId.get(task.entryId) ?? {};
         if (!entry || entry.date !== date) continue;
         task.entryRevision = revision;
         task.draft = withFood({...task.draft, date:entry.date, time:entry.time,mealType:entry.mealType},entry);

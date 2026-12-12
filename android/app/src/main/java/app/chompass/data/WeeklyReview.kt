@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 
 internal fun TrainingFeedback.validate() {
     require(outcome in listOf("", "部分完成", "主动休息", "未练"))
@@ -44,11 +45,12 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
         .associate { it.date to it.status }
     val tasks = chatStore.database.meals().all().map { it.task() }
     val notes = tasks.filter { it.stage == MealStage.NOTE }.map { it.day }.toSet()
+    val untracked = untrackedDays.first()
     val recorded = days.filter { it in logs || it.toString() in notes }
-    val totals = recorded.filter { marks[it.toString()] == "complete" && it.toString() !in notes }
+    val totals = recorded.filter { marks[it.toString()] == "complete" && it.toString() !in notes && it.toString() !in untracked }
         .map { logs.getValue(it).sumOf { food -> food.calories } }
-    val fasted = days.count { it !in recorded && marks[it.toString()] == "fasted" }
-    val partial = days.count { (it in recorded || marks[it.toString()] == "partial") } - totals.size
+    val fasted = days.count { it !in recorded && it.toString() !in untracked && marks[it.toString()] == "fasted" }
+    val partial = days.count { (it in recorded || it.toString() in untracked || marks[it.toString()] == "partial") } - totals.size
     var missing = 0
     var feedback = 0
     val results = days.mapNotNull { day ->
@@ -68,10 +70,12 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
     val shown = tasks.filter { task ->
         task.shownAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() in days } == true
     }
+    val linked = shown.mapNotNull { it.entryId }.distinct().chunked(500)
+        .flatMap { diary.dao.entries(it) }.associate { it.id to diary.decode(it) }
     val eaten = shown.filter { task ->
         val name = task.recommended ?: return@filter false
         when (task.stage) {
-            MealStage.EATEN -> task.entryId?.let { diary.entry(it) }?.let { !it.planned && it.name == name } == true
+            MealStage.EATEN -> linked[task.entryId]?.let { !it.planned && it.name == name } == true
             MealStage.NOTE -> (task.note ?: task.draft).name == name
             else -> false
         }

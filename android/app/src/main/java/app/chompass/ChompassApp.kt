@@ -250,6 +250,7 @@ class ChompassApp : Application() {
 }
 
 class AppContainer(app: ChompassApp) {
+    internal val applicationScope = app.applicationScope
     val appContext = app.applicationContext
     val prefs = PreferencesStore(app)
     val keyStore: KeyStore by lazy(LazyThreadSafetyMode.NONE) {

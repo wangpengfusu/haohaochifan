@@ -58,7 +58,7 @@ export async function updateWeek(schedule, action, date, input = null) {
   });
 }
 
-export function weekStats(schedule, monday, asOf, entries, marks, tasks) {
+export function weekStats(schedule, monday, asOf, entries, marks, tasks, untracked = []) {
   const days = Array.from({length:7},(_,i) => shiftDate(monday,i)).filter(day => day <= asOf);
   const stats = { recorded:0, complete:0, partial:0, unknown:0, fasted:0, average:null, due:0,
     finished:0, missing:0, outcomes:{}, shown:0, executed:0, notes:0, feedback:0 };
@@ -66,7 +66,7 @@ export function weekStats(schedule, monday, asOf, entries, marks, tasks) {
   for (const date of days) {
     const log = entries.filter(entry => entry.date === date && !entry.planned);
     const note = tasks.some(task => task.date === date && task.stage === "note");
-    const status = marks.find(row => row.date === date)?.status;
+    const status = untracked.some(row => row.date === date) ? "partial" : marks.find(row => row.date === date)?.status;
     if (log.length || note) stats.recorded++;
     if (status === "complete" && !note && log.length && log.every(row =>
       ["calories","proteinG","carbsG","fatG"].every(key => Number.isFinite(row[key])))) {
@@ -106,7 +106,8 @@ export function weekStats(schedule, monday, asOf, entries, marks, tasks) {
 
 export async function loadWeek(schedule, monday, asOf) {
   const db = await getDatabase();
-  const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks"],"readonly");
+  const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks","untrackedDays"],"readonly");
   return commitAfterReads(tx, [tx.objectStore("foodEntries").getAll(),tx.objectStore("diaryCoverage").getAll(),
-    tx.objectStore("mealTasks").getAll()], (entries,marks,tasks) => weekStats(schedule,monday,asOf,entries,marks,tasks));
+    tx.objectStore("mealTasks").getAll(),tx.objectStore("untrackedDays").getAll()],
+    (entries,marks,tasks,untracked) => weekStats(schedule,monday,asOf,entries,marks,tasks,untracked));
 }
