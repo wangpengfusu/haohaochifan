@@ -187,4 +187,3 @@ class SyncRepositoryConflictTest {
         assertEquals("invalid_document", prefs.syncPendingReason.first())
     }
 }
-

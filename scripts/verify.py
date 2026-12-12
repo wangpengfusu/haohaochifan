@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -19,12 +20,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT).decode().strip()
+    return subprocess.check_output(["git", "--no-pager", *args], cwd=ROOT).decode().strip()
 
 
 def fingerprint():
     paths = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+        ["git", "--no-pager", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
     ).split(b"\0")
     digest = hashlib.sha256()
     for raw in sorted(set(paths) - {b""}):
@@ -47,6 +48,19 @@ def tool(explicit, candidates, fallback):
     return next((str(path) for path in candidates if path.is_file()), shutil.which(fallback) or fallback)
 
 
+def collect_android_results(output):
+    directory = ROOT / "android/app/build/test-results/testDebugUnitTest"
+    classes = {}
+    fields = ("tests", "failures", "errors", "skipped")
+    for path in sorted(directory.glob("TEST-*.xml")):
+        suite = ET.parse(path).getroot()
+        classes[path.stem] = {field: int(suite.attrib[field]) for field in fields}
+    totals = {field: sum(row[field] for row in classes.values()) for field in fields}
+    (output / "tests.json").write_text(json.dumps({"totals": totals, "classes": classes}, indent=2) + "\n")
+    if totals["tests"] == totals["skipped"] or totals["failures"] or totals["errors"]:
+        raise ValueError(f"Expected passing JVM tests, got {totals}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=("core", "browser", "android", "package"))
@@ -54,7 +68,13 @@ def main():
     parser.add_argument("--workspace", type=Path, default=os.environ.get("CHOMPASS_WORKSPACE"))
     parser.add_argument("--source-sha", help="Frozen commit for the existing package workflow")
     parser.add_argument("--android-filter", action="append", default=[], help="Gradle --tests pattern")
+    parser.add_argument("--android-variants", action="store_true", help="Also compile release and debug2 in sequence")
+    parser.add_argument("--storage-benchmark", action="store_true", help="Also benchmark browser storage at three sizes")
     args = parser.parse_args()
+    if args.android_variants and args.profile != "android":
+        parser.error("--android-variants requires the android profile")
+    if args.storage_benchmark and args.profile != "browser":
+        parser.error("--storage-benchmark requires the browser profile")
     output = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix="hhf-verify-"))
     if output == ROOT or ROOT in output.parents:
         parser.error("Choose a report directory outside the source repository")
@@ -130,12 +150,19 @@ def main():
         steps = [(name, ["node", "tools/ui-tests/" + name + ".mjs"]) for name in (
             "data-offline-browser", "coach-memory-graph-browser", "coach-photo-browser", "release-browser",
         )]
+        if args.storage_benchmark:
+            steps.append(("storage-benchmark", ["node", "tools/ui-tests/storage-benchmark.mjs",
+                                                "--output", str(output / "storage.json")]))
     elif args.profile == "android":
-        command = [gradle, "--project-dir", "android", "--offline", "--no-daemon", ":app:testDebugUnitTest"]
+        base = [gradle, "--project-dir", "android", "--offline", "--no-daemon", "--no-parallel", "--max-workers=2"]
+        command = base + [":app:testDebugUnitTest", "--rerun"]
         for pattern in args.android_filter:
             command += ["--tests", pattern]
         steps = [("android-jvm", command)]
         report["androidFilters"] = args.android_filter
+        if args.android_variants:
+            steps.append(("compile-release", base + [":app:compileReleaseKotlin"]))
+            steps.append(("compile-debug2", base + [":app:compileDebug2Kotlin"]))
     else:
         if args.source_sha != source or report["worktreeDirty"]:
             parser.error("Package profile requires --source-sha matching a clean HEAD")
@@ -151,9 +178,12 @@ def main():
             with path.open("w") as log:
                 result = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
             code = result.returncode
-        except OSError as error:
-            path.write_text(str(error) + "\n")
-            code = 127
+            if name == "android-jvm" and code == 0:
+                collect_android_results(output)
+        except (OSError, ET.ParseError, ValueError, KeyError) as error:
+            with path.open("a") as log:
+                print(error, file=log)
+            code = 127 if isinstance(error, OSError) else 1
         except KeyboardInterrupt:
             code = 130
             interrupted = True
@@ -181,4 +211,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
