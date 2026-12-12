@@ -131,5 +131,3 @@ Android 原生客户端使用 **Kotlin、Jetpack Compose 和 DataStore**。浏�
 - **Android** 要求 Android 8.0 或更高版本。GitHub Releases 提供调试签名 APK 和校验文件 `SHA256SUMS`。[Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases)
 - **浏览器版** 在仓库根目录运行 `node web/serve.mjs`，访问 `http://localhost:8787/`。[浏览器版开发指南](web/README.md#dev-commands)
 - **AI 功能** 使用你在客户端配置的阿里云百炼北京地域 API Key，调用量计入自己的账号。日记、计划和记忆默认保存在本机，调用云模型时会向百炼发送当次请求使用的输入和上下文。[百炼接入说明](docs/BAILIAN_MIGRATION.md) · [隐私说明](docs/PRIVACY.md)
-
-项目基于 Chompass 与 Fud AI 开发，沿用 GPL-3.0 许可并保留上游与第三方署名。[许可](LICENSE) · [署名说明](docs/NOTICE.md)
