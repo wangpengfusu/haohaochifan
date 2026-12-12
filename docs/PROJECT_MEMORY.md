@@ -238,6 +238,12 @@ PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompl
 
 [PWA 构建](../web/build-release.mjs) 用源码提交、清单、构建器及 worker 生成版本路径，入口与已安装应用共用根作用域。[发布脚本](../scripts/deploy_pages.sh) 从上次成功发布的本地快照或 PAGES_PREVIOUS_APP 读取前版，保留前版静态资源。[离线测试](../tools/ui-tests/release-browser.mjs) 同时运行两个版本的窗口，覆盖断网后懒加载。
 
+## 集合同步与记忆恢复（2026-12-12）
+
+Android [集合写入](../android/app/src/main/java/app/chompass/data/SyncCollections.kt) 在同一目录下共用月桶缓存与集合锁，先取集合锁，再取记餐锁。月桶、食谱、收藏和目标日记通过存储层更新修订。导入与 WebDAV 在锁外合并，再复核快照 epoch，最多三次。照片回写核对原图和引用。集合锁提供进程内协调，月文件与 Room 间仍缺跨文件断电回放。
+
+数据设置支持独立的 [Luli 记忆归档](../android/app/src/main/java/app/chompass/data/MemoryArchive.kt)。格式 1 保存 v1/v2 记录、记忆开关和最近 128 个操作编号，恢复确认比较预览时的本地状态，递增修订以使旧提案失效。完整度跟随记餐 ZIP；请求清单单独提供精简诊断导出。
+
 ## 按日训练任务与限时饮食（2026-12-12）
 
 [Android](../android/app/src/main/java/app/chompass/data/TrainingDay.kt) 和 [Web](../web/app/src/domain/queries/training-day.js) 只重放查询日期适用的不可变计划版本，以日期和触发版本生成稳定任务编号，推导取消时间、前任任务和当时处方。暂停后恢复同一临时训练也会生成新编号。Room v5 与 Web 完成证据保留 sessionId，撤销后重算，存量打卡仍可按原计划版本读取。无版本的旧日期保留未知计划。周视图与 Luli 使用同一解析器。[共享样例](../testdata/parity/coach_memory/training-day.json)
