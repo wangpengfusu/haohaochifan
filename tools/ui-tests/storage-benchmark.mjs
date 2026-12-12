@@ -11,7 +11,8 @@ const { values } = parseArgs({ options: { output: { type: "string" } } });
 assert.ok(values.output, "Provide --output with a new JSON path outside the repository");
 const output = resolve(values.output);
 assert.ok(output !== root && !output.startsWith(root + "/"), "Reports belong outside source");
-const sourceSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const head = () => execFileSync("git", ["--no-pager", "rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+const sourceSha = head();
 const fingerprint = () => execFileSync("python3", ["-c",
   "import runpy; print(runpy.run_path('scripts/verify.py')['fingerprint']())"],
 { cwd: root, encoding: "utf8" }).trim();
@@ -26,8 +27,15 @@ const report = {
 const site = await mkdtemp(join(tmpdir(), "hhf-storage-benchmark-"));
 
 async function benchmark(count) {
-  const { foodEntries } = await import("./src/lib/db.js");
+  const modulesAt = performance.now();
+  const { foodEntries, prefs } = await import("./src/lib/db.js");
+  const { buildEvidence, evidenceWindow } = await import("./src/features/coach/evidence.js");
+  const { shiftDate } = await import("./src/lib/date.js");
   const { buildLocalSyncDocument } = await import("./src/lib/sync.js");
+  const modulesMs = performance.now() - modulesAt;
+  const longTasks = [];
+  const observer = new PerformanceObserver(list => longTasks.push(...list.getEntries().map(entry => entry.duration)));
+  observer.observe({ type: "longtask" });
   const baseDay = Date.parse("2016-01-01T00:00:00Z");
   const sample = index => ({
     id: "benchmark-" + index, name: "Synthetic meal " + index,
@@ -62,6 +70,18 @@ async function benchmark(count) {
     await Promise.all(Array.from({ length: 7 }, (_, i) =>
       foodEntries.byDate(new Date(day - i * 86400000).toISOString().slice(0, 10))));
   });
+  const week = evidenceWindow("weekly review", row.date);
+  await measure("indexedWeek", 20, async () => {
+    const rows = await foodEntries.between(week.fromDate, shiftDate(week.toDateExclusive, -1));
+    if (!rows.some(entry => entry.id === row.id)) throw new Error("Indexed week dropped target");
+  });
+  await measure("coachHistory", 20, async () => {
+    const [meals, schedule] = await Promise.all([
+      foodEntries.between(shiftDate(row.date, -30), row.date), prefs.schedule(),
+    ]);
+    const evidence = buildEvidence(week, meals, schedule, [], []);
+    if (evidence.days.length !== 7 || evidence.days.at(-1).loggedKcal < 120) throw new Error("Missing evidence");
+  });
   await measure("saveOne", 20, index => foodEntries.put({ ...row, name: "Updated " + index }));
   await measure("saveBatch20", 20, index => foodEntries.putAll(
     Array.from({ length: 20 }, (_, i) => ({ ...sample(i), name: "Batch " + index + " " + i }))));
@@ -73,7 +93,9 @@ async function benchmark(count) {
     exportBytes = new TextEncoder().encode(JSON.stringify(document)).length;
     if (performance.memory) sampledHeapHighWaterBytes = Math.max(sampledHeapHighWaterBytes, performance.memory.usedJSHeapSize);
   });
-  return { count, seedMs, metrics, exportBytes, sampledHeapHighWaterBytes,
+  longTasks.push(...observer.takeRecords().map(entry => entry.duration));
+  observer.disconnect();
+  return { count, seedMs, metrics, modulesMs, longTasks, exportBytes, sampledHeapHighWaterBytes,
     storage: await navigator.storage.estimate(), coldDate: row.date, userAgent: navigator.userAgent };
 }
 
@@ -187,8 +209,7 @@ try {
   await rm(site, { recursive: true, force: true });
   report.completedAt = new Date().toISOString();
   report.worktreeFingerprintAfter = fingerprint();
-  report.sourceStable = before === report.worktreeFingerprintAfter && sourceSha ===
-    execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  report.sourceStable = before === report.worktreeFingerprintAfter && sourceSha === head();
   if (!report.sourceStable) { report.status = "failed"; process.exitCode = 1; }
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });

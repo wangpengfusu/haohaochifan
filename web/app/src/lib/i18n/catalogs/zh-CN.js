@@ -1,6 +1,9 @@
 // @ts-check
 /** @type {Readonly<Record<string, string>>} */
 export const zh_CN = Object.freeze({
+  "settings.data.imported_body": "已导入体重 {weights} 条、体脂 {bodyFat} 条、围度 {measurements} 条、体成分 {composition} 条。",
+  "settings.data.imported_entries": "已导入 {count} 条饮食记录。",
+  "settings.data.import_failed_msg": "导入失败，{msg}",
   "coach.clear_chat": "清空对话",
   "coach.role_you": "你",
   "entry.save_to_favorites": "保存到收藏",
