@@ -1427,6 +1427,13 @@ für dich ein</string>
     <string name="diary_archive_confirm">Tagebuch und Entwürfe durch %1$d Mahlzeiten ersetzen? %2$d Fotos fehlen. %3$d ausstehende Gesundheitsaktionen werden wiederhergestellt, darunter mögliche Löschungen.</string>
     <string name="diary_archive_changed">Tagebuch geändert. Datei erneut auswählen.</string>
     <string name="diary_archive_failed">Tagebucharchiv konnte nicht gelesen oder geschrieben werden.</string>
+    <string name="memory_archive_title">Luli-Erinnerungen</string>
+    <string name="memory_archive_contents">Enthält Vorlieben, befristete Pläne, Verlauf und Einstellungen für Erinnerungen.</string>
+    <string name="memory_archive_restore">Erinnerungen wiederherstellen</string>
+    <string name="memory_archive_exported">Erinnerungen exportiert und geprüft.</string>
+    <string name="memory_archive_restored">Erinnerungen wiederhergestellt.</string>
+    <string name="memory_archive_confirm">Aktuelle Erinnerungen und Einstellungen durch die Sicherung mit %1$d Einträgen ersetzen? Später vergessene Vorlieben können wieder aktiv werden.</string>
+    <string name="memory_archive_changed">Erinnerungen geändert. Bitte Datei erneut auswählen.</string>
     <string name="plan_archive_title">Pläne und Profil</string>
     <string name="plan_archive_contents">Enthält Pläne, Profil, Einführung, Entwurf, Bestätigungen und Trainingseinträge.</string>
     <string name="plan_archive_restore">Pläne und Profil wiederherstellen</string>

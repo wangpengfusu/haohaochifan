@@ -1,6 +1,7 @@
 package app.chompass.models
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.Locale
@@ -31,14 +32,14 @@ data class CoachMemoryState(
     val version: Int = 1, val revision: Int = 0, val enabled: Boolean = true,
     val records: List<CoachMemory> = emptyList(), val operations: List<String> = emptyList(),
 ) {
-    private val allowedDomains = setOf("food", "fitness", "routine", "general")
-    private val domainTerms = mapOf(
+    @Transient private val allowedDomains = setOf("food", "fitness", "routine", "general")
+    @Transient private val domainTerms = mapOf(
         "food" to listOf("吃", "餐", "饮食", "食物", "早餐", "早饭", "午餐", "午饭", "晚餐", "晚饭", "外卖", "食材", "热量", "蛋白质", "营养", "食谱", "口味", "香菜", "芫荽"),
         "fitness" to listOf("训练", "健身", "力量", "跑步", "运动", "锻炼", "组数", "恢复", "健身计划"),
         "routine" to listOf("作息", "睡觉", "睡眠", "起床"),
     )
-    private val routineContextTerms = listOf("通勤", "工作日", "加班", "上班", "下班")
-    private val aliases = listOf(
+    @Transient private val routineContextTerms = listOf("通勤", "工作日", "加班", "上班", "下班")
+    @Transient private val aliases = listOf(
         listOf("@breakfast", "早餐", "早饭"),
         listOf("@lunch", "午餐", "午饭"),
         listOf("@dinner", "晚餐", "晚饭"),

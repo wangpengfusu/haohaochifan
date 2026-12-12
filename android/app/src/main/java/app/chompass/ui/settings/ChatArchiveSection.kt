@@ -14,6 +14,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chompass.R
 import app.chompass.data.ChatArchive
+import app.chompass.data.CoachMemoryRepository
+import app.chompass.data.MemoryArchive
+import app.chompass.data.MemoryChanged
+import app.chompass.data.MemoryRestore
 import app.chompass.data.ChatChanged
 import app.chompass.data.coachDiagnostics
 import app.chompass.data.DiaryChanged
@@ -50,6 +54,24 @@ internal fun ChatArchiveSection(repository: ChatRepository) {
         read = { ChatArchive.readFrom(it) },
         previewRestore = { repository.previewRestore(it) },
         confirm = { stringResource(R.string.chat_archive_confirm, it.archive.records.size) },
+        apply = { preview, _ -> repository.confirmRestore(preview) },
+    )
+}
+
+@Composable
+internal fun MemoryArchiveSection(repository: CoachMemoryRepository) {
+    ArchiveSection<MemoryArchive, MemoryRestore>(
+        name = "Luli-memory.json",
+        title = R.string.memory_archive_title,
+        contents = R.string.memory_archive_contents,
+        restoreLabel = R.string.memory_archive_restore,
+        exported = R.string.memory_archive_exported,
+        restored = R.string.memory_archive_restored,
+        exportSnapshot = repository::exportSnapshot,
+        write = MemoryArchive::writeTo,
+        read = { MemoryArchive.readFrom(it) },
+        previewRestore = repository::previewRestore,
+        confirm = { stringResource(R.string.memory_archive_confirm, it.archive.memory.records.size) },
         apply = { preview, _ -> repository.confirmRestore(preview) },
     )
 }
@@ -166,6 +188,8 @@ private fun <Archive : Any, Preview : Any> ArchiveSection(
                 status = R.string.diary_archive_changed
             } catch (_: PlanConflict) {
                 status = R.string.plan_archive_changed
+            } catch (_: MemoryChanged) {
+                status = R.string.memory_archive_changed
             } catch (_: ChatChanged) {
                 status = R.string.chat_archive_changed
             } catch (_: Exception) {

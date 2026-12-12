@@ -445,6 +445,13 @@
     <string name="diary_archive_confirm">用备份中的 %1$d 条记餐替换现有记录及草稿？缺少 %2$d 张照片，将恢复 %3$d 个待处理的健康同步操作，其中可能包含删除。</string>
     <string name="diary_archive_changed">饮食记录已更新，请重新选择文件。</string>
     <string name="diary_archive_failed">饮食记录归档读写失败。</string>
+    <string name="memory_archive_title">Luli 记忆</string>
+    <string name="memory_archive_contents">包含偏好、近期安排、历史记录和记忆开关。</string>
+    <string name="memory_archive_restore">恢复记忆</string>
+    <string name="memory_archive_exported">记忆已导出并校验。</string>
+    <string name="memory_archive_restored">记忆已恢复。</string>
+    <string name="memory_archive_confirm">用备份中的 %1$d 条记录和记忆开关覆盖当前记忆？备份之后忘记的偏好可能重新生效。</string>
+    <string name="memory_archive_changed">记忆已更新，请重新选择文件。</string>
     <string name="plan_archive_title">计划与个人资料</string>
     <string name="plan_archive_contents">归档包含计划、个人资料、引导状态、草案、确认回执和打卡记录。</string>
     <string name="plan_archive_restore">恢复计划与个人资料</string>
