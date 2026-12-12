@@ -1,7 +1,7 @@
 package app.chompass.ui.coach
 
 import app.chompass.data.confirmCoachDetails
-import app.chompass.data.coachPlanDraft
+import app.chompass.data.planPreview
 import app.chompass.data.coachGuide
 import app.chompass.data.saveCoachGuide
 import app.chompass.models.ChatMessage
@@ -94,7 +94,8 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
             vm.send(request)
         }
     }
-    val draftPlan by container.prefs.coachPlanDraft.collectAsState(initial = null)
+    val preview by container.prefs.planPreview.collectAsState(initial = null)
+    val draftPlan = preview?.plan
     val storedGuide by container.prefs.coachGuide.collectAsState(initial = null)
     val profile by container.profileRepository.profile.collectAsState(initial = null)
     val plan by container.prefs.fitnessPlan.collectAsState(initial = null)
@@ -244,7 +245,17 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                                         CoachGuideCard(details.copy(stage = CoachGuide.Stage.PROFILE), vm::confirmDetails, {}, ui.sending,
                                             onSkip = vm::dismissDetails, confirming = true)
                                     }
-                                    draftPlan?.let { draft -> CoachPlanCard(draft, ui.sending) { vm.confirmPlan(draft, it) } }
+                                    preview?.let { draft ->
+                                        if (draft.needsReview) {
+                                            Text("计划或个人信息已更新，请核对当前计划后重新预览。")
+                                            TextButton(onClick = onPlan) { Text("查看当前计划") }
+                                            TextButton(enabled = !ui.sending, onClick = { vm.reviewPlan(draft) }) {
+                                                Text("重新预览草案")
+                                            }
+                                        } else {
+                                            CoachPlanCard(draft.plan, ui.sending) { vm.confirmPlan(draft, it) }
+                                        }
+                                    }
                                     if (draftPlan == null && ui.pendingDetails == null && guide?.stage == CoachGuide.Stage.PLAN) {
                                         CoachGuideCard(guide, { saveGuide(it) }, { saveGuide(guide.copy(stage = CoachGuide.Stage.DONE), true) }, savingGuide || ui.sending)
                                     }

@@ -11,9 +11,9 @@ diary and body-metrics export formats and runs on native Web Components.
 ## Stack
 
 No SPA framework, no bundler: native Web Components + a hash router, served
-as plain ES modules (`<script type="module">`). TypeScript is dev-time only
-(`tsc --checkJs` over JSDoc-annotated `.js`), not a build or runtime
-dependency; deploy is "copy files."
+as plain ES modules (`<script type="module">`). TypeScript provides
+`tsc --checkJs` and the syntax parser used to generate the offline resource
+inventory. The browser loads the source files directly.
 
 ## Dev commands
 
@@ -77,8 +77,18 @@ see [`docs/LOCALIZATION.md`](../docs/LOCALIZATION.md)).
 
 Landing URL: `fitguy.codeberg.page/Chompass/app/` (linked from site nav + Download).
 
-Service worker cache: `chompass-shell-v15` (bump it in `app/sw.js` on any shell
-asset change: the cache is cache-first, so an unchanged name serves the old CSS).
+After changing app resources, run `npm run offline --prefix web`, then
+`npm run offline:check --prefix web`. The generated `app/offline-manifest.js`
+records each core resource's digest and size. Its `sourceSha` hashes the sorted
+asset inventory, and its `buildId` identifies the corresponding shell cache.
+The service worker verifies every digest before marking a cache ready. Updating
+the worker requires the existing user-triggered update and reload flow.
+
+From the repository root, `python3 scripts/verify.py core` runs unit, type,
+manifest and contract gates. `python3 scripts/verify.py browser` runs real Chrome
+data/offline, memory and photo regressions. Reports record the commit, working
+tree fingerprint, tool versions and each step's outcome. `CHROME_BIN` selects
+the Chrome executable for the shared data/offline and memory harness.
 
 ### Desktop layout
 

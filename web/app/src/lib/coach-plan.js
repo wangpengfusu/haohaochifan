@@ -1,6 +1,8 @@
 /** @typedef {{calories:number,proteinG:number,carbsG:number,fatG:number,guidance:string,effectiveFrom?:string}} PlanNutrition */
 // @ts-check
 import { getDatabase } from "./db.js";
+import { canonical, payloadHash } from "./sync-storage.js";
+import { commitAfterReads } from "../../vendor/idb.js";
 import { todayIso } from "./date.js";
 
 export function validateNutrition(value) {
@@ -59,57 +61,94 @@ export function validateDetails(value) {
   return result;
 }
 
-/** One read-write transaction keeps confirmation and the destination records consistent. */
-/** @param {AbortSignal} [signal] */
-async function updateRecords(update, signal) {
+function baseline(prefs, profile) {
+  return canonical([prefs?.planRevision ?? 0, prefs?.profileRevision ?? 0, prefs?.fitnessPlan ?? null, profile ?? null]);
+}
+
+export async function planBaseline() {
+  const tx = (await getDatabase()).transaction(["prefs", "profile"], "readonly");
+  return commitAfterReads(tx, [
+    tx.objectStore("prefs").get("singleton"),
+    tx.objectStore("profile").get("singleton"),
+  ], baseline);
+}
+
+export class PlanConflict extends Error {
+  constructor() { super("计划或个人信息已更新，请核对最新内容并重新预览草案。"); }
+}
+
+/** @param {Function} update @param {AbortSignal} [signal] @param {string} [operationId] */
+async function updateRecords(update, signal, operationId) {
   const db = await getDatabase();
   signal?.throwIfAborted();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(["prefs", "profile"], "readwrite");
-    const prefsStore = tx.objectStore("prefs");
-    const profileStore = tx.objectStore("profile");
-    const p = prefsStore.get("singleton");
-    const body = profileStore.get("singleton");
-    let failure, result;
-    const abort = () => {
-      // The transaction may already have committed before oncomplete runs.
-      try { tx.abort(); } catch (error) { if (error.name !== "InvalidStateError") throw error; }
-    };
-    signal?.addEventListener("abort", abort, {once: true});
-    body.onsuccess = () => {
-      try {
-        result = update(p.result ?? {id:"singleton"}, body.result);
-        prefsStore.put(result.prefs);
-        if (result.profile) profileStore.put(result.profile);
-      } catch (error) { failure = error; tx.abort(); }
-    };
-    tx.oncomplete = () => {
-      signal?.removeEventListener("abort", abort);
-      resolve(result.prefs);
-    };
-    tx.onabort = () => {
-      signal?.removeEventListener("abort", abort);
-      reject(failure ?? signal?.reason ?? tx.error ?? new Error("保存失败，请重试。"));
-    };
-  });
+  const stores = ["prefs", "profile"];
+  if (operationId) stores.push("commandReceipts");
+  const tx = db.transaction(stores, "readwrite");
+  const prefs = tx.objectStore("prefs");
+  const profile = tx.objectStore("profile");
+  const reads = [prefs.get("singleton"), profile.get("singleton")];
+  if (operationId) reads.push(tx.objectStore("commandReceipts").get(operationId));
+  const abort = () => {
+    try { tx.abort(); } catch (error) { if (error.name !== "InvalidStateError") throw error; }
+  };
+  signal?.addEventListener("abort", abort, { once: true });
+  try {
+    return await commitAfterReads(tx, reads, (raw, body, prior) => {
+      const result = update(raw ?? { id: "singleton" }, body, prior);
+      if (prior) return result;
+      if (result.profile) {
+        profile.put(result.profile);
+        result.prefs.profileRevision = (raw?.profileRevision ?? 0) + 1;
+      }
+      prefs.put(result.prefs);
+      if (result.record) tx.objectStore("commandReceipts").add(result.record);
+      return { ...result.prefs, receipt: result.record?.receipt };
+    });
+  } catch (error) {
+    throw signal?.reason ?? error;
+  } finally {
+    signal?.removeEventListener("abort", abort);
+  }
 }
 
-/** @param {AbortSignal} [signal] */
-export async function savePlanDraft(value, signal) {
+/** @param {any} value @param {AbortSignal} [signal] @param {string} [expected] @param {string|null} [refreshId] */
+export async function savePlanDraft(value, signal, expected, refreshId) {
   const draft = value == null ? null : validatePlan(value);
-  return updateRecords(p => ({prefs:{...p,coachPlanDraft:draft}}), signal);
+  const snapshot = expected ?? await planBaseline();
+  const hash = await payloadHash(snapshot);
+  return updateRecords((p, body) => {
+    if (snapshot !== baseline(p, body)) throw new PlanConflict();
+    if (refreshId !== undefined && ((p.planProposal?.id ?? null) !== refreshId ||
+        canonical(validatePlan(p.coachPlanDraft)) !== canonical(draft))) throw new PlanConflict();
+    const planProposal = draft ? { id: crypto.randomUUID(), baseline: hash, createdAt: new Date().toISOString() } : null;
+    return { prefs: { ...p, coachPlanDraft: draft, planProposal } };
+  }, signal);
 }
 
-export async function confirmPlan(expected, edited) {
+export async function confirmPlan(expected, edited, operationId) {
+  if (!operationId) throw new PlanConflict();
   const plan = validatePlan(edited);
-  return updateRecords((p, body) => {
-    if (JSON.stringify(p.coachPlanDraft) !== JSON.stringify(expected)) throw new Error("草案已经更新，请重新确认。");
-    const nutrition = plan.nutrition ? {...plan.nutrition,effectiveFrom:todayIso()} : p.fitnessPlan?.nutrition ?? null;
-    return {prefs:{...p,fitnessPlan:{...plan,nutrition},coachPlanDraft:null,coachGuide:{...p.coachGuide,stage:"done"}},
-      profile:body && plan.nutrition ? {...body,customCalories:nutrition.calories,customProtein:nutrition.proteinG,
-        customCarbs:nutrition.carbsG,customFat:nutrition.fatG,proteinTargetMode:"gramsPerDay",proteinGramsPerKg:null,
-        autoBalanceMacro:null,goalSource:"manual",macroPlan:body.macroPlan ? {...body.macroPlan,enabled:false} : null} : null};
-  });
+  const snapshot = await planBaseline();
+  const [hash, inputHash] = await Promise.all([payloadHash(snapshot), payloadHash({ expected, plan })]);
+  return updateRecords((p, body, prior) => {
+    if (prior) {
+      if (prior.payloadHash !== inputHash || prior.receipt.commandType !== "confirmPlan") throw new PlanConflict();
+      return { ...p, receipt: prior.receipt };
+    }
+    if (p.planProposal?.id !== operationId || p.planProposal.baseline !== hash ||
+        snapshot !== baseline(p, body) || canonical(p.coachPlanDraft) !== canonical(expected)) throw new PlanConflict();
+    const nutrition = plan.nutrition ? { ...plan.nutrition, effectiveFrom: todayIso() } : p.fitnessPlan?.nutrition ?? null;
+    const planRevision = (p.planRevision ?? 0) + 1;
+    const receipt = { operationId, commandType: "confirmPlan", planRevision, committedAt: new Date().toISOString() };
+    return {
+      prefs: { ...p, planRevision, fitnessPlan: { ...plan, nutrition }, planProposal: null, coachPlanDraft: null,
+        coachGuide: { ...p.coachGuide, stage: "done" } },
+      record: { operationId, payloadHash: inputHash, receipt },
+      profile: body && plan.nutrition ? { ...body, customCalories: nutrition.calories, customProtein: nutrition.proteinG,
+        customCarbs: nutrition.carbsG, customFat: nutrition.fatG, proteinTargetMode: "gramsPerDay", proteinGramsPerKg: null,
+        autoBalanceMacro: null, goalSource: "manual", macroPlan: body.macroPlan ? { ...body.macroPlan, enabled: false } : null } : null,
+    };
+  }, undefined, operationId);
 }
 
 export async function confirmDetails(raw) {

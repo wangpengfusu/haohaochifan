@@ -112,6 +112,10 @@ done
 run_check check_android_strings python3 -B scripts/check_android_strings.py --strict-compact
 run_check validate_parity_contracts "$schema_python" -B scripts/validate_parity_contracts.py
 run_check health-bridge-tests python3 -B -m unittest discover -s tools/health-bridge -p 'test*.py'
+export NODE_PATH="${NODE_PATH:-$tools_dir/preview-devtools/node_modules}"
+run_check offline-manifest node web/offline-manifest.mjs --check
+run_check browser-data-offline node tools/ui-tests/data-offline-browser.mjs
+run_check browser-memory node tools/ui-tests/coach-memory-graph-browser.mjs
 run_check browser-tests node tools/ui-tests/coach-photo-browser.mjs
 run_check android-tests "$gradle" --project-dir android --offline --no-daemon :app:testDebugUnitTest --rerun
 grep -qx '> Task :app:testDebugUnitTest' "$logs/android-tests.log" ||

@@ -706,7 +706,12 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     val debugDemoAnalysisHoldMs: Flow<Int> get() = debugDemoAnalysisHoldMsImpl
     suspend fun setDebugDemoAnalysisHoldMs(ms: Int) = setDebugDemoAnalysisHoldMsImpl(ms)
     val syncRevisions: Flow<Map<String, SyncRevision>> get() = syncRevisionsImpl
-    suspend fun setSyncRevisions(revisions: Map<String, SyncRevision>) = setSyncRevisionsImpl(revisions)
+    suspend fun updateSyncRevisions(update: (MutableMap<String, SyncRevision>) -> Unit) =
+        updateSyncRevisionsImpl(update)
+    val syncEpoch: Flow<Long> get() = syncEpochImpl
+    val syncPendingReason: Flow<String?> get() = syncPendingReasonImpl
+    suspend fun recordSyncStatus(reason: String?, etag: String? = null, expectedEpoch: Long? = null) =
+        recordSyncStatusImpl(reason, etag, expectedEpoch)
     val webDavUrl: Flow<String> get() = webDavUrlImpl
     suspend fun setWebDavUrl(url: String) = setWebDavUrlImpl(url)
     val mealieBaseUrl: Flow<String> get() = mealieBaseUrlImpl
@@ -742,5 +747,5 @@ class PreferencesStore(private val appContext: Context) : NutritionSyncStore {
     /** Last magnitude-wheel entry mode: "wheel" or "typed". */
     val numericPickerEntry: Flow<String> get() = numericPickerEntryImpl
     suspend fun setNumericPickerEntry(mode: String) = setNumericPickerEntryImpl(mode)
-    suspend fun clearAll() = clearAllImpl()
+    suspend fun clearAll(tombstones: Map<String, SyncRevision>? = null) = clearAllImpl(tombstones)
 }

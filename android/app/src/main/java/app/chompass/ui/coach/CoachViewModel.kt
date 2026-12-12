@@ -1,6 +1,10 @@
 package app.chompass.ui.coach
 
 import app.chompass.data.coachPlanDraft
+import app.chompass.data.planPreview
+import app.chompass.data.planBaseline
+import app.chompass.data.PlanPreview
+import app.chompass.data.PlanConflict
 import app.chompass.data.confirmCoachDetails
 import app.chompass.data.confirmCoachPlan
 import app.chompass.data.storeCoachPlanDraft
@@ -228,10 +232,11 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             if (!sameRetry) container.chatRepository.append(userMsg)
             retryMessage = if (sameRetry) retry else userMsg
             retryImage = imageBytes
-            val pendingPlan = container.prefs.coachPlanDraft.first()
+            val pendingPlan = container.prefs.planPreview.first()
             if (imageBytes == null && isPlanConfirmation(trimmed) && pendingPlan != null) {
-                container.prefs.confirmCoachPlan(pendingPlan, pendingPlan)
-                val receipt = planConfirmationReceipt(pendingPlan)
+                if (pendingPlan.needsReview) throw PlanConflict()
+                container.prefs.confirmCoachPlan(pendingPlan.plan, pendingPlan.plan, pendingPlan.id)
+                val receipt = planConfirmationReceipt(pendingPlan.plan)
                 runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT,
                     content = receipt, memoryContextKey = historyKey)) }
                 retryMessage = null
@@ -242,6 +247,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
             }
             _ui.value = _ui.value.copy(sending = true, error = null, errorRes = null)
                 val history = container.chatRepository.contextMessages(limit = 20).dropLast(1).filter { !it.localOnly && it.memoryContextKey == historyKey }
+                val baseline = container.prefs.planBaseline()
                 val profile = container.profileRepository.current()
                 val weights = container.weightRepository.entries.first()
                 val bodyFats = container.bodyFatRepository.entries.first()
@@ -272,7 +278,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                         check(memoryHistoryKey(current.contextKey(now), current.selectForContext(text, now)) == historyKey) { "Memory changed" }
                     },
                 )
-                result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it) }
+                result.proposedPlan?.let { container.prefs.storeCoachPlanDraft(it, baseline) }
                 container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = result.reply.trim(), memoryContextKey = historyKey))
                 _ui.value = _ui.value.copy(
                     sending = false,
@@ -285,6 +291,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 retryMessage = null
                 retryImage = null
                 onComplete(true)
+            } catch (e: PlanConflict) {
+                _ui.value = _ui.value.copy(sending = false, error = e.message, errorRes = null)
+                onComplete(false)
             } catch (e: AiError) {
                 logFailure(e)
                 _ui.value = _ui.value.copy(sending = false, error = e.userMessage(container.appContext))
@@ -414,10 +423,16 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun confirmPlan(expected: FitnessPlan, edited: FitnessPlan) {
+    fun reviewPlan(preview: PlanPreview) {
+        saveConfirmed("请重新核对草案内容。") {
+            container.prefs.storeCoachPlanDraft(preview.plan, refresh = preview)
+        }
+    }
+
+    fun confirmPlan(expected: PlanPreview, edited: FitnessPlan) {
         val receipt = planConfirmationReceipt(edited)
         saveConfirmed(receipt) {
-            container.prefs.confirmCoachPlan(expected, edited)
+            container.prefs.confirmCoachPlan(expected.plan, edited, expected.id ?: throw PlanConflict())
             runCatching { container.chatRepository.append(ChatMessage(role = ChatMessage.Role.ASSISTANT, content = receipt,
                 memoryContextKey = container.coachMemoryRepository.current().contextKey(System.currentTimeMillis()))) }
         }
@@ -434,7 +449,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.value = _ui.value.copy(savedNotice = receipt)
             } catch (e: Exception) {
                 ensureActive()
-                _ui.value = _ui.value.copy(error = "保存失败，请重新确认。")
+                _ui.value = _ui.value.copy(error = if (e is PlanConflict) e.message else "保存失败，请重新确认。")
             } finally { _ui.value = _ui.value.copy(sending = false) }
         }
     }

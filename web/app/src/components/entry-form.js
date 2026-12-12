@@ -4,7 +4,8 @@ import { mealLabel } from "../lib/meal-label.js";
 import { captureRerender } from "../lib/ui/rerender.js";
 import { foodEntries, prefs } from "../lib/db.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
-import { openConfirm } from "../lib/ui/dialog.js";
+import { WriteConflict } from "../lib/sync-storage.js";
+import { openConfirm, openInfo } from "../lib/ui/dialog.js";
 import { guessMealTypeFromPrefs } from "../lib/meal-schedule.js";
 import { toggleFavorite, isFavorite, listFavorites, updateFavorite, upsertFavorite, favoriteNameTaken } from "../lib/saved-meals.js";
 import {
@@ -344,8 +345,9 @@ export class EntryForm extends HTMLElement {
   async render() {
     const rr = captureRerender(this);
     if (this.entryId && this.entryId !== "new" && !this.existing) {
-      const all = await foodEntries.byDate(this.date);
-      this.existing = all.find((e) => e.id === this.entryId) ?? null;
+      const snapshot = await foodEntries.readVersioned(this.entryId);
+      this.existing = snapshot.entry ?? null;
+      this.expectedRevision = snapshot.revision;
     }
     if (this.favoriteId && !this.existing) {
       this.existing = (await listFavorites()).find((f) => f.id === this.favoriteId) ?? null;
@@ -1566,8 +1568,19 @@ export class EntryForm extends HTMLElement {
       location.hash = "#/home";
       return;
     }
-    await foodEntries.put(entry);
-    location.hash = "#/home";
+    await this.commitEntry(entry);
+  }
+
+  async commitEntry(entry) {
+    const options = { expectedRevision: this.expectedRevision };
+    try {
+      if (entry) await foodEntries.put(entry, options);
+      else await foodEntries.delete(this.existing.id, options);
+      location.hash = "#/home";
+    } catch (error) {
+      if (!(error instanceof WriteConflict)) throw error;
+      await openInfo({ title: "记录已更新", message: error.message });
+    }
   }
 
   async onDelete() {
@@ -1579,8 +1592,7 @@ export class EntryForm extends HTMLElement {
       danger: true,
     });
     if (!ok) return;
-    await foodEntries.delete(this.existing.id);
-    location.hash = "#/home";
+    await this.commitEntry(null);
   }
 }
 

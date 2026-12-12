@@ -6,6 +6,8 @@ import app.chompass.models.*
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -139,4 +141,42 @@ class CoachPlanningTest {
         assertTrue(runCatching { readFitnessProposal(args) }.isFailure)
     }
 
+
+    @Test fun planRevisionGuardsEditsAndRetries() = runBlocking {
+        val prefs = prefs()
+        prefs.dataStore.edit { it.clear() }
+        val draft = FitnessPlan(listOf(1), 30, title = "计划", instructions = "步行")
+        val before = prefs.planBaseline()
+        prefs.storeCoachPlanDraft(draft)
+        prefs.setFitnessPlan(draft.copy(sessionMinutes = 40))
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft) }.exceptionOrNull() is PlanConflict)
+        assertTrue(runCatching { prefs.storeCoachPlanDraft(draft, before) }.isFailure)
+        assertEquals(40, prefs.fitnessPlan.first()?.sessionMinutes)
+        prefs.storeCoachPlanDraft(draft)
+        prefs.setUserProfile(UserProfile(weightKg = 70.0))
+        assertTrue(requireNotNull(prefs.planPreview.first()).needsReview)
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft) }.isFailure)
+        prefs.dataStore.edit { it.remove(Keys.PLAN_PROPOSAL) }
+        val legacy = requireNotNull(prefs.planPreview.first())
+        assertTrue(legacy.needsReview)
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft) }.isFailure)
+        prefs.storeCoachPlanDraft(draft, refresh = legacy)
+        val id = requireNotNull(prefs.planPreview.first()?.id)
+        val receipts = List(2) { async { prefs.confirmCoachPlan(draft, draft, id) } }.awaitAll()
+        assertEquals(receipts.first(), receipts.last())
+        assertEquals(2L, receipts.first().planRevision)
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft.copy(title = "另一份"), id) }.isFailure)
+        assertNull(prefs.coachPlanDraft.first())
+    }
+
+    @Test fun concurrentRevisionPatchesAndWipePreserveDeletes() = runBlocking {
+        val prefs = prefs()
+        prefs.dataStore.edit { it.clear() }
+        List(20) { index -> async {
+            prefs.updateSyncRevisions { it[index.toString()] = SyncRevision("2026-12-11T00:00:00Z") }
+        } }.awaitAll()
+        assertEquals(20, prefs.syncRevisions.first().size)
+        prefs.clearAll(emptyMap())
+        assertEquals(20, prefs.syncRevisions.first().values.count { it.deletedAt != null })
+    }
 }

@@ -46,13 +46,15 @@ test("webDavBasicAuthHeader uses UTF-8 for non-ASCII passwords", () => {
 
 test("webDavPutPreconditionHeaders create-only only when notFound", () => {
   assert.deepEqual(webDavPutPreconditionHeaders(null, true), { "If-None-Match": "*" });
-  assert.deepEqual(webDavPutPreconditionHeaders(null, false), {});
+  assert.deepEqual(webDavPutPreconditionHeaders(null, false), null);
   assert.deepEqual(webDavPutPreconditionHeaders('"abc"', false), { "If-Match": '"abc"' });
-  assert.deepEqual(webDavPutPreconditionHeaders('W/"abc"', false), { "If-Match": '"abc"' });
+  for (const tag of ['W/"abc"', 'w/"x"', '*', '"a", "b"', 'abc', '']) {
+    assert.equal(webDavPutPreconditionHeaders(tag, false), null);
+  }
 });
 
-test("normalizeEtagForIfMatch strips weak prefix", () => {
-  assert.equal(normalizeEtagForIfMatch('W/"x"'), '"x"');
+test("normalizeEtagForIfMatch requires a single strong validator", () => {
+  assert.equal(normalizeEtagForIfMatch('W/"x"'), '');
   assert.equal(normalizeEtagForIfMatch('"x"'), '"x"');
 });
 

@@ -4614,4 +4614,6 @@ für dich ein</string>
     <string name="fitness_starter_instructions">Geh zum Aufwärmen locker auf der Stelle.\nWechsle zwischen Aufstehen vom Stuhl und Liegestützen an der Wand. Mach bei Bedarf Pausen.\nLass die Einheit mit lockerem Gehen und sanftem Dehnen ausklingen.</string>
     <string name="fitness_title_label">Name des Plans</string>
     <string name="fitness_instructions_label">Trainingsanleitung</string>
+    <string name="sync_error_strong_etag">Synchronisierung ausstehend. Der WebDAV-Server muss einen starken ETag zurückgeben.</string>
+    <string name="sync_pending_local_changes">Neue lokale Änderungen warten auf die Synchronisierung.</string>
 </resources>

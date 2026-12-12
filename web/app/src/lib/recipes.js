@@ -88,6 +88,7 @@ export async function logRecipe(recipe, date, appPrefs) {
   const now = new Date();
   const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const mealType = recipe.mealType || guessMealTypeFromPrefs(appPrefs);
+  const entries = [];
   for (const ing of recipe.ingredients) {
     const n = scaled(ing);
     /** @type {import('./chompass-core/models.js').FoodEntry} */
@@ -110,8 +111,9 @@ export async function logRecipe(recipe, date, appPrefs) {
     for (const key of ALL_MICRO_KEYS) {
       entry[key] = n.micros[key];
     }
-    await foodEntries.put(entry);
+    entries.push(entry);
   }
+  await foodEntries.putAll(entries, { operationId: recipeLogId });
   return recipeLogId;
 }
 

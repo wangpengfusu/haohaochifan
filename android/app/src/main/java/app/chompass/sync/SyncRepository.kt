@@ -185,84 +185,87 @@ class SyncRepository(
             return SyncResult.Failed(appContext.getString(R.string.sync_error_configure_webdav))
         }
         return try {
+            prefs.recordSyncStatus("syncing")
             backfillRevisionsIfNeeded()
-            val remote = webDav.get(url, user, password)
-            val remoteParsed = if (remote.notFound || remote.body.isNullOrBlank()) {
-                null
-            } else {
-                SyncDocument.parse(remote.body, zone) as? SyncDocument.ParseResult.Success
-                    ?: return SyncResult.Failed(appContext.getString(R.string.sync_error_remote_invalid))
-            }
-            val localJson = exportDocumentJson(zone)
-            val localParsed = SyncDocument.parse(localJson, zone) as? SyncDocument.ParseResult.Success
-            val mergedJson = if (remoteParsed == null) {
-                localJson
-            } else {
-                if (localParsed == null) {
-                    return SyncResult.Failed(appContext.getString(R.string.sync_error_build_local_doc))
+            repeat(3) {
+                val remote = webDav.get(url, user, password)
+                val mode = webDavPutMode(remote.etag, remote.notFound)
+                if (mode == null) {
+                    prefs.recordSyncStatus(if (remote.etag.isNullOrBlank()) "missing_etag" else "weak_or_invalid_etag")
+                    return SyncResult.Failed(appContext.getString(R.string.sync_error_strong_etag))
                 }
-                json.encodeToString(
-                    JsonObject.serializer(),
-                    SyncDocument.mergeRawDocuments(localParsed.parsed.raw, remoteParsed.parsed.raw),
-                )
-            }
-            val apply = applyMergedDocument(mergedJson, zone, local = localParsed?.parsed)
-            if (apply is SyncResult.Failed) return apply
+                val remoteParsed = if (remote.notFound) {
+                    null
+                } else {
+                    SyncDocument.parse(remote.body.orEmpty(), zone) as? SyncDocument.ParseResult.Success
+                        ?: run {
+                            prefs.recordSyncStatus("invalid_document")
+                            return SyncResult.Failed(appContext.getString(R.string.sync_error_remote_invalid))
+                        }
+                }
+                val localJson = exportDocumentJson(zone)
+                val localParsed = SyncDocument.parse(localJson, zone) as? SyncDocument.ParseResult.Success
+                val mergedJson = if (remoteParsed == null) {
+                    localJson
+                } else {
+                    if (localParsed == null) {
+                        prefs.recordSyncStatus("invalid_local_document")
+                        return SyncResult.Failed(appContext.getString(R.string.sync_error_build_local_doc))
+                    }
+                    json.encodeToString(
+                        JsonObject.serializer(),
+                        SyncDocument.mergeRawDocuments(localParsed.parsed.raw, remoteParsed.parsed.raw),
+                    )
+                }
+                val apply = applyMergedDocument(mergedJson, zone, local = localParsed?.parsed)
+                if (apply is SyncResult.Failed) {
+                    prefs.recordSyncStatus("apply_failed")
+                    return apply
+                }
 
-            // --- Photo phase (#122), before the doc PUT: downloads fill local
-            // files for advertised refs, uploads PUT local bytes under
-            // content-addressed refs and only then stamp refs + revisions, so
-            // the doc never advertises a file the server does not have.
-            val photosActive = photosActive(url)
-            if (photosActive) {
-                onStatus?.invoke(appContext.getString(R.string.sync_photos_syncing))
-                if (syncPhotoFiles(url, user, password)) {
-                    return SyncResult.Failed(appContext.getString(R.string.sync_photos_failed))
+                // --- Photo phase (#122), before the doc PUT: downloads fill local
+                // files for advertised refs, uploads PUT local bytes under
+                // content-addressed refs and only then stamp refs + revisions, so
+                // the doc never advertises a file the server does not have.
+                val photosActive = photosActive(url)
+                if (photosActive) {
+                    onStatus?.invoke(appContext.getString(R.string.sync_photos_syncing))
+                    if (syncPhotoFiles(url, user, password)) {
+                        prefs.recordSyncStatus("photos_failed")
+                        return SyncResult.Failed(appContext.getString(R.string.sync_photos_failed))
+                    }
+                }
+
+                // localRaw AFTER the photo phase so fresh refs + touched revisions ride the PUT.
+                val exportEpoch = prefs.syncEpoch.first()
+                val localJsonForPut = exportDocumentJson(zone, emitPhotos = photosActive)
+                val localParsedForPut = SyncDocument.parse(localJsonForPut, zone) as? SyncDocument.ParseResult.Success
+                    ?: run {
+                        prefs.recordSyncStatus("invalid_local_document")
+                        return SyncResult.Failed(appContext.getString(R.string.sync_error_local_rebuild_failed))
+                    }
+                val mergedForPut = if (remoteParsed == null) {
+                    localJsonForPut
+                } else {
+                    json.encodeToString(
+                        JsonObject.serializer(),
+                        SyncDocument.mergeRawDocuments(localParsedForPut.parsed.raw, remoteParsed.parsed.raw),
+                    )
+                }
+
+                val put = webDav.put(url, user, password, mergedForPut, mode)
+                if (!put.conflict) {
+                    val complete = prefs.recordSyncStatus(null, put.etag, exportEpoch)
+                    return if (complete) SyncResult.Success(appContext.getString(R.string.sync_success_synced))
+                    else SyncResult.Failed(appContext.getString(R.string.sync_pending_local_changes))
                 }
             }
-
-            // localRaw AFTER the photo phase so fresh refs + touched revisions ride the PUT.
-            val localJsonForPut = exportDocumentJson(zone, emitPhotos = photosActive)
-            val localParsedForPut = SyncDocument.parse(localJsonForPut, zone) as? SyncDocument.ParseResult.Success
-                ?: return SyncResult.Failed(appContext.getString(R.string.sync_error_local_rebuild_failed))
-            val mergedForPut = if (remoteParsed == null) {
-                localJsonForPut
-            } else {
-                json.encodeToString(
-                    JsonObject.serializer(),
-                    SyncDocument.mergeRawDocuments(localParsedForPut.parsed.raw, remoteParsed.parsed.raw),
-                )
-            }
-
-            var etag = remote.etag
-            var put = webDav.put(url, user, password, mergedForPut, webDavPutMode(remote.etag, remote.notFound))
-            if (put.conflict) {
-                val again = webDav.get(url, user, password)
-                val localParsed = SyncDocument.parse(exportDocumentJson(zone, emitPhotos = photosActive), zone) as? SyncDocument.ParseResult.Success
-                    ?: return SyncResult.Failed(appContext.getString(R.string.sync_error_local_rebuild_failed))
-                val remoteParsed = SyncDocument.parse(again.body.orEmpty(), zone) as? SyncDocument.ParseResult.Success
-                    ?: return SyncResult.Failed(appContext.getString(R.string.sync_error_remote_invalid_conflict))
-                val retryJson = json.encodeToString(
-                    JsonObject.serializer(),
-                    SyncDocument.mergeRawDocuments(localParsed.parsed.raw, remoteParsed.parsed.raw),
-                )
-                val retryApply = applyMergedDocument(retryJson, zone, local = localParsed.parsed)
-                if (retryApply is SyncResult.Failed) return retryApply
-                put = webDav.put(url, user, password, retryJson, webDavPutMode(again.etag, again.notFound))
-                // Broken/weak ETags (or CORS-hidden ones on some stacks) can 412 forever;
-                // after a fresh merge, overwrite once without preconditions.
-                if (put.conflict) {
-                    put = webDav.put(url, user, password, retryJson, WebDavPutMode.Unconditional)
-                }
-                if (put.conflict) return SyncResult.Failed(appContext.getString(R.string.sync_error_conflict_persisted))
-                etag = put.etag ?: again.etag
-            } else {
-                etag = put.etag ?: etag
-            }
-            prefs.setLastSyncAt(Instant.now().toString())
-            prefs.setLastSyncEtag(etag)
-            SyncResult.Success(appContext.getString(R.string.sync_success_synced))
+            prefs.recordSyncStatus("conflict")
+            SyncResult.Failed(appContext.getString(R.string.sync_error_conflict_persisted))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (t: Throwable) {
+            prefs.recordSyncStatus(if (t is java.io.IOException) "network" else "failed")
             SyncResult.Failed(t.localizedMessage ?: appContext.getString(R.string.error_webdav_sync_failed))
         }
     }
@@ -401,46 +404,24 @@ class SyncRepository(
         return false
     }
 
-    suspend fun touch(id: UUID, kind: String) {
-        if (!syncConfigured()) return
-        val now = Instant.now().toString()
-        val current = prefs.syncRevisions.first().toMutableMap()
-        current[id.toString()] = SyncRevision(updatedAt = now, deletedAt = null, kind = kind)
-        prefs.setSyncRevisions(current)
-    }
+    suspend fun touch(id: UUID, kind: String) = touchMany(listOf(id to kind))
 
-    /**
-     * Batched [touch] for bulk saves (progressive-meal Log meal / Copy From
-     * Day): one revisions-map write instead of one full-file DataStore edit
-     * per entry.
-     */
     suspend fun touchMany(updates: List<Pair<UUID, String>>) {
-        if (updates.isEmpty() || !syncConfigured()) return
-        val now = Instant.now().toString()
-        val current = prefs.syncRevisions.first().toMutableMap()
-        updates.forEach { (id, kind) ->
-            current[id.toString()] = SyncRevision(updatedAt = now, deletedAt = null, kind = kind)
+        if (updates.isEmpty()) return
+        prefs.updateSyncRevisions { current ->
+            val now = Instant.now().toString()
+            updates.forEach { (id, kind) ->
+                current[id.toString()] = SyncRevision(updatedAt = now, kind = kind)
+            }
         }
-        prefs.setSyncRevisions(current)
     }
 
     suspend fun tombstone(id: UUID, kind: String) {
-        if (!syncConfigured()) return
-        val now = Instant.now().toString()
-        val current = prefs.syncRevisions.first().toMutableMap()
-        current[id.toString()] = SyncRevision(updatedAt = now, deletedAt = now, kind = kind)
-        prefs.setSyncRevisions(current)
+        prefs.updateSyncRevisions { current ->
+            val now = Instant.now().toString()
+            current[id.toString()] = SyncRevision(updatedAt = now, deletedAt = now, kind = kind)
+        }
     }
-
-    /**
-     * Whether revision tracking is meaningful: a WebDAV URL is set. Auto-sync
-     * is a separate toggle; Sync Now still runs without it, so deletes must
-     * tombstone or the next pull re-injects the row (#39). When false,
-     * [touch]/[tombstone] are no-ops so logging never pays a full-file
-     * DataStore write for a revision map nothing will consume.
-     */
-    private suspend fun syncConfigured(): Boolean =
-        shouldTrackSyncRevisions(prefs.webDavUrl.first())
 
     /**
      * One-time repair for records created while WebDAV was disabled (or before
@@ -450,14 +431,10 @@ class SyncRepository(
      * only at sync time, never on the save path.
      */
     private suspend fun backfillRevisionsIfNeeded() {
-        val revisions = prefs.syncRevisions.first().toMutableMap()
-        var changed = false
+        val missing = mutableMapOf<String, String>()
+        val existing = prefs.syncRevisions.first()
         fun track(id: UUID, kind: String) {
-            val key = id.toString()
-            if (key !in revisions) {
-                revisions[key] = SyncRevision(updatedAt = Instant.now().toString(), deletedAt = null, kind = kind)
-                changed = true
-            }
+            if (id.toString() !in existing) missing[id.toString()] = kind
         }
         prefs.foodEntries.first().forEach { track(it.id, "food") }
         prefs.favoriteFoodEntries.first().forEach { track(it.id, "favorite") }
@@ -470,7 +447,13 @@ class SyncRepository(
         prefs.nicotineEntries.first().forEach { track(it.id, "nicotine") }
         prefs.caffeineEntries.first().forEach { track(it.id, "caffeine") }
         prefs.recipes.first().forEach { track(it.id, "recipe") }
-        if (changed) prefs.setSyncRevisions(revisions)
+        prefs.goalJournal.first().forEach { entry ->
+            GoalJournal.parseDateOrNull(entry.date)?.let { track(GoalJournal.idFor(it), "goal_journal") }
+        }
+        if (missing.isNotEmpty()) prefs.updateSyncRevisions { current ->
+            val now = Instant.now().toString()
+            missing.forEach { (key, kind) -> current.putIfAbsent(key, SyncRevision(now, kind = kind)) }
+        }
     }
 
     /** Tombstones every live sync row so a later sync of the same file cannot restore a wipe. */
@@ -598,7 +581,15 @@ class SyncRepository(
         )
         prefs.setGoalJournal(mergedJournal)
 
-        prefs.setSyncRevisions(revisionMap)
+        prefs.updateSyncRevisions { current ->
+            revisionMap.forEach { (id, incoming) ->
+                val saved = current[id]
+                if (saved == null || saved.updatedAt < incoming.updatedAt ||
+                    (saved.updatedAt == incoming.updatedAt && saved.deletedAt == null)) {
+                    current[id] = incoming
+                }
+            }
+        }
         return SyncResult.Success(appContext.getString(R.string.sync_success_applied))
     }
 

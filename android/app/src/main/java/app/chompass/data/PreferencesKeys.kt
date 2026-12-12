@@ -16,6 +16,10 @@ internal const val FOOD_ENTRIES_BUCKET_PREFIX = "foodEntries_"
 internal object Keys {
         val USER_PROFILE = stringPreferencesKey("userProfile")
         val COACH_GUIDE = stringPreferencesKey("zhouzhouGuide")
+        val PLAN_REVISION = longPreferencesKey("planRevision")
+        val PROFILE_REVISION = longPreferencesKey("profileRevision")
+        val PLAN_PROPOSAL = stringPreferencesKey("planProposal")
+        val PLAN_RECEIPTS = stringPreferencesKey("planReceipts")
         val COACH_PLAN_DRAFT = stringPreferencesKey("coachPlanDraft")
         val FITNESS_PLAN = stringPreferencesKey("fitnessPlan")
         val FITNESS_COMPLETED_DATES = stringSetPreferencesKey("fitnessCompletedDates")
@@ -354,6 +358,8 @@ internal object Keys {
         /** #46: adjustable on-device memory reserve percent (0 = default 5%, clamped 0..20 at the setter). */
         val ON_DEVICE_HEADROOM_PERCENT = intPreferencesKey("onDeviceHeadroomPercent")
         val ON_DEVICE_FEATURE_VISIBLE = booleanPreferencesKey("onDeviceFeatureVisible")
+        val SYNC_EPOCH = longPreferencesKey("syncEpoch")
+        val SYNC_STATUS = stringPreferencesKey("webDavPendingReason")
         val SYNC_REVISIONS = stringPreferencesKey("syncRevisions")
         val WEBDAV_URL = stringPreferencesKey("webDavUrl")
         val MEALIE_BASE_URL = stringPreferencesKey("mealieBaseUrl")

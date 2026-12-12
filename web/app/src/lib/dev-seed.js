@@ -7,8 +7,8 @@
 //
 // The build* functions generate records without writing; the seed* wrappers
 // put them one by one (real-app dev path, revision hooks intact). The demo
-// hero (web/app/src/demo/demo-seed.js) uses the builders + Store.putAll under
-// withRevisionHooksSuppressed so ~1,700 records land in a handful of
+// hero (web/app/src/demo/demo-seed.js) uses the builders + Store.putAll on
+// the isolated demo database so ~1,700 records land in a handful of
 // transactions instead of ~5,100.
 import { foodEntries, favorites, weights, bodyFat, profile as profileStore } from "./db.js";
 

@@ -216,12 +216,19 @@ maybeSeedFromUrl()
   // App-start journal trigger (#60): gap-fill days missed while the app was
   // closed; no-op while the day plan is off.
   .then(() => refreshGoalJournal().catch(() => null))
-  .then(() => maybeAutoSyncWebDav().catch(() => null));
+  .then(() => maybeAutoSyncWebDav().catch(() => null))
+  .catch(error => {
+    if (error.name !== "UpgradeBlockedError" && error.name !== "VersionError") throw error;
+    const reload = document.createElement("button");
+    reload.textContent = "关闭其他好好吃饭页面后，点此刷新并完成数据升级";
+    reload.onclick = () => location.reload();
+    document.querySelector("#view").replaceChildren(reload);
+  });
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
-      .register("./sw.js")
+      .register("./sw.js", { updateViaCache: "none" })
       .then((registration) => initUpdatePrompt(registration))
       .catch((err) => {
         console.error("Service worker registration failed", err);

@@ -60,6 +60,7 @@ import {
   loadWebDavSettings,
   saveWebDavSettings,
   syncWebDavNow,
+  pendingMessage,
 } from "../lib/sync.js";
 import { minutesToTimeInput, timeInputToMinutes } from "../lib/meal-schedule.js";
 import { scanGaps, FILL_GAPS_ENABLED, disableBannerForever, enableBannerReminders } from "../lib/fill-gaps.js";
@@ -1861,6 +1862,7 @@ export class SettingsView extends HTMLElement {
           </div>
         </form>
         <p id="sync-status" role="status" aria-live="polite" style="color:var(--muted);font-size:0.85rem;margin-top:0.5rem;">
+          ${cfg.pendingReason ? pendingMessage(cfg.pendingReason) : ""}
           ${cfg.lastSyncAt ? t("settings.sync.last", { time: cfg.lastSyncAt }) : t("settings.sync.never")}
         </p>
       </div>`;
@@ -2305,7 +2307,7 @@ export class SettingsView extends HTMLElement {
     try {
       const doc = JSON.parse(await file.text());
       const entries = importDiary(doc);
-      await Promise.all(entries.map((e) => foodEntries.put(e)));
+      await foodEntries.putAll(entries);
       const untracked = importDiaryUntracked(doc);
       await Promise.all(untracked.dates.map((date) => untrackedDays.put({
         date,

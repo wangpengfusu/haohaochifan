@@ -2,210 +2,21 @@
 /**
  * Build / apply sync-1.0 documents against IndexedDB, and optional WebDAV sync.
  */
-import {
-  foodEntries,
-  favorites,
-  recipes,
-  weights,
-  bodyFat,
-  measurements,
-  bodyComposition,
-  water,
-  dailyNotes,
-  nicotine,
-  caffeine,
-  goalJournal,
-  prefs,
-  withRevisionHooksSuppressed,
-} from "./db.js";
-import {
-  exportSyncDocument,
-  parseSyncDocument,
-  appendTombstones,
-  liveFoodEntriesFromSync,
-  liveWeightsFromSync,
-  liveBodyFatFromSync,
-  liveMeasurementsFromSync,
-  liveBodyCompositionFromSync,
-  liveWaterFromSync,
-  liveDailyNotesFromSync,
-  liveNicotineFromSync,
-  liveCaffeineFromSync,
-  liveGoalJournalFromSync,
-  liveRecipesFromSync,
-} from "./chompass-core/sync-format.js";
-import { mergeSyncDocuments, partitionLiveAndDeleted } from "./chompass-core/sync-merge.js";
-import { epochDayToIso, goalJournalIdFor } from "./chompass-core/macro-plan.js";
-
-/** Per-day sync id (goalJournalIdFor) → ISO date (goal_journal delete path). */
-function goalJournalIdToDate(id) {
-  const hex = /-([0-9a-f]{12})$/.exec(String(id ?? ""))?.[1];
-  if (!hex) return null;
-  const days = parseInt(hex, 16);
-  return Number.isFinite(days) ? epochDayToIso(days) : null;
-}
-
-/** @returns {Promise<Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>>} */
-async function loadRevisions() {
-  const p = await prefs.load();
-  return p.syncRevisions ?? {};
-}
-
-/** @param {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} revisions */
-async function saveRevisions(revisions) {
-  await prefs.save({ syncRevisions: revisions });
-}
-
-export async function touchRevision(id, kind = "food") {
-  const revisions = await loadRevisions();
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: null, kind };
-  await saveRevisions(revisions);
-}
-
-export async function tombstoneRevision(id, kind = "food") {
-  const revisions = await loadRevisions();
-  const now = new Date().toISOString();
-  revisions[id] = { updatedAt: now, deletedAt: now, kind };
-  await saveRevisions(revisions);
-}
+import { prefs, getDatabase } from "./db.js";
+import { parseSyncDocument } from "./chompass-core/sync-format.js";
+import { commitAfterReads } from "../../vendor/idb.js";
+import { readSyncSnapshot, mergeRemoteSyncDocument } from "./sync-storage.js";
 
 export async function buildLocalSyncDocument() {
-  const revisions = await loadRevisions();
-  const doc = exportSyncDocument({
-    foodEntries: await foodEntries.all(),
-    favorites: await favorites.all(),
-    weights: await weights.all(),
-    bodyFat: await bodyFat.all(),
-    measurements: await measurements.all(),
-    bodyComposition: await bodyComposition.all(),
-    water: await water.all(),
-    dailyNotes: await dailyNotes.all(),
-    nicotine: await nicotine.all(),
-    caffeine: await caffeine.all(),
-    goalJournal: await goalJournal.all(),
-    recipes: await recipes.all(),
-    revisions,
-    generatedAt: new Date().toISOString(),
-  });
-  appendTombstones(doc, revisions);
-  return doc;
+  return (await readSyncSnapshot(await getDatabase())).document;
 }
 
-/**
- * @param {any} incoming
- */
 export async function importAndMergeSyncDocument(incoming) {
-  const remote = parseSyncDocument(incoming);
-  const local = await buildLocalSyncDocument();
-  const merged = mergeSyncDocuments(local, remote);
-  await applySyncDocument(merged);
-  return merged;
+  return (await mergeRemoteSyncDocument(await getDatabase(), incoming)).document;
 }
 
-/**
- * @param {any} doc
- */
 export async function applySyncDocument(doc) {
-  parseSyncDocument(doc);
-  await withRevisionHooksSuppressed(async () => {
-  /** @type {Record<string, { updatedAt: string, deletedAt?: string|null, kind?: string }>} */
-  const revisions = {};
-
-  const foodPart = partitionLiveAndDeleted(doc.food_entries ?? []);
-  for (const row of doc.food_entries ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "food" };
-  }
-  for (const id of foodPart.deletedIds) await foodEntries.delete(id);
-  for (const entry of liveFoodEntriesFromSync(foodPart.live)) await foodEntries.put(entry);
-
-  const favPart = partitionLiveAndDeleted(doc.favorites ?? []);
-  for (const row of doc.favorites ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "favorite" };
-  }
-  for (const id of favPart.deletedIds) await favorites.delete(id);
-  for (const entry of liveFoodEntriesFromSync(favPart.live)) await favorites.put(entry);
-
-  const weightPart = partitionLiveAndDeleted(doc.weights ?? []);
-  for (const row of doc.weights ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "weight" };
-  }
-  for (const id of weightPart.deletedIds) await weights.delete(id);
-  for (const entry of liveWeightsFromSync(weightPart.live)) await weights.put(entry);
-
-  const bfPart = partitionLiveAndDeleted(doc.body_fat ?? []);
-  for (const row of doc.body_fat ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "bodyfat" };
-  }
-  for (const id of bfPart.deletedIds) await bodyFat.delete(id);
-  for (const entry of liveBodyFatFromSync(bfPart.live)) await bodyFat.put(entry);
-
-  const mPart = partitionLiveAndDeleted(doc.measurements ?? []);
-  for (const row of doc.measurements ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "measure" };
-  }
-  for (const id of mPart.deletedIds) await measurements.delete(id);
-  for (const entry of liveMeasurementsFromSync(mPart.live)) await measurements.put(entry);
-
-  const compPart = partitionLiveAndDeleted(doc.body_composition ?? []);
-  for (const row of doc.body_composition ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "composition" };
-  }
-  for (const id of compPart.deletedIds) await bodyComposition.delete(id);
-  for (const entry of liveBodyCompositionFromSync(compPart.live)) await bodyComposition.put(entry);
-
-  const wPart = partitionLiveAndDeleted(doc.water ?? []);
-  for (const row of doc.water ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "water" };
-  }
-  for (const id of wPart.deletedIds) await water.delete(id);
-  for (const entry of liveWaterFromSync(wPart.live)) await water.put(entry);
-
-  const dPart = partitionLiveAndDeleted(doc.daily_notes ?? []);
-  for (const row of doc.daily_notes ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "daily_note" };
-  }
-  for (const id of dPart.deletedIds) await dailyNotes.delete(id);
-  for (const entry of liveDailyNotesFromSync(dPart.live)) await dailyNotes.put(entry);
-
-  const nPart = partitionLiveAndDeleted(doc.nicotine_entries ?? []);
-  for (const row of doc.nicotine_entries ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "nicotine" };
-  }
-  for (const id of nPart.deletedIds) await nicotine.delete(id);
-  for (const entry of liveNicotineFromSync(nPart.live)) await nicotine.put(entry);
-
-  const cPart = partitionLiveAndDeleted(doc.caffeine_entries ?? []);
-  for (const row of doc.caffeine_entries ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "caffeine" };
-  }
-  for (const id of cPart.deletedIds) await caffeine.delete(id);
-  for (const entry of liveCaffeineFromSync(cPart.live)) await caffeine.put(entry);
-
-  const rPart = partitionLiveAndDeleted(doc.recipes ?? []);
-  for (const row of doc.recipes ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "recipe" };
-  }
-  for (const id of rPart.deletedIds) await recipes.delete(id);
-  for (const entry of liveRecipesFromSync(rPart.live)) await recipes.put(entry);
-
-  const gjPart = partitionLiveAndDeleted(doc.goal_journal ?? []);
-  for (const row of doc.goal_journal ?? []) {
-    revisions[row.id] = { updatedAt: row.updated_at, deletedAt: row.deleted_at ?? null, kind: "goal_journal" };
-  }
-  for (const id of gjPart.deletedIds) {
-    const date = goalJournalIdToDate(id);
-    if (date) await goalJournal.delete(date);
-  }
-  // Per-day last-write-wins: the doc is already merged per-day LWW by
-  // mergeSyncDocuments; local rows win only when the wire row is older, which
-  // the merge already excluded. Live rows replace their day outright.
-  for (const entry of liveGoalJournalFromSync(gjPart.live)) {
-    await goalJournal.put({ ...entry, id: goalJournalIdFor(entry.date) });
-  }
-
-  await saveRevisions(revisions);
-  });
+  return importAndMergeSyncDocument(doc);
 }
 
 /**
@@ -240,11 +51,13 @@ export function normalizeWebDavUrl(raw) {
 }
 
 /**
- * @returns {Promise<{ url: string, username: string, password: string, etag: string|null, lastSyncAt: string|null, autoSync: boolean, autoSyncDay: string|null }>}
+ * @returns {Promise<{ url: string, username: string, password: string, etag: string|null, lastSyncAt: string|null, autoSync: boolean, autoSyncDay: string|null, pendingReason: string|null }>}
  */
 export async function loadWebDavSettings() {
   const p = await prefs.load();
   const cfg = p.webdav ?? {};
+  const tx = (await getDatabase()).transaction("collectionEpochs", "readonly");
+  const epoch = await commitAfterReads(tx, [tx.objectStore("collectionEpochs").get("sync")], row => row?.epoch ?? 0);
   return {
     url: cfg.url ?? "",
     username: cfg.username ?? "",
@@ -253,6 +66,7 @@ export async function loadWebDavSettings() {
     lastSyncAt: cfg.lastSyncAt ?? null,
     autoSync: cfg.autoSync === true,
     autoSyncDay: cfg.autoSyncDay ?? null,
+    pendingReason: cfg.pendingReason ?? (cfg.url && epoch > (cfg.syncedEpoch ?? 0) ? "local_changes" : null),
   };
 }
 
@@ -260,16 +74,35 @@ export async function loadWebDavSettings() {
  * @param {{ url: string, username: string, password: string, etag?: string|null, lastSyncAt?: string|null, autoSync?: boolean, autoSyncDay?: string|null }} cfg
  */
 export async function saveWebDavSettings(cfg) {
-  await prefs.save({
-    webdav: {
-      url: normalizeWebDavUrl(cfg.url),
-      username: cfg.username.trim(),
-      password: cfg.password,
-      etag: cfg.etag ?? null,
-      lastSyncAt: cfg.lastSyncAt ?? null,
-      autoSync: cfg.autoSync === true,
-      autoSyncDay: cfg.autoSyncDay ?? null,
-    },
+  const url = normalizeWebDavUrl(cfg.url);
+  const username = cfg.username.trim();
+  const tx = (await getDatabase()).transaction("prefs", "readwrite");
+  const store = tx.objectStore("prefs");
+  await commitAfterReads(tx, [store.get("singleton")], raw => {
+    const current = raw?.webdav;
+    const same = current?.url === url && current?.username === username;
+    store.put({ id: "singleton", ...raw, webdav: {
+      ...(same ? current : {}), url, username, password: cfg.password, autoSync: cfg.autoSync === true,
+      autoSyncDay: same ? cfg.autoSyncDay ?? current.autoSyncDay : null,
+    } });
+  });
+}
+
+async function recordExchange(cfg, pendingReason, snapshot = null, etag = null) {
+  const tx = (await getDatabase()).transaction(["prefs", "collectionEpochs"], "readwrite");
+  const store = tx.objectStore("prefs");
+  return commitAfterReads(tx, [store.get("singleton"), tx.objectStore("collectionEpochs").get("sync")], (raw, epoch) => {
+    const current = raw?.webdav;
+    if (current?.url !== cfg.url || current.username !== cfg.username || current.password !== cfg.password) return "settings";
+    const webdav = { ...current, pendingReason };
+    if (snapshot) {
+      webdav.lastSyncAt = new Date().toISOString();
+      webdav.etag = etag;
+      webdav.syncedEpoch = snapshot.epoch;
+      if (snapshot.epoch !== (epoch?.epoch ?? 0)) webdav.pendingReason = "local_changes";
+    }
+    store.put({ ...raw, webdav });
+    return webdav.pendingReason;
   });
 }
 
@@ -295,114 +128,74 @@ export function webDavBasicAuthHeader(username, password) {
  */
 export function normalizeEtagForIfMatch(etag) {
   const trimmed = (etag ?? "").trim();
-  if (trimmed.toUpperCase().startsWith("W/")) return trimmed.slice(2).trimStart();
-  return trimmed;
+  return /^"[^"\x00-\x20\x7f]*"$/.test(trimmed) ? trimmed : "";
 }
 
-/**
- * PUT precondition headers from a prior GET.
- * Missing ETag on an existing file must not use If-None-Match: * (create-only).
- * @param {string|null|undefined} etag
- * @param {boolean} notFound
- * @returns {Record<string, string>}
- */
+/** @returns {Record<string, string>|null} */
 export function webDavPutPreconditionHeaders(etag, notFound) {
   if (notFound) return { "If-None-Match": "*" };
   const normalized = normalizeEtagForIfMatch(etag);
-  if (normalized) return { "If-Match": normalized };
-  return {};
+  return normalized ? { "If-Match": normalized } : null;
 }
 
-/**
- * Pull-merge-push against the configured WebDAV URL.
- * @returns {Promise<{ ok: boolean, message: string }>}
- */
+export function pendingMessage(reason) {
+  switch (reason) {
+    case "weak_etag": return "待同步。请配置 WebDAV 服务返回强 ETag 后重试。";
+    case "missing_etag": return "待同步。请检查服务器 ETag 和跨域响应头暴露配置。";
+    case "conflict": return "远端仍在更新，本地更改待同步，请稍后重试。";
+    case "invalid": return "远端文档格式错误，请检查文件后重试。";
+    case "settings": return "同步配置已更新，请重新同步。";
+    case "local_changes": return "有新的本地更改待同步。";
+    case "storage": return "无法合并本地数据，请检查存储空间和文档格式。";
+    default: return "同步未完成，请检查网络和服务器后重试。";
+  }
+}
+
 export async function syncWebDavNow() {
   const cfg = await loadWebDavSettings();
   cfg.url = normalizeWebDavUrl(cfg.url);
-  if (!cfg.url || !cfg.username || !cfg.password) {
-    return { ok: false, message: "Configure WebDAV URL, username, and password first" };
-  }
+  if (!cfg.url || !cfg.username || !cfg.password) return { ok: false, message: "请先配置 WebDAV。" };
   const auth = webDavBasicAuthHeader(cfg.username, cfg.password);
-  let remoteText = null;
-  let etag = cfg.etag;
-  let notFound = false;
-  const getRes = await fetch(cfg.url, { headers: { Authorization: auth } });
-  if (getRes.status === 404) {
-    remoteText = null;
-    etag = null;
-    notFound = true;
-  } else if (!getRes.ok) {
-    return { ok: false, message: `WebDAV GET failed: HTTP ${getRes.status}` };
-  } else {
-    remoteText = await getRes.text();
-    // Prefer GET ETag; fall back to stored (browsers often hide ETag without CORS expose).
-    etag = getRes.headers.get("ETag") ?? etag;
+  const db = await getDatabase();
+  async function pending(reason, detail = "") {
+    await recordExchange(cfg, reason);
+    return { ok: false, message: pendingMessage(reason) + detail };
   }
-
-  const local = await buildLocalSyncDocument();
-  let merged = local;
-  if (remoteText) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let remote, text;
     try {
-      merged = mergeSyncDocuments(local, parseSyncDocument(JSON.parse(remoteText)));
-    } catch (err) {
-      return { ok: false, message: err instanceof Error ? err.message : "Invalid remote sync document" };
+      remote = await fetch(cfg.url, { cache: "no-store", headers: { Authorization: auth } });
+      if (remote.ok) text = await remote.text();
+    } catch { return pending("network"); }
+    const missing = remote.status === 404;
+    if (!missing && !remote.ok) return pending("get", " HTTP " + remote.status);
+    const etag = remote.headers.get("ETag");
+    const condition = webDavPutPreconditionHeaders(etag, missing);
+    if (!condition) return pending(etag?.trim() ? "weak_etag" : "missing_etag");
+    let snapshot;
+    if (missing) {
+      snapshot = await readSyncSnapshot(db);
+    } else {
+      let incoming;
+      try { incoming = parseSyncDocument(JSON.parse(text)); }
+      catch { return pending("invalid"); }
+      try { snapshot = await mergeRemoteSyncDocument(db, incoming); }
+      catch { return pending("storage"); }
     }
-  }
-  await applySyncDocument(merged);
-  const body = JSON.stringify(merged, null, 2);
-
-  /** @type {Record<string, string>} */
-  const putHeaders = {
-    Authorization: auth,
-    "Content-Type": "application/json; charset=utf-8",
-    ...webDavPutPreconditionHeaders(etag, notFound),
-  };
-
-  let putRes = await fetch(cfg.url, { method: "PUT", headers: putHeaders, body });
-  if (putRes.status === 412) {
-    const again = await fetch(cfg.url, { headers: { Authorization: auth } });
-    if (!again.ok) return { ok: false, message: `Conflict re-fetch failed: HTTP ${again.status}` };
-    const againText = await again.text();
-    const againEtag = again.headers.get("ETag") ?? etag;
-    const againNotFound = false;
+    let put;
     try {
-      merged = mergeSyncDocuments(await buildLocalSyncDocument(), parseSyncDocument(JSON.parse(againText)));
-    } catch (err) {
-      return { ok: false, message: err instanceof Error ? err.message : "Invalid remote after conflict" };
-    }
-    await applySyncDocument(merged);
-    const retryBody = JSON.stringify(merged, null, 2);
-    /** @type {Record<string, string>} */
-    const retryHeaders = {
-      Authorization: auth,
-      "Content-Type": "application/json; charset=utf-8",
-      ...webDavPutPreconditionHeaders(againEtag, againNotFound),
-    };
-    putRes = await fetch(cfg.url, { method: "PUT", headers: retryHeaders, body: retryBody });
-    if (putRes.status === 412) {
-      // Broken/weak/hidden ETags: overwrite once after merge.
-      putRes = await fetch(cfg.url, {
+      put = await fetch(cfg.url, {
         method: "PUT",
-        headers: {
-          Authorization: auth,
-          "Content-Type": "application/json; charset=utf-8",
-        },
-        body: retryBody,
+        headers: { Authorization: auth, "Content-Type": "application/json; charset=utf-8", ...condition },
+        body: JSON.stringify(snapshot.document),
       });
-    }
-    if (putRes.status === 412) return { ok: false, message: "WebDAV conflict persisted; try again" };
-    if (!putRes.ok) return { ok: false, message: `WebDAV PUT failed: HTTP ${putRes.status}` };
-    etag = putRes.headers.get("ETag") ?? againEtag;
-  } else if (!putRes.ok) {
-    return { ok: false, message: `WebDAV PUT failed: HTTP ${putRes.status}` };
-  } else {
-    etag = putRes.headers.get("ETag") ?? etag;
+    } catch { return pending("network"); }
+    if (put.status === 412) continue;
+    if (!put.ok) return pending("put", " HTTP " + put.status);
+    const reason = await recordExchange(cfg, null, snapshot, put.headers.get("ETag"));
+    return { ok: !reason, message: reason ? pendingMessage(reason) : "已同步到 WebDAV。" };
   }
-
-  const lastSyncAt = new Date().toISOString();
-  await saveWebDavSettings({ ...cfg, etag, lastSyncAt });
-  return { ok: true, message: "Synced with WebDAV" };
+  return pending("conflict");
 }
 
 /**
