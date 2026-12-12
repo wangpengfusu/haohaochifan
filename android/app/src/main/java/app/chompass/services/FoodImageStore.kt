@@ -130,7 +130,8 @@ class FoodImageStore(context: Context) {
         val referenced = referencedFilenames.mapTo(mutableSetOf()) { File(it).name }
 
         dir.listFiles()
-            ?.filter { it.isFile && it.name !in referenced && !it.name.endsWith(".tmp") }
+            ?.filter { it.isFile && it.name !in referenced &&
+                (!it.name.endsWith(".tmp") || System.currentTimeMillis() - it.lastModified() > 86_400_000L) }
             ?.forEach { delete(it.name) }
 
         // A crash can leave a thumbnail without its full-size image.

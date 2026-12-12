@@ -179,7 +179,11 @@ class FoodWriteRecoveryTest {
         FoodArchive.create(store, images).write(buffer, images)
         val restored = FoodArchive.read(buffer.toByteArray().inputStream())
         assertEquals(note, restored.tasks.single().task())
-        store.commitMeal(note, MealAction.CONFIRM, entry())
+        val stale = store.commitMeal(note, MealAction.SAVE)
+        store.restoreDiary(restored.preview(store), buffer.toByteArray().inputStream(), images)
+        assertTrue(runCatching { store.commitMeal(stale, MealAction.CONFIRM, entry()) }.exceptionOrNull() is MealConflict)
+        val current = requireNotNull(store.chatStore.database.meals().get(note.id)).task()
+        store.commitMeal(current, MealAction.CONFIRM, entry())
         assertEquals(1, store.foodEntries.first().size)
         assertFalse(store.chatStore.database.meals().hasNote(note.day))
     }

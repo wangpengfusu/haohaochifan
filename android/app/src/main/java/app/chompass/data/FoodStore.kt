@@ -29,7 +29,7 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
         entry.timestamp.atZone(zone).toLocalDate().toString(), json.encodeToString(entry),
     )
 
-    private fun decode(row: FoodRow) = json.decodeFromString<FoodEntry>(row.content)
+    internal fun decode(row: FoodRow) = json.decodeFromString<FoodEntry>(row.content)
     suspend fun state() = checkNotNull(dao.state())
     suspend fun entry(id: String) = dao.entry(id)?.let(::decode)
     suspend fun all() = dao.all().map(::decode)

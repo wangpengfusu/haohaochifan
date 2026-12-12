@@ -405,7 +405,16 @@ export class CoachView extends HTMLElement {
     }
 
     if (!requestText && (handlesMeal(text) || image && /菜单|挑一道|选餐|预算/.test(text))) {
-      await fromCoach(text, image);
+      if (this.openingMeal) return;
+      this.openingMeal = true;
+      try {
+        await fromCoach(text, image);
+      } catch {
+        this.querySelector("#coach-status").textContent = "餐食读取失败，请重试。";
+        return;
+      } finally {
+        this.openingMeal = false;
+      }
       this.draftText = "";
       this.photo = null;
       retainedDraft = null;

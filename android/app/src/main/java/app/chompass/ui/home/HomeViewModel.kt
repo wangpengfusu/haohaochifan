@@ -3921,9 +3921,21 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             val logged = legacyMeal(updated)
             try {
                 container.prefs.commitMeal(old.copy(day = logged.day, draft = logged.draft), MealAction.CONFIRM, updated)
-                container.foodRepository.retryPendingHealthWrites()
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: MealConflict) {
-                // An edit or another confirmation won. The observed diary supplies the current row.
+                _ui.update { it.copy(error = "安排已更新，请核对当前记录。") }
+                return@launch
+            } catch (_: Exception) {
+                _ui.update { it.copy(error = "保存未完成，请检查记录后重试。") }
+                return@launch
+            }
+            try {
+                container.foodRepository.retryPendingHealthWrites()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                markHealthSyncFailed()
             }
         }
     }

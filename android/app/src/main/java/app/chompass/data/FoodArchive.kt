@@ -207,9 +207,13 @@ internal suspend fun PreferencesStore.restoreDiary(
         try {
             chatStore.database.withTransaction {
                 val meals = chatStore.database.meals()
+                val previous = meals.all().associate { it.id to it.revision }
                 meals.clearReceipts()
                 meals.clear()
-                data.tasks.forEach { meals.put(it) }
+                for (row in data.tasks) {
+                    val revision = maxOf(row.revision, (previous[row.id] ?: 0L) + 1)
+                    meals.put(row.task().copy(revision = revision).row())
+                }
                 data.receipts.forEach { meals.receipt(it) }
                 dao.clearEntries()
                 dao.clearEffects()

@@ -47,7 +47,6 @@ internal fun MealPanel(
     logged: List<FoodEntry> = emptyList(),
 ) {
     val prefs = container.prefs
-    val scope = rememberCoroutineScope()
     val flow = remember(day, onDiary == null) { prefs.chatStore.database.meals().visible(day.toString().takeIf { onDiary == null }) }
     val rows by flow.collectAsState(initial = emptyList())
     val tasks = remember(rows, day, logged, onDiary != null) {
@@ -137,7 +136,7 @@ internal fun MealPanel(
                     MealStage.NOTE -> "已记下，营养待补。"
                     else -> "已更新"
                 }
-                scope.launch {
+                container.applicationScope.launch {
                     runCatching { container.foodRepository.retryPendingHealthWrites() }
                     if (task.photo != null || result.stage == MealStage.CLOSED || result.stage == MealStage.EATEN)
                         runCatching { container.foodRepository.pruneOrphanedImages() }
@@ -239,7 +238,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     }, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = ::close, enabled = !busy) { Text("关闭") }
                 }
-                if (image != null) Image(image!!, "原图", Modifier.fillMaxWidth().heightIn(max = 300.dp))
+                image?.let { Image(it, "原图", Modifier.fillMaxWidth().heightIn(max = 300.dp)) }
                 if (!eaten && !pending) {
                     Row(Modifier.horizontalScroll(rememberScrollState())) {
                         TextButton(enabled = !busy, onClick = {
