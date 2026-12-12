@@ -831,7 +831,7 @@ export const de = Object.freeze({
   "settings.data.import_body": "Körper-JSON importieren",
   "settings.data.import_diary": "Tagebuch-JSON importieren",
   "settings.data.import_failed_msg": "Import fehlgeschlagen: {msg}",
-  "settings.data.imported_body": "{weights} Gewichte, {bodyFat} Körperfett- und {measurements} Maße importiert.",
+  "settings.data.imported_body": "{weights} Gewichte, {bodyFat} Körperfettwerte, {measurements} Maße und {composition} Körperanalysewerte importiert.",
   "settings.data.imported_entries": "{count} Essenseinträge importiert.",
   "settings.data.intro": "Formate entsprechen der Android-App. Daten lassen sich frei zwischen beiden verschieben.",
   "settings.data.range_30d": "Letzte 30 Tage",

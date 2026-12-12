@@ -6,12 +6,9 @@ import {
   profile as profileStore,
   foodEntries,
   weights,
-  bodyFat,
-  measurements,
   water,
   nicotine,
   caffeine,
-  dailyNotes,
   prefs,
   goalJournal,
   untrackedDays,
@@ -31,15 +28,7 @@ import {
 import { rebalanceGoalMacros } from "../lib/chompass-core/macro-balance.js";
 import { clampNoteText } from "../lib/chompass-core/clamp-note.js";
 import { computeWeightForecast } from "../lib/chompass-core/forecast.js";
-import { exportDiary, importDiary, importDiaryUntracked } from "../lib/chompass-core/diary-format.js";
-import { exportBodyMetrics, importBodyMetrics } from "../lib/chompass-core/body-metrics-format.js";
-
-import {
-  exportDiaryMarkdown,
-  exportDiaryCsv,
-  exportBodyMetricsCsv,
-  filterDiaryRange,
-} from "../lib/chompass-core/export-text.js";
+import { exportDiaryFile, exportBodyFile, importBodyFile, importDiaryFile } from "../features/settings/data-files.js";
 import { CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS } from "../lib/chompass-core/models.js";
 import { PROVIDERS, modelSelectOptionsHtml, resolveProviderModel, visionModelOptionsHtml, isInsecureHttpUrl } from "../lib/ai/providers.js";
 import { saveProviderKey, deleteProviderKey, listConfiguredProviders, loadProviderKey } from "../lib/ai/key-storage.js";
@@ -54,7 +43,7 @@ import {
 import { openConfirm } from "../lib/ui/dialog.js";
 import { subpageBar, bindSubpageBack } from "../lib/ui/subpage.js";
 import { bindLuliArchive } from "../features/settings/luli-archive.js";
-import { downloadJson, downloadText } from "../lib/download.js";
+import { downloadJson } from "../lib/download.js";
 import {
   buildLocalSyncDocument,
   importAndMergeSyncDocument,
@@ -97,7 +86,7 @@ import {
   MIN_PROFILES,
   MAX_PROFILES,
 } from "../lib/chompass-core/macro-plan-edit.js";
-import { resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
+import { resolveDay } from "../lib/chompass-core/macro-plan.js";
 import { applyPhase, removePhase, validatePhase, phaseAdherence, MAX_SPAN_DAYS } from "../lib/chompass-core/goal-phase-edit.js";
 import { applyingAiGoalsToPlan } from "../lib/chompass-core/macro-plan-edit.js";
 import { refreshGoalJournal } from "../lib/goal-journal-store.js";
@@ -1817,10 +1806,16 @@ export class SettingsView extends HTMLElement {
         <a href="#/settings?section=sync">${t("settings.sync.title")} <span>${t("settings.data.sync_hint")}</span></a>
       </nav>`;
     bindLuliArchive(this, zh);
-    this.querySelector("#export-diary")?.addEventListener("click", () => this.onExportDiary());
-    this.querySelector("#export-body")?.addEventListener("click", () => this.onExportBodyMetrics());
-    this.querySelector("#import-diary")?.addEventListener("change", (ev) => this.onImportDiary(ev));
-    this.querySelector("#import-body")?.addEventListener("change", (ev) => this.onImportBodyMetrics(ev));
+    const choice = id => {
+      const select = this.querySelector(`#${id}`);
+      return select instanceof HTMLSelectElement ? select.value : undefined;
+    };
+    const status = this.querySelector("#import-status");
+    this.querySelector("#export-diary")?.addEventListener("click", () =>
+      exportDiaryFile(choice("export-format"), choice("export-range")));
+    this.querySelector("#export-body")?.addEventListener("click", () => exportBodyFile(choice("body-format")));
+    this.querySelector("#import-diary")?.addEventListener("change", ev => importDiaryFile(ev.target, status));
+    this.querySelector("#import-body")?.addEventListener("change", ev => importBodyFile(ev.target, status));
     this.querySelector("#clear-all")?.addEventListener("click", async () => {
       const ok = await openConfirm({
         title: t("settings.data.clear_title"),
@@ -2256,95 +2251,6 @@ export class SettingsView extends HTMLElement {
     await deleteProviderKey(provider);
     this._aiFlash = t("settings.ai.key_removed");
     this.render();
-  }
-
-  async onExportDiary() {
-    const format = /** @type {HTMLSelectElement|null} */ (this.querySelector("#export-format"))?.value || "json";
-    const range = /** @type {HTMLSelectElement|null} */ (this.querySelector("#export-range"))?.value || "all";
-    const allEntries = await foodEntries.all();
-    const entries = filterDiaryRange(allEntries, /** @type {any} */ (range));
-    const prof = await profileStore.load();
-    const dates = entries.map((e) => e.date).sort();
-    const dateRange = { start: dates[0] ?? "", end: dates[dates.length - 1] ?? "" };
-    const targets = prof ? dailyTargets(prof) : null;
-    const journal = await goalJournal.all();
-    const allNotes = await dailyNotes.all();
-    const notes = allNotes
-      .filter((n) => n.date >= dateRange.start && n.date <= dateRange.end)
-      .map((n) => ({ date: n.date, text: n.text }));
-    if (format === "csv") {
-      await downloadText(exportDiaryCsv(entries), `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.csv`, "text/csv");
-      return;
-    }
-    if (format === "md") {
-      await downloadText(
-        exportDiaryMarkdown(entries, dateRange, targets, notes),
-        `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.md`,
-        "text/markdown"
-      );
-      return;
-    }
-    /** @type {Record<string, {calories: number, proteinG: number, carbsG: number, fatG: number}>} */
-    const targetsByDay = {};
-    if (prof && targets) {
-      // Day types (#60): journal-first (frozen actuals for past days), live
-      // resolution for gaps/today — matches the Android DiaryExporter.
-      const today = todayIso();
-      for (const e of entries) {
-        if (!targetsByDay[e.date]) {
-          targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today).targets;
-        }
-      }
-    }
-    const untracked = await untrackedDays.all();
-    const doc = exportDiary({ entries, targets: targetsByDay, dateRange, notes, untrackedDays: untracked });
-    await downloadJson(doc, `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.json`);
-  }
-
-  async onExportBodyMetrics() {
-    const format = /** @type {HTMLSelectElement|null} */ (this.querySelector("#body-format"))?.value || "json";
-    const [w, bf, m] = await Promise.all([weights.all(), bodyFat.all(), measurements.all()]);
-    if (format === "csv") {
-      await downloadText(exportBodyMetricsCsv({ weights: w, bodyFat: bf, measurements: m }), "好好吃饭-Body-Metrics.csv", "text/csv");
-      return;
-    }
-    const doc = exportBodyMetrics({ weights: w, bodyFat: bf, measurements: m });
-    await downloadJson(doc, `好好吃饭-Weight-Import.json`);
-  }
-
-  async onImportDiary(ev) {
-    const file = ev.target.files?.[0];
-    if (!file) return;
-    const status = this.querySelector("#import-status");
-    try {
-      const doc = JSON.parse(await file.text());
-      const entries = importDiary(doc);
-      await foodEntries.putAll(entries);
-      const untracked = importDiaryUntracked(doc);
-      await Promise.all(untracked.dates.map((date) => untrackedDays.put({
-        date,
-        kcal: untracked.kcalByDate[date] ?? null,
-      })));
-      if (status) status.textContent = t("settings.data.imported_entries", { count: entries.length });
-    } catch (err) {
-      if (status) status.textContent = t("settings.data.import_failed_msg", { msg: err.message });
-    }
-    ev.target.value = "";
-  }
-
-  async onImportBodyMetrics(ev) {
-    const file = ev.target.files?.[0];
-    if (!file) return;
-    const status = this.querySelector("#import-status");
-    try {
-      const doc = JSON.parse(await file.text());
-      const { weights: w, bodyFat: bf, measurements: m } = await importBodyMetrics(doc);
-      await Promise.all([...w.map((r) => weights.put(r)), ...bf.map((r) => bodyFat.put(r)), ...m.map((r) => measurements.put(r))]);
-      if (status) status.textContent = t("settings.data.imported_body", { weights: w.length, bodyFat: bf.length, measurements: m.length });
-    } catch (err) {
-      if (status) status.textContent = t("settings.data.import_failed_msg", { msg: err.message });
-    }
-    ev.target.value = "";
   }
 }
 

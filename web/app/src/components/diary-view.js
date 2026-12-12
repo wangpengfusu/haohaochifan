@@ -3,6 +3,8 @@ import { bodyFacts } from "../lib/coach-guide.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
 import { coverageFor, coveragePicker, markCoverage } from "../features/diary/coverage.js";
+import { deleteMeal } from "../features/diary/meal-actions.js";
+import { WriteConflict } from "../lib/sync-storage.js";
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
 import { dailyTargets, estimatedDailyActiveCalories } from "../lib/chompass-core/formulas.js";
 import { CAFFEINE_KIND_MG, CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, dailyNoteIdFor } from "../lib/chompass-core/models.js";
@@ -547,8 +549,6 @@ export class DiaryView extends HTMLElement {
     super();
     this.date = loadHomeDate();
     this.fabOpen = false;
-    /** @type {import('../lib/chompass-core/models.js').FoodEntry|null} */
-    this._undoEntry = null;
     /** @type {ReturnType<typeof openSheet> | null} */
     this._sheet = null;
     /** @type {string|null} */
@@ -2093,14 +2093,23 @@ export class DiaryView extends HTMLElement {
         </div>
         <button type="button" class="btn btn--primary" data-copy-confirm>${t("diary.copy_to_today")}</button>`,
     });
-    sheet.body.querySelector("[data-copy-confirm]")?.addEventListener("click", async () => {
-      const ids = [...sheet.body.querySelectorAll("[data-copy-id]:checked")].map((el) => el.getAttribute("data-copy-id"));
-      const meal = guessMealTypeFromPrefs(await prefs.load());
-      const copies = dayEntries.filter(x => ids.includes(x.id)).map(e => duplicatedForLogging(e, this.date, undefined, meal));
-      await foodEntries.putAll(copies);
-      sheet.close();
-      parentSheet.close();
-      this.render();
+    const confirm = sheet.body.querySelector("button[data-copy-confirm]");
+    if (!(confirm instanceof HTMLButtonElement)) return;
+    confirm.addEventListener("click", async () => {
+      if (confirm.disabled) return;
+      confirm.disabled = true;
+      try {
+        const ids = new Set([...sheet.body.querySelectorAll("[data-copy-id]:checked")].map(el => el.getAttribute("data-copy-id")));
+        const destination = this.date;
+        const meal = guessMealTypeFromPrefs(await prefs.load());
+        const copies = dayEntries.filter(x => ids.has(x.id)).map(e => duplicatedForLogging(e, destination, undefined, meal));
+        await foodEntries.putAll(copies);
+        sheet.close();
+        parentSheet.close();
+        this.render();
+      } finally {
+        confirm.disabled = false;
+      }
     });
   }
 
@@ -2446,13 +2455,16 @@ export class DiaryView extends HTMLElement {
   }
 
   async deleteEntry(entry) {
-    this._undoEntry = entry;
-    await foodEntries.delete(entry.id);
+    const onError = error => {
+      if (!(error instanceof WriteConflict)) throw error;
+      showToast(error.message);
+      this.render();
+    };
+    const undo = await deleteMeal(entry).catch(onError);
+    if (!undo) return;
     this.render();
     showUndoToast(t("toast.deleted"), async () => {
-      if (this._undoEntry) await foodEntries.put(this._undoEntry);
-      this._undoEntry = null;
-      this.render();
+      await undo().then(() => this.render(), onError);
     });
   }
 

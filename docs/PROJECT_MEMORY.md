@@ -238,6 +238,10 @@ PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompl
 
 [PWA 构建](../web/build-release.mjs) 用源码提交、清单、构建器及 worker 生成版本路径，入口与已安装应用共用根作用域。[发布脚本](../scripts/deploy_pages.sh) 从上次成功发布的本地快照或 PAGES_PREVIOUS_APP 读取前版，保留前版静态资源。[离线测试](../tools/ui-tests/release-browser.mjs) 同时运行两个版本的窗口，覆盖断网后懒加载。
 
+## Web 文件导入与撤销（2026-12-12）
+
+设置页的[数据文件工作流](../web/app/src/features/settings/data-files.js) 将日记、尚未写过的日期笔记、未跟踪标记或四类身体指标交给 [importRecords](../web/app/src/lib/sync-storage.js)，在一个 IndexedDB 事务内维护业务记录、修订和回执。身体指标 JSON 按是否有体成分行选择 1.0 或 1.1。日期范围导出以本地自然日为准。[删除撤销](../web/app/src/features/diary/meal-actions.js) 只恢复该次删除对应的版本。
+
 ## 集合同步与记忆恢复（2026-12-12）
 
 Android [集合写入](../android/app/src/main/java/app/chompass/data/SyncCollections.kt) 在同一目录下共用月桶缓存与集合锁，先取集合锁，再取记餐锁。月桶、食谱、收藏和目标日记通过存储层更新修订。导入与 WebDAV 在锁外合并，再复核快照 epoch，最多三次。照片回写核对原图和引用。集合锁提供进程内协调，月文件与 Room 间仍缺跨文件断电回放。

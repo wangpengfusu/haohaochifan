@@ -46,6 +46,58 @@ async function migrate() {
     doc.food_entries[0].deleted_at, legacy, Boolean((await db.prefs.load()).planProposal)];
 }
 
+async function fileImportsAndUndo() {
+  const db = await import("./src/lib/db.js");
+  const { importRecords, WriteConflict } = await import("./src/lib/sync-storage.js");
+  const { importDiaryFile, importBodyFile } = await import("./src/features/settings/data-files.js");
+  const { deleteMeal } = await import("./src/features/diary/meal-actions.js");
+  const { exportDiary } = await import("./src/lib/chompass-core/diary-format.js");
+  const { exportBodyMetrics } = await import("./src/lib/chompass-core/body-metrics-format.js");
+  const check = (ok, label) => { if (!ok) throw new Error(label); };
+  const date = "2026-11-30";
+  const meal = { name: "test", id: "undo-test", date, time: "08:00", mealType: "breakfast",
+    calories: 100, proteinG: 8, fatG: 4, carbsG: 8, source: "manual" };
+  const records = { foodEntries: [meal], untrackedDays: [{ date, kcal: 400 }],
+    weights: [{ id: "import-weight", date, weightKg: 60 }] };
+  const connection = await db.getDatabase();
+  const add = IDBObjectStore.prototype.add;
+  IDBObjectStore.prototype.add = function (...args) {
+    if (this.name === "commandReceipts") throw new DOMException("quota", "QuotaExceededError");
+    return add.apply(this, args);
+  };
+  try {
+    check(await importRecords(connection, records, "retry-import").then(() => false, () => true), "abort import");
+  } finally {
+    IDBObjectStore.prototype.add = add;
+  }
+  const find = async name => (await db.rawStore(name)).get(name === "weights" ? "import-weight" : date);
+  check(!await find("weights") && !await find("untrackedDays") &&
+    (await db.foodEntries.readVersioned(meal.id)).revision === 0, "partial import");
+  const saved = await importRecords(connection, records, "retry-import");
+  const replay = await importRecords(connection, records, "retry-import");
+  check(saved.changed.length === 2 && saved.committedAt === replay.committedAt &&
+    (await db.foodEntries.readVersioned(meal.id)).revision === 1, "import replay");
+  const undo = await deleteMeal(meal);
+  await undo();
+  const undoAgain = await deleteMeal(meal);
+  await db.foodEntries.put({ ...meal, name: "edited" });
+  for (const action of [undoAgain, () => deleteMeal(meal)]) {
+    check(await action().then(() => false, error => error instanceof WriteConflict), "stale diary action");
+  }
+  check((await db.foodEntries.readVersioned(meal.id)).entry.name === "edited", "stale undo");
+  const input = doc => ({ files: [new File([JSON.stringify(doc)], "test.json")] });
+  const body = exportBodyMetrics({ weights: [], bodyFat: [], measurements: [],
+    bodyComposition: [{ id: "import-composition", date, boneMassKg: 2.8 }] });
+  const status = {};
+  await importBodyFile(input(body), status);
+  check((await db.bodyComposition.all()).some(row => row.boneMassKg === 2.8), "body composition import");
+  const diary = text => exportDiary({ entries: [], dateRange: { start: date, end: date }, notes: [{ date, text }] });
+  await importDiaryFile(input(diary("original")), status);
+  await importDiaryFile(input(diary("old file")), status);
+  check((await db.dailyNotes.all()).some(row => row.date === date && row.text === "original"), "note merge");
+  return true;
+}
+
 async function exerciseStorage() {
   const db = await import("./src/lib/db.js");
   const sync = await import("./src/lib/sync.js");
@@ -339,6 +391,8 @@ try {
     console.log("WebDAV validators, bounded conflicts and edit during PUT passed");
     assert.ok(await evaluate(js, contextAndArchive));
     console.log("Context expiry, coverage, manifest isolation, stale restore and archive round trip passed");
+    assert.ok(await evaluate(js, fileImportsAndUndo));
+    console.log("Multi-store import abort, replay, composition, note merge and versioned undo passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     await call("Network.enable");
     await call("Network.setCacheDisabled", { cacheDisabled: true });

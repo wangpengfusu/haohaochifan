@@ -151,22 +151,75 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
     }
     guard?.verify(previous.slice(ids.length));
     if (options.expectedEpoch != null && (scope?.epoch ?? 0) !== options.expectedEpoch) throw new WriteConflict();
-    const changed = inputs.map(({ key, entry, expectedRevision }, index) => {
-      const old = previous[index];
-      if (expectedRevision != null && (old?.revision ?? 0) !== expectedRevision) throw new WriteConflict();
-      const entityId = ids[index];
-      const revision = (old?.revision ?? 0) + 1;
-      const last = Date.parse(old?.updatedAt);
-      const updatedAt = new Date(Math.max(Date.now(), Number.isFinite(last) ? last + 1 : 0)).toISOString();
-      const store = tx.objectStore(name);
-      if (entry == null) store.delete(key);
-      else store.put(kind === journal ? { ...entry, id: entityId } : entry);
-      revisions.put({ kind, entityId, revision, updatedAt, deletedAt: entry == null ? updatedAt : null });
-      return { kind, id: entityId, revision };
-    });
+    const changed = inputs.map((input, index) =>
+      writeChange(tx, name, kind, input, ids[index], previous[index]));
     bumpEpoch(epochs, scope, kind);
     bumpEpoch(epochs, sync, "sync");
     const receipt = { operationId, commandType: name, committedAt: new Date().toISOString(), changed };
+    receipts.add({ operationId, payloadHash: hash, receipt });
+    return receipt;
+  });
+}
+
+function writeChange(tx, name, kind, { key, entry, expectedRevision = undefined }, entityId, old) {
+  if (expectedRevision != null && (old?.revision ?? 0) !== expectedRevision) throw new WriteConflict();
+  const revision = (old?.revision ?? 0) + 1;
+  const last = Date.parse(old?.updatedAt);
+  const updatedAt = new Date(Math.max(Date.now(), Number.isFinite(last) ? last + 1 : 0)).toISOString();
+  const store = tx.objectStore(name);
+  if (entry == null) store.delete(key);
+  else store.put(kind === journal ? { ...entry, id: entityId } : entry);
+  tx.objectStore("entityRevisions").put({ kind, entityId, revision, updatedAt, deletedAt: entry == null ? updatedAt : null });
+  return { kind, id: entityId, revision };
+}
+
+/** The settings file import must commit every collection, day flag and revision together. */
+export async function importRecords(db, records, operationId = crypto.randomUUID()) {
+  const input = structuredClone(records);
+  const days = input.untrackedDays ?? [];
+  const groups = [];
+  const allowed = new Set(["foodEntries", "weights", "bodyFat", "measurements", "bodyComposition", "dailyNotes", "untrackedDays"]);
+  if (Object.keys(input).some(name => !allowed.has(name))) throw new Error("Unsupported import collection");
+  for (const [name, kind] of SYNC_COLLECTIONS) {
+    if (!input[name]?.length) continue;
+    // Old body files may repeat an ID. Preserve the last row, as sequential puts did.
+    const rows = new Map(input[name].map(row => [row.id, row]));
+    for (const key of rows.keys()) {
+      if (typeof key !== "string" || !key) throw new Error("Missing record ID");
+    }
+    groups.push({ name, kind, rows });
+  }
+  if (!groups.length && !days.length) return;
+  const hash = await payloadHash({ command: "import", input });
+  const stores = ["entityRevisions", "collectionEpochs", "commandReceipts", ...groups.map(group => group.name)];
+  if (days.length) stores.push("untrackedDays");
+  const tx = db.transaction(stores, "readwrite");
+  const revisions = tx.objectStore("entityRevisions");
+  const epochs = tx.objectStore("collectionEpochs");
+  const receipts = tx.objectStore("commandReceipts");
+  const pending = groups.map(({ name, kind, rows }) => ({
+    name, kind, scope: epochs.get(kind),
+    changes: Array.from(rows, ([key, entry]) => ({ key, entry, old: revisions.get([kind, key]) })),
+  }));
+  // These two requests run after all the revision reads, even on very large imports.
+  return commitAfterReads(tx, [receipts.get(operationId), epochs.get("sync")], (prior, sync) => {
+    if (prior) {
+      if (prior.payloadHash !== hash) throw new WriteConflict();
+      return prior.receipt;
+    }
+    const changed = [];
+    for (const { name, kind, scope, changes } of pending) {
+      const count = changed.length;
+      for (const { key, entry, old } of changes) {
+        // Day notes have one deterministic ID per date. Keep existing notes and deletions.
+        if (name === "dailyNotes" && old.result) continue;
+        changed.push(writeChange(tx, name, kind, { key, entry }, key, old.result));
+      }
+      if (changed.length > count) bumpEpoch(epochs, scope.result, kind);
+    }
+    for (const day of days) tx.objectStore("untrackedDays").put(day);
+    if (changed.length) bumpEpoch(epochs, sync, "sync");
+    const receipt = { operationId, commandType: "import", committedAt: new Date().toISOString(), changed };
     receipts.add({ operationId, payloadHash: hash, receipt });
     return receipt;
   });
