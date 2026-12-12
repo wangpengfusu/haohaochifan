@@ -147,7 +147,7 @@ internal suspend fun PreferencesStore.clearAllImpl(tombstones: Map<String, SyncR
     val revisions = if (tombstones == null) emptyMap() else {
         val now = java.time.Instant.now().toString()
         val current = diary.revisions().mapValues { (_, rev) ->
-            if (rev.deletedAt == null) rev.copy(updatedAt = now, deletedAt = now) else rev
+            if (rev.deletedAt == null) nextRevision(rev, rev.copy(updatedAt = now, deletedAt = now)) else rev
         }.toMutableMap()
         tombstones.forEach { (id, revision) -> current.putIfAbsent(id, revision) }
         diary.all().forEach { entry ->

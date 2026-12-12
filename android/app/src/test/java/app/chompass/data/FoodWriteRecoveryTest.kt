@@ -401,6 +401,14 @@ class FoodWriteRecoveryTest {
         val saved = store.syncRevisions.first()
         assertTrue(Instant.parse(saved.getValue(id).updatedAt) > Instant.parse(future.updatedAt))
         assertEquals(favorite, saved[revisionKey("favorite", id)])
+
+        store.clearAll(emptyMap())
+        val removed = store.syncRevisions.first()
+        for ((key, previous) in saved) {
+            val tombstone = removed.getValue(key)
+            assertTrue(Instant.parse(tombstone.updatedAt) > Instant.parse(previous.updatedAt))
+            assertEquals(tombstone.updatedAt, tombstone.deletedAt)
+        }
     }
 
     @Test fun diaryArchiveRestoresNewWritesWithPhotosAfterConflictAndRollback() = runBlocking {
