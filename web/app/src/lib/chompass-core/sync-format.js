@@ -132,6 +132,9 @@ const MICRO_FIELDS = [
   ["caffeine_mg", "caffeineMg"],
 ];
 
+// Keep every optional nutrient on the wire, including nulls, in the canonical field order.
+const EMPTY_MICROS = Object.fromEntries(MICRO_FIELDS.map(([key]) => [key, null]));
+
 const SOURCE_TO_WIRE = {
   manual: "manually_edited",
   grounded: "grounded",
@@ -300,10 +303,12 @@ export function foodEntryToSyncWire(item, updatedAt, deletedAt = null) {
   if (instant) wire.timestamp = instant;
   // Sync 1.4 photo refs: omitted when empty (photo-less rows stay byte-compatible with 1.3).
   if (Array.isArray(item.photos) && item.photos.length) wire.photos = item.photos;
+  const result = { ...wire, ...EMPTY_MICROS };
   for (const [wireKey, modelKey] of MICRO_FIELDS) {
-    wire[wireKey] = round1(item[modelKey] ?? null);
+    const value = item[modelKey];
+    if (value != null) result[wireKey] = round1(value);
   }
-  return wire;
+  return result;
 }
 
 /**
