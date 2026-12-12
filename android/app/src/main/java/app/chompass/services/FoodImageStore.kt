@@ -47,8 +47,16 @@ class FoodImageStore(context: Context) {
         val filename = filenameFor(entryId)
         val fullBitmap = decodeSampled(bytes, FULL_IMAGE_MAX_DIMENSION)
         if (fullBitmap == null) return@runCatching null
-        FileOutputStream(File(dir, filename)).use { out ->
-            fullBitmap.compress(Bitmap.CompressFormat.JPEG, FULL_IMAGE_JPEG_QUALITY, out)
+        val temporary = File.createTempFile("meal-", ".tmp", dir)
+        try {
+            FileOutputStream(temporary).use { out ->
+                check(fullBitmap.compress(Bitmap.CompressFormat.JPEG, FULL_IMAGE_JPEG_QUALITY, out))
+                out.fd.sync()
+            }
+            java.nio.file.Files.move(temporary.toPath(), File(dir, filename).toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        } finally {
+            temporary.delete()
         }
         runCatching { writeThumbnail(filename, fullBitmap) }
         filename
@@ -122,7 +130,7 @@ class FoodImageStore(context: Context) {
         val referenced = referencedFilenames.mapTo(mutableSetOf()) { File(it).name }
 
         dir.listFiles()
-            ?.filter { it.isFile && it.name !in referenced }
+            ?.filter { it.isFile && it.name !in referenced && !it.name.endsWith(".tmp") }
             ?.forEach { delete(it.name) }
 
         // A crash can leave a thumbnail without its full-size image.

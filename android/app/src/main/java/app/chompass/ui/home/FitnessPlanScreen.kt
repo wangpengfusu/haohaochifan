@@ -189,6 +189,7 @@ fun FitnessPlanScreen(
                     modifier = Modifier.bringIntoViewRequester(calendar),
                 )
             }
+            WeeklyReviewCard(container.prefs, history, monday, today, selected)
             FitnessProfileCard(
                 container, today, thisMonday,
                 onUpdate = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
@@ -296,7 +297,7 @@ private fun TrainingWeek(
 ) {
     val dates = weekdays.map { monday.plusDays((it - 1).toLong()) }
     val schedule = dates.associateWith { history.training(it) }
-    fun isPlanned(date: LocalDate) = schedule[date]?.current != null
+    fun isPlanned(date: LocalDate) = schedule[date]?.current != null && schedule[date]?.prescription?.version?.source != "welcome"
     val done = dates.count { isPlanned(it) && it.toString() in completed }
     val total = dates.count { isPlanned(it) }
     val selectedPlan = schedule[selected]?.prescription?.plan

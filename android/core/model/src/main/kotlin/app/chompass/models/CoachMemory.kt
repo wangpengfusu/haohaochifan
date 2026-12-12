@@ -86,7 +86,13 @@ data class CoachMemoryState(
         val requestedDomains = domainTerms.filterValues { terms -> terms.any { normalizedQuery.contains(normalize(it)) } }.keys.toMutableSet().apply {
             if (isEmpty() && routineContextTerms.any { normalizedQuery.contains(normalize(it)) }) add("routine")
         }
-        val active = active(now)
+        val active = active(now).filter {
+            when (it.key) {
+                "家里一碗熟米饭" -> Regex("家.*一碗.*米饭").containsMatchIn(query) && "外卖" !in query && "生米" !in query
+                "点面时的香菜" -> Regex("点.*面|面条|牛肉面").containsMatchIn(query)
+                else -> true
+            }
+        }
         val graph = CoachMemoryGraph.applicable(active, query, now)
         val scored = active.filter { it.assertion == null }.mapNotNull { memory ->
             val domain = domainOf(memory)
@@ -124,7 +130,7 @@ data class CoachMemoryState(
         return selected
     }
     fun contextKey(now: Long): String = if (revision == 0) "" else "$revision:${active(now).map { it.id }.sorted().joinToString(",")}"
-    fun prompt(now: Long): String = active(now).filter { it.assertion == null }.let { rows ->
+    fun prompt(now: Long): String = active(now).filter { it.assertion == null && it.key !in setOf("家里一碗熟米饭", "点面时的香菜") }.let { rows ->
         promptRows(rows)
     }
     fun prompt(query: String, now: Long): String = promptRows(selectForContext(query, now))

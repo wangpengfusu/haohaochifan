@@ -39,6 +39,9 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import app.chompass.ui.home.MealPanel
+import app.chompass.ui.home.MealRequest
+import app.chompass.ui.home.mealMessage
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -82,7 +85,8 @@ import app.chompass.ui.navigation.BottomNavDockedControlPadding
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
+fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java.time.LocalDate) -> Unit = {}) {
+    var mealRequest by remember { mutableStateOf<MealRequest?>(null) }
     val vm: CoachViewModel = viewModel(factory = CoachViewModel.Factory(container))
     val ui by vm.ui.collectAsState()
     val composer = vm.composer
@@ -174,6 +178,10 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
             return
         }
         hideKeyboard()
+        if (mealMessage(trimmed) || image != null && Regex("菜单|帮我挑|选餐|选晚餐|元内").containsMatchIn(trimmed)) {
+            mealRequest = MealRequest(trimmed, image, Regex("菜单|帮我挑|选餐|选晚餐|元内").containsMatchIn(trimmed))
+            return
+        }
         composer.error = null
         vm.send(trimmed, imageBytes = image, thumbnailBytes = composer.thumbnail ?: image) { success ->
             if (success) {
@@ -308,6 +316,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}) {
                     )
                 }
             }
+
+            MealPanel(container, java.time.LocalDate.now(), mealRequest,
+                onOpened = { composer.sent(); mealRequest = null }, onDiary = onDiary)
 
             // promptChips — horizontal strip; an explicitly empty stored selection
             // hides it (#155). PromptChipRow returns early on empty.

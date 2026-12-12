@@ -79,8 +79,31 @@ internal data class PlanCompletion(
     override val sessionId: String? = null,
 ) : TrainingCheckIn
 
+@Serializable
+@Entity(tableName = "training_feedback")
+internal data class TrainingFeedback(
+    @PrimaryKey val id: String,
+    val localDate: String,
+    override val planRevision: Long,
+    val outcome: String,
+    val reason: String,
+    val fit: String,
+    val minutes: Int?,
+    val updatedAt: Long,
+) : TrainingCheckIn {
+    override val sessionId get() = id
+}
+
 @Dao
 internal interface PlanDao {
+    @Query("SELECT * FROM training_feedback ORDER BY id")
+    suspend fun feedback(): List<TrainingFeedback>
+
+    @Upsert suspend fun putFeedback(rows: List<TrainingFeedback>)
+
+    @Query("DELETE FROM training_feedback")
+    suspend fun clearFeedback()
+
     @Query("SELECT * FROM plan_state WHERE id = 1")
     suspend fun state(): PlanState?
 
@@ -136,6 +159,7 @@ internal interface PlanDao {
         deleteReceipts()
         deleteVersions()
         deleteCompletions()
+        clearFeedback()
         deleteState()
     }
 }

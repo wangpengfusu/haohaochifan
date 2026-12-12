@@ -78,6 +78,8 @@ suspend fun PreferencesStore.updateFitnessPlan(
     instructions: String,
     temporaryThrough: LocalDate? = null,
     expectedToken: String? = null,
+    temporaryFrom: LocalDate = LocalDate.now(),
+    singleSessionId: String? = null,
 ) {
     val updated = expected.copy(trainingDays = days, sessionMinutes = minutes, title = title,
         instructions = instructions).validatedDraft()
@@ -87,9 +89,16 @@ suspend fun PreferencesStore.updateFitnessPlan(
         if (temporaryThrough == null) {
             state.withPlan(json.encodeToString(updated))
         } else {
-            require(temporaryThrough >= LocalDate.now() && temporaryThrough < LocalDate.of(9999, 12, 31))
+            require(temporaryFrom >= LocalDate.now() && temporaryThrough >= temporaryFrom && temporaryThrough < LocalDate.of(9999, 12, 31))
+            if (singleSessionId != null) {
+                val current = trainingDay(plans.prescriptions(), temporaryFrom).current
+                if (temporaryThrough != temporaryFrom || current?.id != singleSessionId ||
+                    plans.dao.isCompleted(temporaryFrom.toString()) ||
+                    plans.dao.feedback().any { it.id == singleSessionId && it.outcome.isNotEmpty() }) throw PlanConflict()
+            }
             val revision = state.planRevision + 1
-            val temporary = PlanVersion.current(state, "temporary").copy(
+            val temporary = PlanVersion.current(state, if (singleSessionId == null) "temporary" else "single").copy(
+                validFrom = temporaryFrom.toString(),
                 revision = revision, basedOn = state.planRevision,
                 content = json.encodeToString(updated.copy(nutrition = null)),
                 validTo = temporaryThrough.plusDays(1).toString(),

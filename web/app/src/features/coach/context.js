@@ -13,11 +13,11 @@ export async function prepareContext(query, turnId, memoryIds) {
   const today = todayIso();
   const window = evidenceWindow(query, today);
   const range = IDBKeyRange.bound(window.fromDate, window.toDateExclusive, false, true);
-  const [schedule, meals, marks, untracked] = await Promise.all([
+  const [schedule, meals, {marks,notes}, untracked] = await Promise.all([
     prefs.schedule(), foodEntries.between(shiftDate(today, -30), today),
     commitAfterReadsForCoverage(db, range), untrackedDays.all(),
   ]);
-  const evidence = buildEvidence(window, meals, schedule, marks, untracked);
+  const evidence = buildEvidence(window, meals, schedule, marks, untracked, notes, today);
   const sources = memoryIds.map(id => "memory:" + id);
   for (const day of evidence.days) {
     sources.push("diary:" + day.date);
@@ -60,6 +60,9 @@ export async function prepareContext(query, turnId, memoryIds) {
 
 /** @param {IDBDatabase} db @param {IDBKeyRange} range */
 function commitAfterReadsForCoverage(db, range) {
-  const tx = db.transaction("diaryCoverage", "readonly");
-  return commitAfterReads(tx, [tx.objectStore("diaryCoverage").getAll(range)], rows => rows);
+  const tx = db.transaction(["diaryCoverage","mealTasks"], "readonly");
+  return commitAfterReads(tx, [tx.objectStore("diaryCoverage").getAll(range),
+    tx.objectStore("mealTasks").index("date").getAll(range)], (marks,tasks) => ({
+      marks, notes:new Set(tasks.filter(task => task.stage === "note").map(task => task.date)),
+    }));
 }

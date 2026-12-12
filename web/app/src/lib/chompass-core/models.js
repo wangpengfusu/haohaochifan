@@ -127,6 +127,7 @@
 
 /**
  * @typedef {Macro & Micronutrients & Object} FoodEntry
+ * @property {boolean} [planned]
  * @property {string} id
  * @property {string} name
  * @property {number|null} [quantityG]

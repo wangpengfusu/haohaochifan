@@ -31,7 +31,7 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
     internal val dao = db.plans()
 
     private suspend fun snapshot(state: PlanState) =
-        PlanSnapshot(state, dao.versions(), dao.receipts(), dao.completions())
+        PlanSnapshot(state, dao.versions(), dao.receipts(), dao.completions(), dao.feedback())
 
     private suspend fun replace(data: PlanSnapshot) {
         dao.clear()
@@ -39,6 +39,7 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
         dao.insertVersions(data.versions)
         dao.insertReceipts(data.receipts)
         dao.insertCompletions(data.completions)
+        dao.putFeedback(data.feedback)
         check(snapshot(checkNotNull(dao.state())) == data) { "Plan import mismatch" }
     }
 
@@ -115,7 +116,8 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
             db.withTransaction {
                 val versions = prescriptions()
                 val active = dao.completions().filter { it.revokedAt == null }
-                PlanHistory(versions, active.associateBy { it.localDate }, dao.state()?.token.orEmpty())
+                PlanHistory(versions, active.associateBy { it.localDate }, dao.state()?.token.orEmpty(),
+                    dao.feedback().associateBy { it.localDate })
             }
         }
     }, { PlanHistory() })
@@ -148,7 +150,7 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
         }
     }
 
-    private suspend fun prescriptions() = dao.versions().map { row ->
+    internal suspend fun prescriptions() = dao.versions().map { row ->
         DatedPlan(row, row.content?.let { prefs.json.decodeFromString<FitnessPlan>(it) })
     }
 
@@ -159,7 +161,9 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
             if (expectedToken != null && expectedToken != state.token) throw PlanConflict()
             val now = System.currentTimeMillis()
             if (completed) {
-                val schedule = trainingDay(prescriptions(), date)
+                val result = dao.feedback().find { it.localDate == day && it.outcome.isNotEmpty() }
+                val schedule = trainingDay(prescriptions(), date, result)
+                if (result != null) dao.putFeedback(listOf(result.copy(outcome = "")))
                 val version = schedule.prescription?.takeIf { it.plan != null }?.version
                 val row = PlanCompletion(UUID.randomUUID().toString(), day, version?.revision,
                     now, ZoneId.systemDefault().id, "manual", sessionId = schedule.current?.id)

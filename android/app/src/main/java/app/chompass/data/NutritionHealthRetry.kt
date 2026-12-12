@@ -106,7 +106,7 @@ internal class NutritionHealthRetry(
                 }
                 if (gate == NutritionWriteGate.UNKNOWN && action == null) continue
                 val entry = store.foodEntryById(id)
-                if (entry == null) {
+                if (entry == null || entry.planned) {
                     store.complete(effect)
                     continue
                 }

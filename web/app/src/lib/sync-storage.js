@@ -113,7 +113,7 @@ export function migrateSyncStorage(db, tx, sourceVersion) {
   };
 }
 
-function bumpEpoch(store, previous, scope) {
+export function bumpEpoch(store, previous, scope) {
   const epoch = (previous?.epoch ?? 0) + 1;
   store.put({ scope, epoch });
   return epoch;
@@ -145,16 +145,27 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
   const ids = inputs.map(item => kind === journal ? goalJournalIdFor(item.key) : item.key);
   const guard = options.guard;
   const stores = new Set([name, "entityRevisions", "collectionEpochs", "commandReceipts", ...(guard?.stores ?? [])]);
+  if (kind === "food") stores.add("diaryCoverage");
   const tx = db.transaction([...stores], "readwrite");
   const revisions = tx.objectStore("entityRevisions");
   const epochs = tx.objectStore("collectionEpochs");
   const receipts = tx.objectStore("commandReceipts");
   const reads = [receipts.get(operationId), epochs.get(kind), epochs.get("sync"),
-    ...ids.map(id => revisions.get([kind, id])), ...(guard?.reads(tx) ?? [])];
+    ...ids.map(id => revisions.get([kind, id])), ...(guard?.reads(tx) ?? []),
+    ...(kind === "food" ? ids.map(id => tx.objectStore(name).get(id)) : [])];
   return commitAfterReads(tx, reads, (prior, scope, sync, ...previous) => {
     if (prior) {
       if (prior.payloadHash !== hash) throw new WriteConflict();
       return prior.receipt;
+    }
+    if (kind === "food") {
+      const coverage = tx.objectStore("diaryCoverage");
+      const originals = previous.splice(-ids.length);
+      inputs.forEach(({ entry }, index) => {
+        const before = originals[index];
+        if (before?.date) coverage.delete(before.date);
+        if (entry?.date) coverage.delete(entry.date);
+      });
     }
     guard?.verify(previous.slice(ids.length));
     if (options.expectedEpoch != null && (scope?.epoch ?? 0) !== options.expectedEpoch) throw new WriteConflict();
@@ -168,7 +179,7 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
   });
 }
 
-function writeChange(tx, name, kind, { key, entry, expectedRevision = undefined }, entityId, old) {
+export function writeChange(tx, name, kind, { key, entry, expectedRevision = undefined }, entityId, old) {
   if (expectedRevision != null && (old?.revision ?? 0) !== expectedRevision) throw new WriteConflict();
   const revision = (old?.revision ?? 0) + 1;
   const last = Date.parse(old?.updatedAt);
@@ -200,13 +211,14 @@ export async function importRecords(db, records, operationId = crypto.randomUUID
   const hash = await payloadHash({ command: "import", input });
   const stores = ["entityRevisions", "collectionEpochs", "commandReceipts", ...groups.map(group => group.name)];
   if (days.length) stores.push("untrackedDays");
+  if (input.foodEntries?.length) stores.push("diaryCoverage");
   const tx = db.transaction(stores, "readwrite");
   const revisions = tx.objectStore("entityRevisions");
   const epochs = tx.objectStore("collectionEpochs");
   const receipts = tx.objectStore("commandReceipts");
   const pending = groups.map(({ name, kind, rows }) => ({
     name, kind, scope: epochs.get(kind),
-    changes: Array.from(rows, ([key, entry]) => ({ key, entry, old: revisions.get([kind, key]) })),
+    changes: Array.from(rows, ([key, entry]) => ({ key, entry, old: revisions.get([kind, key]), before:kind === 'food' ? tx.objectStore(name).get(key) : null })),
   }));
   // These two requests run after all the revision reads, even on very large imports.
   return commitAfterReads(tx, [receipts.get(operationId), epochs.get("sync")], (prior, sync) => {
@@ -217,7 +229,13 @@ export async function importRecords(db, records, operationId = crypto.randomUUID
     const changed = [];
     for (const { name, kind, scope, changes } of pending) {
       const count = changed.length;
-      for (const { key, entry, old } of changes) {
+      for (const { key, entry, old, before } of changes) {
+        if (kind === "food") {
+          if (before.result?.planned) throw new WriteConflict();
+          const coverage = tx.objectStore("diaryCoverage");
+          if (before.result?.date) coverage.delete(before.result.date);
+          if (entry.date) coverage.delete(entry.date);
+        }
         // Day notes have one deterministic ID per date. Keep existing notes and deletions.
         if (name === "dailyNotes" && old.result) continue;
         changed.push(writeChange(tx, name, kind, { key, entry }, key, old.result));
@@ -259,7 +277,7 @@ function readSnapshot(tx, apply) {
     const doc = format.exportSyncDocument({ ...rows, revisions });
     format.appendTombstones(doc, tombstones);
     const epochs = Object.fromEntries(rows.collectionEpochs.map(row => [row.scope, row]));
-    return apply(doc, revisions, epochs);
+    return apply(doc, revisions, epochs, rows.foodEntries);
   });
 }
 
@@ -271,8 +289,9 @@ export function readSyncSnapshot(db) {
 /** Re-read and merge inside one write transaction. Skip local winners to preserve local-only fields. */
 export function mergeRemoteSyncDocument(db, incoming) {
   format.parseSyncDocument(incoming);
-  const tx = db.transaction(SYNC_STORES, "readwrite");
-  return readSnapshot(tx, (local, revisions, epochs) => {
+  const tx = db.transaction([...SYNC_STORES, "diaryCoverage"], "readwrite");
+  return readSnapshot(tx, (local, revisions, epochs, foods) => {
+    const existing = new Map(foods.map(row => [row.id,row]));
     const document = mergeSyncDocuments(local, incoming);
     const epochStore = tx.objectStore("collectionEpochs");
     let epoch = epochs.sync?.epoch ?? 0;
@@ -292,6 +311,15 @@ export function mergeRemoteSyncDocument(db, incoming) {
       }
       const entries = decode(live);
       if (entries.length !== live.length) throw new Error("远端记录格式错误。");
+      if (kind === "food") {
+        const coverage = tx.objectStore("diaryCoverage");
+        for (const id of [...deletedIds,...removed,...entries.map(entry => entry.id)]) {
+          const old = existing.get(id);
+          if (old?.planned) throw new WriteConflict();
+          if (old?.date) coverage.delete(old.date);
+        }
+        for (const food of entries) coverage.delete(food.date);
+      }
       for (const entry of entries) store.put(kind === journal ? { ...entry, id: goalJournalIdFor(entry.date) } : entry);
       for (const row of records) {
         const old = revisions[kind + "/" + row.id];

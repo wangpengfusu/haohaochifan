@@ -55,6 +55,9 @@ internal interface EvidenceDao {
     @Query("DELETE FROM diary_coverage")
     suspend fun clearCoverage()
 
+    @Query("DELETE FROM diary_coverage WHERE date = :date")
+    suspend fun invalidate(date: String)
+
     @Insert
     suspend fun record(row: ContextManifest)
 
@@ -76,6 +79,7 @@ internal suspend fun PreferencesStore.markCoverage(day: LocalDate, status: Strin
     database.withTransaction {
         val state = diary.state()
         val meals = diary.range(day, day).any { !it.planned }
+        if (status == "fasted" || status == "complete") require(!database.meals().hasNote(day.toString()))
         if (status == "fasted") require(!meals)
         if (status == "complete") require(meals)
         database.evidence().save(listOf(mark))
@@ -103,7 +107,7 @@ internal suspend fun PreferencesStore.coachDependencies(state: PlanState): Coach
         food.epoch, food.token, LocalDate.now(zone).toString(), zone.id,
         CoachMemoryRepository(this).current().contextKey(System.currentTimeMillis()),
         archiveDigest(untrackedDays.first().sorted()),
-        archiveDigest(plans.dao.completions().filter { it.revokedAt == null }),
+        archiveDigest(plans.dao.completions().filter { it.revokedAt == null }) + archiveDigest(plans.dao.feedback()),
         state.guide.orEmpty().toByteArray().chatDigest(),
     )
 }

@@ -154,7 +154,7 @@ describe("db upgrade chain (#112)", () => {
     assert.deepEqual(await bodyComposition.all(), []);
     const stores = databases.get("chompass-pwa").stores;
     assert.equal(stores.get("commandReceipts").indexes.get("commandType"), "receipt.commandType");
-    for (const name of ["entityRevisions", "collectionEpochs", "commandReceipts", "migrationState", "diaryCoverage", "contextManifests"]) {
+    for (const name of ["entityRevisions", "collectionEpochs", "commandReceipts", "migrationState", "diaryCoverage", "contextManifests", "mealTasks", "trainingFeedback"]) {
       assert.equal(stores.has(name), true);
     }
   });

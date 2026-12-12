@@ -4,6 +4,8 @@ import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { trainingDay } from "../domain/queries/training-day.js";
+import { bindReview } from "../features/fitness/review-card.js";
+import { dayResult } from "../features/fitness/weekly-review.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
@@ -125,10 +127,12 @@ export class FitnessPlanView extends HTMLElement {
           </div>
         </section>${this.renderWeek()}`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
+        <article class="card" data-week-review></article>
         ${renderFitnessProfile({
           ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
         })}
       </section>`;
+    void bindReview(this.querySelector("[data-week-review]"), this);
     const bodyWeek = this.querySelector(".fitness-body-week");
     if (bodyWeek) bindFitnessTrend(bodyWeek);
     this.querySelectorAll("button[data-body-metric], button[data-body-week]").forEach(/** @param {HTMLButtonElement} button */ button => {
@@ -167,8 +171,8 @@ export class FitnessPlanView extends HTMLElement {
     const entries = weekdays.map(day => {
       const date = shiftDate(this.week, day - 1);
       const completion = this.schedule.completed.get(date);
-      const { prescription, current } = trainingDay(this.schedule.versions, date, completion);
-      return { date, day, plan: prescription?.content, planned: Boolean(current), done: Boolean(completion) };
+      const { prescription, current } = trainingDay(this.schedule.versions, date, dayResult(this.schedule,date));
+      return { date, day, plan: prescription?.content, planned: Boolean(current) && prescription?.source !== "welcome", done: Boolean(completion) };
     });
     const selected = entries.find(entry => entry.date === this.selected);
     const done = entries.filter(entry => entry.planned && entry.done).length;
@@ -317,7 +321,7 @@ export class FitnessPlanView extends HTMLElement {
   openWorkout() {
     const c = copy();
     const date = this.selected;
-    const plan = planOn(this.schedule.versions, date, this.schedule.completed.get(date));
+    const plan = planOn(this.schedule.versions, date, dayResult(this.schedule,date));
     const days = plan?.trainingDays ?? [];
     const order = days.indexOf((localDate(date).getDay() + 6) % 7 + 1) + 1;
     const session = readSession(plan?.instructions || "", order);

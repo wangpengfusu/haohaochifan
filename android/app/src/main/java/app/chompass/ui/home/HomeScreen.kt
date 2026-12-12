@@ -525,10 +525,11 @@ fun HomeScreen(
         val added = ids - previous
         if (added.size != 1) return@LaunchedEffect
         // Flat item index mirrors the fixed items above the food log: week
-        // strip, hero block, spacer, plus the optional seeding notice and the
+        // strip, hero block, task panel, coverage picker, spacer, optional seeding notice and the
         // optional daily-note pair; each meal group then contributes its
         // header + rows. Keep in sync with the item list below.
-        var index = 3 + (if (seedingSampleData) 1 else 0) + (if (ui.dailyNotesEnabled) 2 else 0)
+        val mealItems = if (!ui.diaryLoaded) 0 else if (selectedDate <= today && !ui.viewedDayUntracked) 2 else 1
+        var index = 3 + mealItems + (if (seedingSampleData) 1 else 0) + (if (ui.dailyNotesEnabled) 2 else 0)
         var target: Int? = null
         for (group in mealGroups) {
             val position = group.entries.indexOfFirst { it.id in added }
@@ -990,6 +991,11 @@ fun HomeScreen(
                 }
             }
 
+            if (ui.diaryLoaded) {
+                item(key = "meal-tasks-$selectedDate") {
+                    MealPanel(container, selectedDate, logged = ui.todayEntries)
+                }
+            }
             // Food log
             if (ui.diaryLoaded && selectedDate <= today && !ui.viewedDayUntracked) {
                 item(key = "coverage-$selectedDate") {

@@ -385,7 +385,11 @@ fun ChompassNavHost(
                     )
                 }
                 composable(ChompassRoutes.COACH) {
-                    CoachScreen(container = container, onPlan = { nav.openFromHome(ChompassRoutes.FITNESS_PLAN) })
+                    CoachScreen(container = container, onPlan = { nav.openFromHome(ChompassRoutes.FITNESS_PLAN) },
+                        onDiary = { date ->
+                            container.planWeekReturnDay.value = date
+                            nav.openFromHome(ChompassRoutes.HOME)
+                        })
                 }
                 composable(ChompassRoutes.SETTINGS) { SettingsScreen(container = container, nav = nav) }
                 composable(ChompassRoutes.SETTINGS_PERSONAL) {

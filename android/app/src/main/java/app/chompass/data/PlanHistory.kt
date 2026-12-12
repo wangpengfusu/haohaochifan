@@ -8,25 +8,28 @@ internal data class PlanHistory(
     val versions: List<DatedPlan> = emptyList(),
     val completed: Map<String, PlanCompletion> = emptyMap(),
     val token: String = "",
+    val feedback: Map<String, TrainingFeedback> = emptyMap(),
 ) {
-    fun training(date: LocalDate) = trainingDay(versions, date, completed[date.toString()])
+    fun training(date: LocalDate) = trainingDay(versions, date, completed[date.toString()]
+        ?: feedback[date.toString()]?.takeIf { it.outcome.isNotEmpty() })
 
     fun temporaryOn(date: LocalDate, nutrition: Boolean = false): DatedPlan? {
         val day = date.toString()
         val last = versions.lastOrNull {
-            it.version.validTo != null && it.version.validFrom <= day && (it.version.source == "nutrition") == nutrition
+            it.version.validTo != null && it.version.validFrom <= day &&
+                (it.version.source != "single" || day < checkNotNull(it.version.validTo)) && (it.version.source == "nutrition") == nutrition
         }
         return last?.takeIf { day < checkNotNull(it.version.validTo) }
     }
 
     fun on(date: LocalDate, preserveCompletion: Boolean = false): FitnessPlan? {
         val day = date.toString()
-        if (preserveCompletion && day in completed) {
+        if (preserveCompletion && (day in completed || feedback[day]?.outcome?.isNotEmpty() == true)) {
             return training(date).prescription?.plan
         }
         val base = versions.lastOrNull { it.version.validTo == null && it.version.validFrom <= day }?.plan
             ?: return null
-        val training = temporaryOn(date)?.plan ?: base
+        val training = trainingDay(versions, date).prescription?.plan ?: base
         val nutrition = temporaryOn(date, nutrition = true)?.plan?.nutrition ?: base.nutrition
         return training.copy(nutrition = nutrition, paused = base.paused)
     }

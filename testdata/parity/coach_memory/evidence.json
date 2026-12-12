@@ -1,9 +1,12 @@
 {
   "windows": [
+    { "at":"2026-12-12T12:00:00Z", "zone":"Asia/Shanghai", "query":"过去 7 天", "window":{"taskType":"weeklyReview","fromDate":"2026-12-05","toDateExclusive":"2026-12-12"} },
+    { "at":"2026-12-12T12:00:00Z", "zone":"America/Los_Angeles", "query":"过去 7 天", "window":{"taskType":"weeklyReview","fromDate":"2026-12-05","toDateExclusive":"2026-12-12"} },
+    { "at":"2026-12-12T12:00:00Z", "zone":"UTC", "query":"过去 7 天", "window":{"taskType":"weeklyReview","fromDate":"2026-12-05","toDateExclusive":"2026-12-12"} },
     { "at":"2026-12-27T16:15:00Z", "zone":"Asia/Shanghai", "query":"上周复盘", "window":{"taskType":"weeklyReview","fromDate":"2026-12-21","toDateExclusive":"2026-12-28"} },
     { "at":"2026-12-27T16:15:00Z", "zone":"America/Los_Angeles", "query":"last week", "window":{"taskType":"weeklyReview","fromDate":"2026-12-14","toDateExclusive":"2026-12-21"} },
     { "at":"2027-01-01T00:00:00Z", "zone":"Asia/Shanghai", "query":"本周", "window":{"taskType":"weeklyReview","fromDate":"2026-12-28","toDateExclusive":"2027-01-02"} },
-    { "at":"2026-03-09T06:30:00Z", "zone":"America/Los_Angeles", "query":"最近7天", "window":{"taskType":"weeklyReview","fromDate":"2026-03-02","toDateExclusive":"2026-03-09"} },
+    { "at":"2026-03-09T06:30:00Z", "zone":"America/Los_Angeles", "query":"最近7天", "window":{"taskType":"weeklyReview","fromDate":"2026-03-01","toDateExclusive":"2026-03-08"} },
     { "at":"2026-11-01T09:30:00Z", "zone":"America/Los_Angeles", "query":"调整计划", "window":{"taskType":"adjustPlan","fromDate":"2026-10-26","toDateExclusive":"2026-11-02"} },
     { "at":"2026-11-01T08:30:00Z", "zone":"America/Los_Angeles", "query":"记餐", "window":{"taskType":"logMeal","fromDate":"2026-11-01","toDateExclusive":"2026-11-02"} },
     { "at":"2026-12-31T16:00:00Z", "zone":"Asia/Shanghai", "query":"晚饭吃什么", "window":{"taskType":"mealAdvice","fromDate":"2027-01-01","toDateExclusive":"2027-01-02"} }

@@ -45,15 +45,30 @@ fun trainingDay(versions: List<DatedPlan>, date: LocalDate, done: TrainingCheckI
     val sessions = mutableListOf<TrainingSession>()
     var baseline: DatedPlan? = null
     var override: DatedPlan? = null
+    var single: DatedPlan? = null
     var prescription: DatedPlan? = null
     for (row in versions) {
         val version = row.version
         if (version.validFrom > key || version.source == "nutrition") continue
         val expires = version.validTo
-        if (expires == null) baseline = row else override = row.takeIf { key < expires }
+        when {
+            version.source == "single" -> {
+                if (expires == null || key >= expires || sessions.lastOrNull()?.cancelledAt != null) continue
+                single = row
+            }
+            expires == null -> {
+                baseline = row
+                if (override == null || row.plan?.paused != false) single = null
+            }
+            else -> {
+                override = row.takeIf { key < expires }
+                single = null
+            }
+        }
         val base = baseline?.plan
         prescription = when {
             base == null || base.paused -> baseline
+            single != null -> single
             override?.plan?.paused == true -> override.copy(plan = override.plan.copy(paused = false))
             else -> override ?: baseline
         }

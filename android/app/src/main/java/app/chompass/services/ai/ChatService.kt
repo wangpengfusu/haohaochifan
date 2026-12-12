@@ -818,7 +818,7 @@ internal fun buildSystemPrompt(
  */
 private fun intakeAverageLines(foods: List<FoodEntry>, zone: ZoneId = ZoneId.systemDefault()): List<String>? {
     val today = LocalDate.now(zone)
-    val byDay = foods.groupBy { it.timestamp.atZone(zone).toLocalDate() }
+    val byDay = foods.filterNot { it.planned }.groupBy { it.timestamp.atZone(zone).toLocalDate() }
         .filterKeys { it < today }
     if (byDay.isEmpty()) return null
 

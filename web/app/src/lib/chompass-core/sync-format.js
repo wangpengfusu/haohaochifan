@@ -397,7 +397,7 @@ export function exportSyncDocument(input) {
     return foodEntryToSyncWire(e, meta.updated_at, meta.deleted_at);
   };
 
-  const foodEntries = (input.foodEntries ?? []).map(e => foodWire(e, "food"));
+  const foodEntries = (input.foodEntries ?? []).filter(e => !e.planned).map(e => foodWire(e, "food"));
 
   return {
     export: {

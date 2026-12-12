@@ -14,6 +14,8 @@ data class DailyEvidence(
     val completed: Boolean,
     val legacyCheckin: Boolean,
     val sessionId: String? = null,
+    val pendingNutrition: Boolean = false,
+    val outcome: String? = null,
 )
 
 @Serializable

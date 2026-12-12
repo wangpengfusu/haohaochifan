@@ -12,8 +12,8 @@ import { shiftDate, todayIso } from "../../lib/date.js";
 
 /** @param {IDBTransaction} tx @param {Preferences} state @param {string} source
  * @param {Plan|null} [content] @param {string|null} [through] */
-export function saveVersion(tx, state, source, content = state.fitnessPlan ?? null, through = null) {
-  const validFrom = todayIso();
+export function saveVersion(tx, state, source, content = state.fitnessPlan ?? null, through = null, validFrom = todayIso()) {
+  if (shiftDate(validFrom, 0) !== validFrom) throw new Error("Invalid start date");
   if (through !== null && (through < validFrom || through >= "9999-12-31" || shiftDate(through, 0) !== through)) {
     throw new Error("Invalid end date");
   }
@@ -47,6 +47,7 @@ function latestVersion(versions, day, temporary, nutrition = false) {
     const version = versions[i];
     if (version.validFrom > day || (version.validTo !== null) !== temporary) continue;
     if (temporary && (version.source === "nutrition") !== nutrition) continue;
+    if (version.source === "single" && day >= version.validTo) continue;
     return version;
   }
   return null;
@@ -64,19 +65,20 @@ export function planOn(versions, day, completed) {
   if (completed) return trainingDay(versions, day, completed).prescription?.content ?? null;
   const base = latestVersion(versions, day, false)?.content;
   if (!base) return null;
-  const override = temporaryOn(versions, day)?.content;
+  const override = trainingDay(versions, day).prescription?.content;
   const nutrition = temporaryOn(versions, day, true)?.content?.nutrition ?? base.nutrition;
   return { ...(override ?? base), nutrition, paused: base.paused };
 }
 
 /** @param {IDBDatabase} db */
 export function readSchedule(db) {
-  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions"], "readonly");
+  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions", "trainingFeedback"], "readonly");
   return commitAfterReads(tx, [
     tx.objectStore("prefs").get("singleton"),
     tx.objectStore("planRevisions").getAll(),
-    tx.objectStore("sessionCompletions").index("activeDay").getAll(),
-  ], (/** @type {Preferences} */ state, /** @type {Version[]} */ versions, /** @type {Completion[]} */ done) => ({
+    tx.objectStore("sessionCompletions").index("activeDay").getAll(), tx.objectStore("trainingFeedback").getAll(),
+  ], (/** @type {Preferences} */ state, /** @type {Version[]} */ versions, /** @type {Completion[]} */ done, reports) => ({
+    feedback: new Map(reports.map(row => [row.localDate, row])),
     plan: state?.fitnessPlan ?? null, revision: state?.planRevision ?? 0, versions,
     completed: new Map(done.map(entry => [entry.localDate, entry])),
   }));
@@ -85,13 +87,13 @@ export function readSchedule(db) {
 /** @param {IDBDatabase} db @param {string} day @param {boolean} completed @param {number} [expectedRevision] */
 export function setCompleted(db, day, completed, expectedRevision) {
   if (shiftDate(day, 0) !== day) throw new Error("Invalid training date");
-  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions", "collectionEpochs"], "readwrite");
+  const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions", "collectionEpochs", "trainingFeedback"], "readwrite");
   const prefs = tx.objectStore("prefs");
   const events = tx.objectStore("sessionCompletions");
   return commitAfterReads(tx, [
     prefs.get("singleton"), tx.objectStore("planRevisions").getAll(), events.index("activeDay").get(day),
-    tx.objectStore("collectionEpochs").get("context"),
-  ], (state, /** @type {Version[]} */ versions, active, context) => {
+    tx.objectStore("collectionEpochs").get("context"), tx.objectStore("trainingFeedback").getAll(),
+  ], (state, /** @type {Version[]} */ versions, active, context, reports) => {
     const dates = new Set(/** @type {string[]} */ (state?.fitnessCompletedDates ?? []));
     if (Boolean(active) === completed) return [...dates];
     if (expectedRevision !== undefined && (state?.planRevision ?? 0) !== expectedRevision) {
@@ -99,7 +101,9 @@ export function setCompleted(db, day, completed, expectedRevision) {
     }
     const now = new Date().toISOString();
     if (completed) {
-      const { prescription, current } = trainingDay(versions, day);
+      const report = reports.find(row => row.localDate === day && row.outcome);
+      const { prescription, current } = trainingDay(versions, day, report);
+      if (report) tx.objectStore("trainingFeedback").put({ ...report, outcome: "" });
       const planRevision = prescription?.content ? prescription.revision : null;
       events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision, sessionId: current?.id ?? null,
         recordedAt: now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, evidenceType: "manual", revokedAt: null });
