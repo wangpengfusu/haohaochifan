@@ -6,7 +6,8 @@ import { averageForward, resolveDayJournaled } from "../chompass-core/macro-plan
 import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAllowed } from "./providers.js";
 import { AI_TOOLS, READ_ONLY_TOOLS, WRITE_TOOLS } from "./tools.js";
 import { t } from "../i18n/index.js";
-import { localIsoDate, todayIso } from "../date.js";
+import { shiftDate, todayIso } from "../date.js";
+import { recentExchanges, textCost } from "../../features/coach/evidence.js";
 
 const BASE_SYSTEM = `You are Luli: a concise, encouraging calorie and macro tracking assistant embedded in a food diary app.
 
@@ -121,9 +122,8 @@ export function buildIntakeAverageBlock(entries, isoToday) {
   if (days.size === 0) return null;
   /** @param {number} window */
   const windowLine = (window) => {
-    const from = new Date(`${isoToday}T00:00:00Z`);
-    from.setUTCDate(from.getUTCDate() - window);
-    const inWindow = [...days.entries()].filter(([d]) => d >= localIsoDate(from));
+    const from = shiftDate(isoToday, -window);
+    const inWindow = [...days.entries()].filter(([d]) => d >= from);
     if (inWindow.length === 0) return null;
     const n = inWindow.length;
     const sum = inWindow.reduce(
@@ -162,9 +162,11 @@ function fmtFastDuration(millis) {
  * @param {AbortSignal} [args.signal]
  * @param {string} [args.memoryData]
  * @param {() => Promise<void>} [args.assertContext]
+ * @param {Awaited<ReturnType<typeof import("../../features/coach/context.js").prepareContext>>} [args.context]
+ * @param {string[]} [args.historyIds]
  * @param {import('../db.js').AppPrefs} [args.prefsOverride] test hook
  */
-export async function runCoachTurn({ providerId, config, history, userText, image, prefsOverride, signal, memoryData = "", assertContext = async () => {} }) {
+export async function runCoachTurn({ providerId, config, history, userText, image, prefsOverride, signal, memoryData = "", context, historyIds = [], assertContext = async () => {} }) {
   signal?.throwIfAborted();
   const provider = PROVIDERS[providerId];
   if (!provider) throw new Error(`Unknown AI provider "${providerId}"`);
@@ -180,7 +182,7 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
       model: resolveVisionModel(providerId, config.visionModel, resolveProviderModel(providerId, config.model, "primary")),
     };
   }
-  let systemPrompt = BASE_SYSTEM + memoryData + "\nCurrent fitness plan and draft DATA: " + JSON.stringify({plan:appPrefs.fitnessPlan ?? null,draft:appPrefs.coachPlanDraft ?? null});
+  let systemPrompt = BASE_SYSTEM + memoryData + "\nCurrent fitness plan and draft DATA: " + JSON.stringify({plan:context ? context.currentPlan : appPrefs.fitnessPlan ?? null,draft:appPrefs.coachPlanDraft ?? null});
   const fastingBlock = buildFastingPromptBlock(appPrefs);
   if (fastingBlock) {
     systemPrompt += `\n\n${fastingBlock}`;
@@ -193,21 +195,36 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
     const dayTypesBlock = buildDayTypesPromptBlock(prof, todayIso());
     if (dayTypesBlock) systemPrompt += `\n\n${dayTypesBlock}`;
   }
-  const allEntries = await foodEntries.all();
+  const allEntries = context?.meals.filter(entry => !entry.planned) ?? await foodEntries.all();
   const intakeBlock = buildIntakeAverageBlock(allEntries, todayIso());
   if (intakeBlock) systemPrompt += `\n\n${intakeBlock}`;
 
+  const toolsTokens = textCost(AI_TOOLS) + AI_TOOLS.length * 64;
+  const outputReserved = 4096;
+  const imageEstimate = image ? 2048 : 0;
+  const textLimit = 32768 - toolsTokens - outputReserved - imageEstimate;
+  const kept = recentExchanges(history, Math.min(8192, textLimit - textCost([systemPrompt, userText]) - 512));
+  const dropped = history.length - kept.length;
+  const timeout = AbortSignal.timeout(180000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const toolRefs = [];
   const messages = /** @type {import('./providers.js').AiMessage[]} */ ([
-    ...history,
+    ...kept,
     { role: "user", text: userText, image },
   ]);
 
   for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration++) {
     signal?.throwIfAborted();
     await assertContext();
-    const response = await provider.send(config, { systemPrompt, messages, tools: AI_TOOLS, signal });
-    signal?.throwIfAborted();
+    const textTokens = textCost([systemPrompt, messages.map(({image, ...row}) => row)]);
+    if (textTokens > textLimit) throw new Error("本轮内容过长，请缩小查询范围后重试。");
+    await context?.record(iteration, { textTokens, imageEstimate, toolsTokens, outputReserved,
+      estimationMethod: "utf8-upper-v1" }, historyIds.slice(dropped), historyIds.slice(0, dropped), toolRefs);
+    requestSignal.throwIfAborted();
+    const response = await provider.send(config, { systemPrompt, messages, tools: AI_TOOLS, signal: requestSignal });
+    requestSignal.throwIfAborted();
     await assertContext();
+    await context?.check();
     const readCalls = response.toolCalls.filter((tc) => READ_ONLY_TOOLS.has(tc.name));
     const writeCalls = response.toolCalls.filter((tc) => WRITE_TOOLS.has(tc.name));
 
@@ -218,7 +235,13 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
 
     messages.push({ role: "assistant", text: response.text, toolCalls: readCalls });
     const toolResults = [];
-    for (const tc of readCalls) toolResults.push({ id: tc.id, output: await executeReadTool(tc) });
+    for (const tc of readCalls) {
+      requestSignal.throwIfAborted();
+      const output = await executeReadTool(tc);
+      toolRefs.push("tool:" + tc.name + ":" + tc.id);
+      toolResults.push({ id: tc.id, output: textCost(output) <= 16000 ? output :
+        { error: "tool_result_limit", retry: "narrow date range or limit" } });
+    }
     messages.push({ role: "user", toolResults });
   }
 
@@ -229,11 +252,12 @@ async function executeReadTool(tc) {
   const today = todayIso();
   if (tc.name === "get_diary_context") {
     const date = tc.input?.date || today;
-    const [entries, prof, journal] = await Promise.all([
+    const [rows, prof, journal] = await Promise.all([
       foodEntries.byDate(date),
       profileStore.load(),
       goalJournal.all(),
     ]);
+    const entries = rows.filter(row => !row.planned);
     const totals = sumMacros(entries);
     return {
       date,
@@ -282,12 +306,12 @@ async function executeReadTool(tc) {
   if (tc.name === "get_calorie_totals") {
     const end = tc.input?.endDate || today;
     const start = tc.input?.startDate || end;
-    const all = await foodEntries.all();
+    const all = await foodEntries.between(start, end);
     /** @type {Record<string, number>} */
     const byDate = {};
     for (const e of all) {
       const day = String(e.date).slice(0, 10);
-      if (day < start || day > end) continue;
+      if (e.planned || day < start || day > end) continue;
       byDate[day] = (byDate[day] || 0) + e.calories;
     }
     const complete = Object.entries(byDate).filter(([d]) => d < today);
@@ -298,6 +322,7 @@ async function executeReadTool(tc) {
     return {
       days_with_data: Object.keys(byDate).length,
       average_kcal_logged_days: average,
+      average_denominator: complete.length,
       totals: Object.entries(byDate)
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([date, kcal]) => ({ date, kcal })),
@@ -345,9 +370,9 @@ function sumMacros(entries) {
 }
 
 /** Commit a confirmed weight/water proposal. Food proposals route through entry-form.js. */
-export async function applyProposal(tc) {
+export async function applyProposal(tc, options = {}) {
   if (tc.name === "propose_log_weight") {
-    await weights.put({ id: crypto.randomUUID(), date: new Date().toISOString(), weightKg: tc.input.weightKg });
+    await weights.put({ id: crypto.randomUUID(), date: new Date().toISOString(), weightKg: tc.input.weightKg }, options);
     return;
   }
   if (tc.name === "propose_log_water") {
@@ -355,7 +380,7 @@ export async function applyProposal(tc) {
       id: crypto.randomUUID(),
       date: tc.input.date || todayIso(),
       amountMl: tc.input.amountMl,
-    });
+    }, options);
     return;
   }
   throw new Error(`applyProposal does not handle "${tc.name}"; route it through entry-form.js instead`);

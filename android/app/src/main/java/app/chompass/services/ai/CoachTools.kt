@@ -1,5 +1,8 @@
 package app.chompass.services.ai
 
+import app.chompass.data.PreferencesStore
+import app.chompass.data.withFoodRead
+import app.chompass.data.DiarySummary
 import app.chompass.models.BodyFatEntry
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
@@ -42,7 +45,8 @@ class CoachTools(
     private val weights: List<WeightEntry>,
     private val bodyFats: List<BodyFatEntry>,
     private val foods: List<FoodEntry>,
-    private val foodAnalysisService: FoodAnalysisService
+    private val foodAnalysisService: FoodAnalysisService,
+    private val diary: PreferencesStore? = null,
 ) {
     /** Set by the most recent `propose_log_*` call in the current turn, if any.
      *  Capped at one pending proposal per turn — a later call simply replaces it. */
@@ -73,10 +77,11 @@ class CoachTools(
 
     // MARK: - Tool implementations
 
-    private fun getDataSummary(): String {
+    private suspend fun getDataSummary(): String {
         val weightDates = weights.map { it.date }.sorted()
         val bodyFatDates = bodyFats.map { it.date }.sorted()
-        val foodDates = foods.map { it.timestamp }.sorted()
+        val summary = diary?.withFoodRead { diary.diary.dao.summary() } ?:
+            DiarySummary(foods.size, foods.minOfOrNull { it.timestamp.toEpochMilli() }, foods.maxOfOrNull { it.timestamp.toEpochMilli() })
         val payload = JSONObject().apply {
             put("weights", JSONObject().apply {
                 put("count", weights.size)
@@ -89,9 +94,9 @@ class CoachTools(
                 put("last_date", bodyFatDates.lastOrNull()?.let { iso(it) } ?: JSONObject.NULL)
             })
             put("foods", JSONObject().apply {
-                put("count", foods.size)
-                put("first_date", foodDates.firstOrNull()?.let { iso(it) } ?: JSONObject.NULL)
-                put("last_date", foodDates.lastOrNull()?.let { iso(it) } ?: JSONObject.NULL)
+                put("count", summary.count)
+                put("first_date", summary.firstAt?.let { iso(Instant.ofEpochMilli(it)) } ?: JSONObject.NULL)
+                put("last_date", summary.lastAt?.let { iso(Instant.ofEpochMilli(it)) } ?: JSONObject.NULL)
             })
         }
         return payload.toString()
@@ -142,14 +147,20 @@ class CoachTools(
         }.toString()
     }
 
-    private fun getCalorieTotals(args: JSONObject): String {
+    private suspend fun meals(from: Instant, to: Instant): List<FoodEntry> {
+        val store = diary ?: return foods
+        val zone = ZoneId.systemDefault()
+        return store.withFoodRead { store.diary.range(from.atZone(zone).toLocalDate(), to.atZone(zone).toLocalDate()) }
+    }
+
+    private suspend fun getCalorieTotals(args: JSONObject): String {
         val (from, to) = parseRange(args)
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val daily = sortedMapOf<String, Int>()
-        for (food in foods) {
-            if (food.timestamp !in from..to) continue
-            val day = ISO_FMT.format(food.timestamp.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant())
+        for (food in meals(from, to)) {
+            if (food.planned || food.timestamp !in from..to) continue
+            val day = food.timestamp.atZone(zone).toLocalDate().toString()
             daily[day] = (daily[day] ?: 0) + food.calories
         }
         val arr = JSONArray()
@@ -163,14 +174,15 @@ class CoachTools(
             put("to", iso(to))
             put("days_with_data", daily.size)
             put("average_kcal_logged_days", avg)
+            put("average_denominator", complete.size)
             put("totals", arr)
         }.toString()
     }
 
-    private fun getFoodEntries(args: JSONObject): String {
+    private suspend fun getFoodEntries(args: JSONObject): String {
         val (from, to) = parseRange(args)
         val limit = args.optInt("limit", 0).takeIf { it > 0 }?.coerceAtMost(365) ?: 200
-        val filtered = foods
+        val filtered = meals(from, to)
             .filter { it.timestamp in from..to }
             .sortedBy { it.timestamp }
             .take(limit)
@@ -178,6 +190,8 @@ class CoachTools(
         for (f in filtered) {
             arr.put(JSONObject().apply {
                 put("date", iso(f.timestamp))
+                put("id", f.id.toString())
+                put("planned", f.planned)
                 put("name", f.name)
                 put("kcal", f.calories)
                 put("protein_g", f.protein)
@@ -291,9 +305,9 @@ class CoachTools(
     private fun parseRange(args: JSONObject): Pair<Instant, Instant> {
         val zone = ZoneId.systemDefault()
         val to = args.optString("to").takeIf { it.isNotBlank() }?.let { parseDate(it) } ?: Instant.now()
-        val toEnd = to.atZone(zone).toLocalDate().atTime(23, 59, 59).atZone(zone).toInstant()
+        val toEnd = to.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().minusNanos(1)
         val from = args.optString("from").takeIf { it.isNotBlank() }?.let { parseDate(it) }
-            ?: to.minusSeconds(30 * 86_400L)
+            ?: to.atZone(zone).minusDays(30).toInstant()
         val fromStart = from.atZone(zone).toLocalDate().atStartOfDay(zone).toInstant()
         return fromStart to toEnd
     }
@@ -320,7 +334,7 @@ class CoachTools(
     private fun mealTypeName(mealType: String): String = mealType
 
     private fun iso(instant: Instant): String =
-        ISO_FMT.format(instant.atZone(ZoneId.systemDefault()).toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant())
+        instant.atZone(ZoneId.systemDefault()).toLocalDate().toString()
 
     private fun parseDate(s: String): Instant? = runCatching {
         LocalDate.parse(s, DateTimeFormatter.ISO_LOCAL_DATE)
@@ -355,8 +369,5 @@ class CoachTools(
             "propose_log_water" to "Propose logging a water intake entry in milliliters. This does NOT save it. The user must confirm in the app. Call this when the user asks you to log water/hydration (e.g. \"log 500ml of water\"). Convert to milliliters first if the user gave another unit."
         )
 
-        private val ISO_FMT: DateTimeFormatter = DateTimeFormatter
-            .ofPattern("yyyy-MM-dd")
-            .withZone(ZoneId.systemDefault())
     }
 }

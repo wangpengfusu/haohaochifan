@@ -261,6 +261,7 @@ fun DataSettingsScreen(
         )
 
         ChatArchiveSection(container.chatRepository)
+        CoachDiagnosticsSection(container.prefs)
         PlanArchiveSection(container.prefs)
         DiaryArchiveSection(container.prefs)
 

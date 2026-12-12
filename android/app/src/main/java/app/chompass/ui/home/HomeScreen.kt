@@ -1,6 +1,10 @@
 package app.chompass.ui.home
 
 import app.chompass.data.coachGuide
+import app.chompass.data.markCoverage
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import kotlinx.coroutines.ensureActive
 import android.Manifest
 import android.content.Context
 import android.content.ContextWrapper
@@ -987,6 +991,40 @@ fun HomeScreen(
             }
 
             // Food log
+            if (ui.diaryLoaded && selectedDate <= today && !ui.viewedDayUntracked) {
+                item(key = "coverage-$selectedDate") {
+                    val mark by remember(selectedDate) {
+                        container.prefs.chatStore.database.evidence().observe(selectedDate.toString())
+                    }.collectAsState(initial = null)
+                    val hasMeals = ui.todayEntries.any { !it.planned }
+                    val choices = mapOf(
+                        "unknown" to R.string.coverage_unknown, "partial" to R.string.coverage_partial,
+                        if (hasMeals) "complete" to R.string.coverage_complete else "fasted" to R.string.coverage_fasted,
+                    )
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { expanded = true }) {
+                            val label = choices[mark?.status] ?: R.string.coverage_unknown
+                            Text(stringResource(R.string.coverage_title, stringResource(label)))
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            choices.forEach { (status, label) ->
+                                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                                    expanded = false
+                                    scope.launch {
+                                        try {
+                                            container.prefs.markCoverage(selectedDate, status)
+                                        } catch (_: Exception) {
+                                            ensureActive()
+                                            snackbarHostState.showSnackbar(ctx.getString(R.string.coverage_error))
+                                        }
+                                    }
+                                })
+                            }
+                        }
+                    }
+                }
+            }
             item { Spacer(Modifier.height(4.dp)) }
             // Daily note (Codeberg #58a): day-scoped like the water card, so it
             // follows the selected day (today, past, or planned future). Only when the

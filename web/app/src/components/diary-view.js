@@ -2,6 +2,7 @@
 import { bodyFacts } from "../lib/coach-guide.js";
 import { planOn } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
+import { coverageFor, coveragePicker, markCoverage } from "../features/diary/coverage.js";
 import { foodEntries, profile as profileStore, water, dailyNotes, nicotine, caffeine, prefs, goalJournal, untrackedDays } from "../lib/db.js";
 import { dailyTargets, estimatedDailyActiveCalories } from "../lib/chompass-core/formulas.js";
 import { CAFFEINE_KIND_MG, CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS, dailyNoteIdFor } from "../lib/chompass-core/models.js";
@@ -598,7 +599,7 @@ export class DiaryView extends HTMLElement {
     // catches the UI up.
     const activeNoteInput = this.querySelector("[data-note-input]");
     if (activeNoteInput && document.activeElement === activeNoteInput) return;
-    const [entries, prof, waterLogs, appPrefs, manualKcal, noteLogs, journal, allManual, untrackedRows] = await Promise.all([
+    const [entries, prof, waterLogs, appPrefs, manualKcal, noteLogs, journal, allManual, untrackedRows, coverage] = await Promise.all([
       foodEntries.byDate(this.date),
       profileStore.load(),
       water.byDate(this.date),
@@ -608,6 +609,7 @@ export class DiaryView extends HTMLElement {
       goalJournal.all(),
       loadManualActiveEntries(),
       untrackedDays.all(),
+      coverageFor(this.date),
     ]);
     const untrackedRow = untrackedRows.find((r) => r.date === this.date) ?? null;
     this._renderedDay = todayIso();
@@ -916,6 +918,8 @@ export class DiaryView extends HTMLElement {
       }
 
       ${showFasting ? fastingCard(appPrefs) : ""}
+      ${this.date <= today && !untrackedRow ?
+        coveragePicker(this.date, getActiveLocale(), entries.some(row => !row.planned), coverage?.status) : ""}
 
       <details class="meal-timing-hint"><summary>餐次按用餐时间归类</summary><p>${MEAL_TIMING_HINT}</p></details>
       ${progressiveChip ? `<div class="progressive-meal-bar">${progressiveChip}</div>` : ""}
@@ -1006,6 +1010,18 @@ export class DiaryView extends HTMLElement {
       el.addEventListener("click", () => this.addWater(Number(el.getAttribute("data-water"))));
     });
     this.querySelector("[data-day-type]")?.addEventListener("click", () => this.openDayTypeSheet());
+    this.querySelector("[data-coverage]")?.addEventListener("change", async event => {
+      const select = /** @type {HTMLSelectElement} */ (event.currentTarget);
+      select.disabled = true;
+      try {
+        await markCoverage(select.dataset.coverage, select.value);
+      } catch {
+        window.alert(getActiveLocale().startsWith("zh") ? "请核对当天记录后重试。" : "Check the diary and try again.");
+        await this.render();
+      } finally {
+        select.disabled = false;
+      }
+    });
     this.querySelector("[data-untracked]")?.addEventListener("click", () => this.openUntrackedSheet());
     this.querySelector("[data-water-custom]")?.addEventListener("click", () => this.customWater());
     this.querySelector("[data-water-undo]")?.addEventListener("click", () => this.undoLastWater(waterLogs));

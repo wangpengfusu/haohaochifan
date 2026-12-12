@@ -9,7 +9,10 @@ const APP_VERSION = "6.3.1";
 
 importScripts("./offline-manifest.js");
 const { buildId, assets } = self.offlineManifest;
-const buildCache = CACHE_NAME + "-" + buildId;
+const scope = self.registration.scope;
+const prefix = CACHE_NAME + "-" + encodeURIComponent(scope) + "-";
+const buildCache = prefix + buildId;
+const clientsByBuild = new Map();
 const paths = new Set(assets.map(item => new URL(item.url, self.registration.scope).href));
 
 async function cacheAsset(cache, asset) {
@@ -37,32 +40,70 @@ self.addEventListener("install", event => event.waitUntil(installBuild()));
 // update never yanks the cache/scripts out from under an open tab mid-session.
 // The page decides when to activate, via the update toast in app.js.
 self.addEventListener("message", (event) => {
-  if (event.data === "SKIP_WAITING") self.skipWaiting();
+  if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
+  if (event.data?.type === "app-build" && event.source && /^[a-f0-9]{20}$/.test(event.data.id)) {
+    clientsByBuild.set(event.source.id, event.data.id);
+    event.waitUntil(pruneBuilds());
+  }
   // The update toast asks the waiting worker which version it carries.
   if (event.data?.type === "get-version" && event.source) {
     event.source.postMessage({ type: "version", version: APP_VERSION });
   }
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((names) =>
-        Promise.all(
-          names.filter(n => n.startsWith("chompass-shell-") && n !== buildCache).map((n) => caches.delete(n)),
-        ),
-      )
-      .then(() => self.clients.claim()),
-  );
+async function pruneBuilds() {
+  const windows = (await self.clients.matchAll({ type: "window", includeUncontrolled: true }))
+    .filter(client => client.url.startsWith(scope));
+  const live = new Set([buildId, self.offlineManifest.previousId]);
+  for (const client of windows) {
+    const id = clientsByBuild.get(client.id);
+    if (!id) {
+      client.postMessage({ type: "report-build" });
+      return;
+    }
+    live.add(id);
+  }
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(prefix) || live.has(name.slice(prefix.length))) continue;
+    // An installing or waiting release may already have its ready marker.
+    if (await caches.match("./.activated", { cacheName: name })) await caches.delete(name);
+  }
+}
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(buildCache);
+    await cache.put("./.activated", new Response(buildId));
+    await self.clients.claim();
+    await pruneBuilds();
+  })());
 });
+
+async function versionedAsset(request, id, clientId) {
+  const cacheName = prefix + id;
+  const hit = await caches.match(request, { cacheName });
+  if (hit && await caches.match("./.ready", { cacheName })) return hit;
+  try {
+    const response = await fetch(request);
+    if (response.ok) return response;
+  } catch { /* A missing immutable module needs a user-controlled reload. */ }
+  const client = clientId && await self.clients.get(clientId);
+  client?.postMessage({ type: "release-unavailable" });
+  return Response.error();
+}
 
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("Authorization")) return;
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
-  if (request.mode === "navigate" && url.pathname === new URL(self.registration.scope).pathname) {
+  const relative = url.href.startsWith(scope) ? url.href.slice(scope.length) : "";
+  const release = /^releases\/([a-f0-9]{20})\//.exec(relative);
+  if (release) {
+    event.respondWith(versionedAsset(request, release[1], event.clientId));
+    return;
+  }
+  if (request.mode === "navigate" && [scope, scope + "index.html"].includes(url.origin + url.pathname)) {
     event.respondWith(caches.open(buildCache).then(async cache => await cache.match("./index.html") ?? fetch(request)));
     return;
   }

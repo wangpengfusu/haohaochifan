@@ -43,6 +43,7 @@ internal data class FoodArchive(
     val revisions: Map<String, SyncRevision>,
     val effects: List<NutritionEffect>,
     val images: Map<String, String?>,
+    val coverage: List<DiaryCoverage> = emptyList(),
 ) {
     @Serializable private data class Envelope(val digest: String, val archive: FoodArchive)
 
@@ -53,7 +54,10 @@ internal data class FoodArchive(
     }.filter { it.isNotBlank() }.toSortedSet()
 
     private fun validate() {
-        require(formatVersion == 1 && schemaVersion == 1)
+        require(formatVersion == 1 && schemaVersion in 1..2)
+        require(schemaVersion == 2 || coverage.isEmpty())
+        require(coverage.distinctBy { it.date }.size == coverage.size)
+        coverage.forEach { it.validate() }
         require(entries.distinctBy { it.id }.size == entries.size)
         require(revisions.values.all { it.kind == "food" })
         require(effects.distinctBy { it.entityId }.size == effects.size)
@@ -102,10 +106,11 @@ internal data class FoodArchive(
             val diary = prefs.diary
             val state = diary.state()
             val snapshot = FoodArchive(
-                1, 1, BuildConfig.SOURCE_SHA, Instant.now().toString(), diary.all(),
+                1, 2, BuildConfig.SOURCE_SHA, Instant.now().toString(), diary.all(),
                 state.analysis?.let { prefs.json.decodeFromString<PendingFoodAnalysisDraft>(it) },
                 state.input?.let { prefs.json.decodeFromString<PendingFoodInputDraft>(it) },
                 diary.revisions().filterValues { it.kind == "food" }, diary.dao.effects(), emptyMap(),
+                prefs.chatStore.database.evidence().coverage(),
             )
             snapshot.copy(images = snapshot.imageNames().associateWith { name ->
                 require(name == File(name).name && name != "." && name != "..")
@@ -183,6 +188,8 @@ internal suspend fun PreferencesStore.restoreDiary(
                 dao.clearEntries()
                 dao.clearEffects()
                 dao.clearFoodRevisions()
+                chatStore.database.evidence().clearCoverage()
+                chatStore.database.evidence().save(data.coverage)
                 data.entries.chunked(500).forEach { batch ->
                     val rows = batch.map { diary.row(it, zone) }
                     dao.insert(rows)

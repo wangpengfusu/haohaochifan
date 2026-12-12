@@ -1,0 +1,27 @@
+{
+  "windows": [
+    { "at":"2026-12-27T16:15:00Z", "zone":"Asia/Shanghai", "query":"上周复盘", "window":{"taskType":"weeklyReview","fromDate":"2026-12-21","toDateExclusive":"2026-12-28"} },
+    { "at":"2026-12-27T16:15:00Z", "zone":"America/Los_Angeles", "query":"last week", "window":{"taskType":"weeklyReview","fromDate":"2026-12-14","toDateExclusive":"2026-12-21"} },
+    { "at":"2027-01-01T00:00:00Z", "zone":"Asia/Shanghai", "query":"本周", "window":{"taskType":"weeklyReview","fromDate":"2026-12-28","toDateExclusive":"2027-01-02"} },
+    { "at":"2026-03-09T06:30:00Z", "zone":"America/Los_Angeles", "query":"最近7天", "window":{"taskType":"weeklyReview","fromDate":"2026-03-02","toDateExclusive":"2026-03-09"} },
+    { "at":"2026-11-01T09:30:00Z", "zone":"America/Los_Angeles", "query":"调整计划", "window":{"taskType":"adjustPlan","fromDate":"2026-10-26","toDateExclusive":"2026-11-02"} },
+    { "at":"2026-11-01T08:30:00Z", "zone":"America/Los_Angeles", "query":"记餐", "window":{"taskType":"logMeal","fromDate":"2026-11-01","toDateExclusive":"2026-11-02"} },
+    { "at":"2026-12-31T16:00:00Z", "zone":"Asia/Shanghai", "query":"晚饭吃什么", "window":{"taskType":"mealAdvice","fromDate":"2027-01-01","toDateExclusive":"2027-01-02"} }
+  ],
+  "cases": [
+    {
+      "days": [
+        {"date":"2026-12-28","loggedKcal":null,"coverage":"unknown","scheduled":null,"completed":true,"legacyCheckin":true},
+        {"date":"2026-12-29","loggedKcal":0,"coverage":"complete","scheduled":true,"completed":true,"legacyCheckin":false},
+        {"date":"2026-12-30","loggedKcal":900,"coverage":"partial","scheduled":true,"completed":false,"legacyCheckin":false},
+        {"date":"2026-12-31","loggedKcal":1700,"coverage":"complete","scheduled":false,"completed":false,"legacyCheckin":false},
+        {"date":"2027-01-01","loggedKcal":null,"coverage":"fasted","scheduled":false,"completed":false,"legacyCheckin":false}
+      ],
+      "expected":{"loggedDays":3,"loggedKcal":2600,"completeDays":2,"completeKcal":1700,"scheduledSessions":2,"completedSessions":1,"unknownScheduleDays":1}
+    },
+    {
+      "days": [{"date":"2027-01-01","loggedKcal":null,"coverage":"unknown","scheduled":null,"completed":false,"legacyCheckin":false}],
+      "expected":{"loggedDays":0,"loggedKcal":null,"completeDays":0,"completeKcal":null,"scheduledSessions":0,"completedSessions":0,"unknownScheduleDays":1}
+    }
+  ]
+}

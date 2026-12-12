@@ -19,7 +19,7 @@ const DB_NAME =
   typeof window !== "undefined" && /** @type {any} */ (window).CHOMPASS_DEMO
     ? "chompass-pwa-demo"
     : "chompass-pwa";
-const DB_VERSION = 12;
+const DB_VERSION = 14;
 
 /** @type {Promise<IDBDatabase>|null} */
 let dbPromise = null;
@@ -85,6 +85,13 @@ function openChompassDb() {
     }
     if (oldVersion < 11) migrateSyncStorage(db, tx, oldVersion);
     if (oldVersion < 12) migratePlans(db, tx);
+    if (oldVersion < 13) {
+      db.createObjectStore("diaryCoverage", { keyPath: "date" });
+      db.createObjectStore("contextManifests", { autoIncrement: true });
+    }
+    if (oldVersion < 14) {
+      tx.objectStore("commandReceipts").createIndex("commandType", "receipt.commandType");
+    }
   });
 }
 
@@ -98,6 +105,7 @@ async function db() {
       connection.onversionchange = () => {
         connection.close();
         dbPromise = null;
+        window.dispatchEvent(new Event("chompass-upgrade"));
       };
       return connection;
     }).catch(error => {
@@ -140,6 +148,11 @@ export const foodEntries = {
   /** @param {string} date ISO "YYYY-MM-DD" */
   async byDate(date) {
     return (await store("foodEntries")).getAllFromIndex("date", date);
+  },
+  /** @param {string} start @param {string} end */
+  async between(start, end) {
+    if (start > end) return [];
+    return (await store("foodEntries")).getAllFromIndex("date", IDBKeyRange.bound(start, end));
   },
   async all() {
     return (await store("foodEntries")).getAll();
@@ -188,8 +201,8 @@ export const recipes = {
 };
 
 export const weights = {
-  async put(entry) {
-    return writeTracked(await db(), "weights", "weight", entry.id, entry);
+  async put(entry, options = {}) {
+    return writeTracked(await db(), "weights", "weight", entry.id, entry, options);
   },
   async delete(id) {
     return writeTracked(await db(), "weights", "weight", id);
@@ -249,8 +262,8 @@ export const bodyComposition = {
 };
 
 export const water = {
-  async put(entry) {
-    return writeTracked(await db(), "water", "water", entry.id, entry);
+  async put(entry, options = {}) {
+    return writeTracked(await db(), "water", "water", entry.id, entry, options);
   },
   async delete(id) {
     return writeTracked(await db(), "water", "water", id);
@@ -740,7 +753,10 @@ export const chat = {
     return row.messages;
   },
   async clear() {
-    return (await store("chat")).delete(CHAT_ID);
+    const tx = (await db()).transaction(["chat", "contextManifests"], "readwrite");
+    tx.objectStore("chat").delete(CHAT_ID);
+    tx.objectStore("contextManifests").clear();
+    await wrapTransaction(tx);
   },
 };
 

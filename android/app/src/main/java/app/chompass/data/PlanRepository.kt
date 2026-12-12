@@ -11,6 +11,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -21,6 +22,7 @@ data class PlanBaseline(
     val planHash: String,
     val profileHash: String,
     val lineage: String = "",
+    val dependencies: CoachDependencies? = null,
 )
 
 @Serializable
@@ -28,7 +30,7 @@ internal data class Proposal(val id: String, val baseline: PlanBaseline)
 
 data class PlanPreview(val plan: FitnessPlan, val id: String?, val needsReview: Boolean)
 
-class PlanConflict : IllegalStateException("计划或个人信息已更新，请重新预览草案。")
+class PlanConflict : IllegalStateException("相关记录已更新，请重新预览草案。")
 
 private inline fun <reified T> PreferencesStore.field(crossinline select: (PlanState) -> String?): Flow<T?> =
     plans.states.map { state ->
@@ -103,18 +105,19 @@ suspend fun PreferencesStore.saveCoachGuide(value: CoachGuide) =
 suspend fun PreferencesStore.planBaseline() = plans.read { it.baseline() }
 
 val PreferencesStore.planPreview: Flow<PlanPreview?>
-    get() = plans.states.map { state ->
-        val draft = state.draft ?: return@map null
+    get() = combine(plans.states, foodPersistence.commits, CoachMemoryRepository(this).state, untrackedDays) { state, _, _, _ ->
+        val draft = state.draft ?: return@combine null
         try {
             val plan = json.decodeFromString<FitnessPlan>(draft)
             val proposal = state.proposal?.let { json.decodeFromString<Proposal>(it) }
-            PlanPreview(plan, proposal?.id, proposal?.baseline != state.baseline())
+            val current = if (proposal?.baseline?.dependencies == null) state.baseline() else coachBaseline()
+            PlanPreview(plan, proposal?.id, proposal?.baseline != current)
         } catch (_: IllegalArgumentException) {
             null
         }
     }.distinctUntilChanged()
 
-internal fun PreferencesStore.propose(
+internal suspend fun PreferencesStore.propose(
     state: PlanState,
     plan: FitnessPlan?,
     baseline: PlanBaseline?,
@@ -122,13 +125,13 @@ internal fun PreferencesStore.propose(
 ): PlanState {
     if (plan == null) return state.copy(draft = null, proposal = null)
     val current = state.baseline()
-    if (baseline != null && baseline != current) throw PlanConflict()
+    if (baseline != null) requireCurrent(state, baseline)
     if (refresh != null) {
         val id = state.proposal?.let { json.decodeFromString<Proposal>(it).id }
         val saved = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
         if (refresh.id != id || saved != refresh.plan) throw PlanConflict()
     }
-    val proposal = Proposal(UUID.randomUUID().toString(), current)
+    val proposal = Proposal(UUID.randomUUID().toString(), baseline ?: current)
     return state.copy(draft = json.encodeToString(plan.validatedDraft()), proposal = json.encodeToString(proposal))
 }
 
@@ -136,7 +139,10 @@ suspend fun PreferencesStore.storeCoachPlanDraft(
     plan: FitnessPlan?,
     baseline: PlanBaseline? = null,
     refresh: PlanPreview? = null,
-) = plans.write("draft") { propose(it, plan, baseline, refresh) }
+) {
+    val expected = if (refresh != null) coachBaseline() else baseline
+    plans.write("draft") { propose(it, plan, expected, refresh) }
+}
 
 suspend fun PreferencesStore.confirmCoachPlan(
     expected: FitnessPlan,
@@ -156,7 +162,8 @@ suspend fun PreferencesStore.confirmCoachPlan(
             return state
         }
         val draft = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
-        if (draft != expected || proposal?.id != id || proposal.baseline != state.baseline()) throw PlanConflict()
+        if (draft != expected || proposal?.id != id) throw PlanConflict()
+        requireCurrent(state, proposal.baseline)
         val previous = state.plan?.let { json.decodeFromString<FitnessPlan>(it) }
         val nutrition = validated.nutrition?.copy(effectiveFrom = LocalDate.now().toString())
         val plan = validated.copy(nutrition = nutrition ?: previous?.nutrition)
@@ -179,8 +186,9 @@ suspend fun PreferencesStore.confirmCoachPlan(
     return receipt
 }
 
-suspend fun PreferencesStore.confirmCoachDetails(patch: CoachGuide) {
+suspend fun PreferencesStore.confirmCoachDetails(patch: CoachGuide, expected: PlanBaseline? = null) {
     plans.write("guide") { state ->
+        if (expected != null) requireCurrent(state, expected)
         val old = state.guide?.let { json.decodeFromString<CoachGuide>(it) } ?: CoachGuide()
         val guide = old.copy(
             stage = if (old.stage == CoachGuide.Stage.DONE) old.stage else CoachGuide.Stage.PLAN,

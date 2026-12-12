@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import app.chompass.R
 import app.chompass.data.ChatArchive
 import app.chompass.data.ChatChanged
+import app.chompass.data.coachDiagnostics
 import app.chompass.data.DiaryChanged
 import app.chompass.data.DiaryRestore
 import app.chompass.data.FoodArchive
@@ -51,6 +52,37 @@ internal fun ChatArchiveSection(repository: ChatRepository) {
         confirm = { stringResource(R.string.chat_archive_confirm, it.archive.records.size) },
         apply = { preview, _ -> repository.confirmRestore(preview) },
     )
+}
+
+@Composable
+internal fun CoachDiagnosticsSection(prefs: PreferencesStore) {
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<Int?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            status = try {
+                withContext(Dispatchers.IO) {
+                    val data = prefs.coachDiagnostics().toByteArray()
+                    checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(data) }
+                    check(checkNotNull(resolver.openInputStream(uri)).use { it.readBytes() }.contentEquals(data))
+                }
+                R.string.coach_diagnostics_exported
+            } catch (_: Exception) {
+                ensureActive()
+                R.string.chat_archive_failed
+            } finally {
+                busy = false
+            }
+        }
+    }
+    SectionCard(title = stringResource(R.string.coach_diagnostics)) {
+        if (busy) LinearProgressIndicator()
+        else SettingRow(stringResource(R.string.export_action), "JSON") { export.launch("Luli-diagnostics.json") }
+        status?.let { SettingFootnote(stringResource(it)) }
+    }
 }
 
 @Composable

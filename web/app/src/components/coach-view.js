@@ -1,9 +1,11 @@
 // @ts-check
 import "./food-companion.js";
+import { takeTextDraft } from "../lib/update-prompt.js";
 import { updateFoodCompanion, clearCompanion } from "../lib/ai/food-companion.js";
 import { bodyFacts } from "../lib/coach-guide.js";
 import { bailianKey, connectCoachKey } from "./coach-connection.js";
-import { planBaseline, PlanConflict, confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
+import { prepareContext } from "../features/coach/context.js";
+import { saveReply, checkBaseline, planBaseline, proposalGuard, PlanConflict, confirmDetails, validateDetails, savePlanDraft, confirmPlan, isPlanConfirmation, planConfirmationReceipt, mealGuidancePreview } from "../lib/coach-plan.js";
 import { commitMemory, loadMemory } from "../lib/memory/store.js";
 import { contextKey, formatMemoryRows, memoryHistoryKey, selectRelevantMemories } from "../lib/memory/core.js";
 import { canConfirmMemory, resolveMemoryDraft } from "../lib/memory/graph.js";
@@ -46,7 +48,7 @@ export class CoachView extends HTMLElement {
       this.replaceChildren(retry);
       return;
     }
-    this.draftText = retainedDraft?.text ?? "";
+    this.draftText = retainedDraft?.text ?? takeTextDraft("coach-text");
     this.photo = retainedDraft?.photo ?? null;
     this.failedTurn = retainedDraft?.failedTurn ?? null;
     this.photoLoading = false;
@@ -259,7 +261,9 @@ export class CoachView extends HTMLElement {
     if (this.advancing || this.sending) return;
     this.advancing = true;
     try {
-      const state = await confirmDetails(raw);
+      const expected = index == null ? undefined : this.pendingProposals[index]?.baseline;
+      if (index != null && !expected) throw new PlanConflict();
+      const state = await confirmDetails(raw, expected);
       this.guide = state.coachGuide;
       this.fullProfile = await profile.load();
       if (index != null) this.pendingProposals = this.pendingProposals.filter((_,i) => i !== index);
@@ -451,12 +455,15 @@ export class CoachView extends HTMLElement {
       config.model = resolveProviderModel(this.activeProvider, config.model, "primary");
 
       if (image) void updateFoodCompanion({providerId:this.activeProvider, config, image, signal:this.connection.signal});
-      const baseline = await planBaseline();
+      const context = await prepareContext(userText, input.id, memorySelection.map(row => row.id));
+      const history = this.history.slice(0, -1).filter(m => !m.localOnly && (m.memoryContextKey ?? "") === historyKey);
+      const guide = (await prefs.load()).coachGuide ?? { stage: "profile" };
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,
-        history: this.history.slice(0, -1).filter(m=>!m.localOnly && (m.memoryContextKey??"")===historyKey).map(m=>({role:m.role,text:m.text})),
-        memoryData: [formatMemoryRows(memorySelection), bodyFacts(this.guide)].filter(Boolean).join("\n"),
+        context, historyIds: history.map(row => row.id),
+        history: history.map(m => ({ role:m.role, text:m.text })),
+        memoryData: [context.prompt, formatMemoryRows(memorySelection), bodyFacts(guide)].filter(Boolean).join("\n"),
         signal: this.connection.signal,
         assertContext: async () => {
           this.connection.signal.throwIfAborted();
@@ -479,7 +486,7 @@ export class CoachView extends HTMLElement {
       const proposals = result.proposals.map(p => p.name === "propose_profile_details" ? {...p,input:validateDetails(p.input)} : p);
       const draft = proposals.find(p => p.name === "propose_fitness_plan");
       if (draft) {
-        const saved = await savePlanDraft(draft.input, this.connection.signal, baseline, undefined,
+        const saved = await savePlanDraft(draft.input, this.connection.signal, context.baseline, undefined,
           { message: assistant, inputId: input.id });
         this.mergeHistory(saved.committedHistory);
         this.proposalId = saved.planProposal.id;
@@ -488,10 +495,12 @@ export class CoachView extends HTMLElement {
         this.editingPlan = false;
       } else {
         this.connection.signal.throwIfAborted();
-        await this.persist([assistant], input.id);
+        const saved = await saveReply({ message: assistant, inputId: input.id }, context.baseline, this.connection.signal);
+        this.mergeHistory(saved.committedHistory);
       }
       this.connection.signal.throwIfAborted();
-      this.pendingProposals = proposals.filter(p => p.name !== "propose_fitness_plan");
+      this.pendingProposals = proposals.filter(p => p.name !== "propose_fitness_plan")
+        .map(p => ({ ...p, baseline: context.baseline }));
       retainedDraft = null;
       this.failedTurn = null;
       if (!requestText) { this.draftText = ""; this.photo = null; }
@@ -527,20 +536,21 @@ export class CoachView extends HTMLElement {
     if (this.sending || this.advancing) return;
     const tc = this.pendingProposals[index];
     if (!tc) return;
-    if (tc.name === "propose_log_food") {
-      const q = encodeURIComponent(JSON.stringify({ ...tc.input, source: "ai_estimated" }));
-      this.pendingProposals = this.pendingProposals.filter(p => p !== tc);
-      location.hash = `#/entry/new?date=${encodeURIComponent(tc.input.date)}&prefill=${q}`;
-      return;
-    }
     this.advancing = true;
     try {
-      await applyProposal(tc);
+      if (tc.name === "propose_log_food") {
+        checkBaseline(tc.baseline, await planBaseline());
+        const q = encodeURIComponent(JSON.stringify({ ...tc.input, source: "ai_estimated" }));
+        location.hash = `#/entry/new?date=${encodeURIComponent(tc.input.date)}&prefill=${q}`;
+      } else {
+        await applyProposal(tc, { guard: proposalGuard(tc.baseline) });
+      }
       this.pendingProposals = this.pendingProposals.filter(p => p !== tc);
       if (retainedDraft) retainedDraft.proposals = retainedDraft.proposals.filter(p => p !== tc);
       if (this.isConnected) this.render();
-    } catch {
-      if (this.isConnected) this.querySelector("#coach-status").textContent = "保存失败，请重试。";
+    } catch (error) {
+      if (this.isConnected) this.querySelector("#coach-status").textContent =
+        error instanceof PlanConflict ? error.message : "保存失败，请重试。";
     } finally { this.advancing = false; }
   }
 

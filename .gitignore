@@ -57,6 +57,7 @@ __pycache__/
 
 # Hugo project site (Codeberg Pages)
 website/public/
+website/.last-app/
 website/resources/
 website/.hugo_build.lock
 

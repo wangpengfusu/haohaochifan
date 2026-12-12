@@ -94,6 +94,10 @@ def main():
     if args.profile == "core":
         versions["typescript"] = [tsc, "--version"]
         versions["schemaPython"] = [schema_python, "--version"]
+        versions["schemaPackages"] = [schema_python, "-c",
+            "from importlib.metadata import version; from pathlib import Path; "
+            "print({name:version(name) for line in Path('scripts/requirements.txt').read_text().splitlines() "
+            "if (name:=line.split('==')[0])})"]
     if args.profile in ("android", "package"):
         versions["java"] = [str(Path(env.get("JAVA_HOME", "/usr")) / "bin/java"), "-version"]
         versions["gradle"] = [gradle, "--version"]
@@ -120,7 +124,7 @@ def main():
         steps.append(("check_android_strings", [sys.executable, "-B", "scripts/check_android_strings.py", "--strict-compact"]))
     elif args.profile == "browser":
         steps = [(name, ["node", "tools/ui-tests/" + name + ".mjs"]) for name in (
-            "data-offline-browser", "coach-memory-graph-browser", "coach-photo-browser",
+            "data-offline-browser", "coach-memory-graph-browser", "coach-photo-browser", "release-browser",
         )]
     elif args.profile == "android":
         command = [gradle, "--project-dir", "android", "--offline", "--no-daemon", ":app:testDebugUnitTest"]

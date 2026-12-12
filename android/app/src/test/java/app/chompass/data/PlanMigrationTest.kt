@@ -76,6 +76,21 @@ class PlanMigrationTest {
         }
     }
 
+    @Test fun coachDraftExpiresOnDiaryChangeAndRefreshUsesNewBaseline() = runBlocking {
+        val initial = prefs.coachBaseline()
+        prefs.storeCoachPlanDraft(draft, initial)
+        val preview = requireNotNull(prefs.planPreview.first())
+        assertFalse(preview.needsReview)
+        prefs.markCoverage(java.time.LocalDate.now(), "fasted")
+        assertTrue(requireNotNull(prefs.planPreview.first()).needsReview)
+        assertTrue(runCatching { prefs.confirmCoachPlan(draft, draft, preview.id) }.exceptionOrNull() is PlanConflict)
+        prefs.storeCoachPlanDraft(draft, refresh = preview)
+        val current = requireNotNull(prefs.planPreview.first())
+        assertFalse(current.needsReview)
+        prefs.confirmCoachPlan(draft, draft, current.id)
+        assertEquals(draft.copy(nutrition = draft.nutrition?.copy(effectiveFrom = LocalDate.now().toString())), prefs.fitnessPlan.first())
+    }
+
     @Test fun upgradesTheExportedV1SchemaWithExistingChatRows() = runBlocking {
         val file = File("schemas/app.chompass.data.ChatDatabase/1.json")
         val schema = JSONObject(file.readText()).getJSONObject("database")
