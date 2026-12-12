@@ -221,9 +221,7 @@ class ChatService(
         val messages = JSONArray()
         messages.put(JSONObject().put("role", "system").put("content", systemPrompt))
         val toolsSize = estimateText(toolsArr.toString())
-        val historyLimit = COACH_TOKEN_LIMIT - toolsSize - estimateText(systemPrompt) -
-            estimateText(newUserMessage) - maxTokens - 4096
-        val kept = recentExchanges(history, historyLimit.coerceAtMost(8192))
+        val kept = recentExchanges(history, historyBudget(toolsSize, systemPrompt, newUserMessage, maxTokens))
         for (msg in kept) {
             val role = if (msg.role == ChatMessage.Role.USER) "user" else "assistant"
             messages.put(JSONObject().put("role", role).put("content", msg.content))

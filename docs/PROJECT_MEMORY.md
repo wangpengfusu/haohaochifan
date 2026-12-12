@@ -10,7 +10,7 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 
 ## Architecture map
 
-- **Android module boundaries (2026-12-12):** [core:model](../android/core/model/build.gradle.kts) contains the JVM-only Luli memory, evidence and guide rules. The app assembles [DiaryQuery and MealWriter](../android/app/src/main/java/app/chompass/data/DiaryOperations.kt) with FoodRepository and [FoodAnalysisSession](../android/app/src/main/java/app/chompass/services/ai/FoodAnalysisSession.kt) with FoodAnalysisService. Analysis progress belongs to the service. Demo-data generators live under debug sources and are available to release unit tests via the fixtures directory.
+- **Android module boundaries (2026-12-12):** [core:model](../android/core/model/build.gradle.kts) contains the JVM-only Luli memory, evidence, guide and chat models. [core:data](../android/core/data/build.gradle.kts) owns month files and recovery of malformed JSON. [core:ai](../android/core/ai/build.gradle.kts) depends on the model module for history selection, text and image budgets and model capacity. Room, Android DataStore and HTTP adapters live in the app. Both clients use the [request manifest contract](../contracts/context-manifest-1.0.schema.json). The app assembles [DiaryQuery and MealWriter](../android/app/src/main/java/app/chompass/data/DiaryOperations.kt) with FoodRepository and [FoodAnalysisSession](../android/app/src/main/java/app/chompass/services/ai/FoodAnalysisSession.kt) with FoodAnalysisService. Analysis progress belongs to the service. Demo-data generators live under debug sources and are available to release unit tests via the fixtures directory.
 
 - **Android app:** Kotlin / Jetpack Compose. `MainActivity` and `ChompassApp` establish the app shell and navigation; feature UI is grouped under `ui/home`, `ui/progress`, `ui/coach`, `ui/settings`, and `ui/onboarding`. ViewModels own screen state and coordinate repositories/services.
 - **Domain and persistence:** `models/` contains food, nutrition, goals, body metrics, tracker, and chat types. `data/` repositories and preference stores own local persistence and feature-specific reads/writes. Export/import and merge logic live under `export/` and `sync/`.
@@ -239,6 +239,8 @@ PWA [IndexedDB v12](../web/app/src/lib/db.js) 以 planRevisions 和 sessionCompl
 [PWA 构建](../web/build-release.mjs) 用源码提交、清单、构建器及 worker 生成版本路径，入口与已安装应用共用根作用域。[发布脚本](../scripts/deploy_pages.sh) 从上次成功发布的本地快照或 PAGES_PREVIOUS_APP 读取前版，保留前版静态资源。[离线测试](../tools/ui-tests/release-browser.mjs) 同时运行两个版本的窗口，覆盖断网后懒加载。
 
 ## Web 文件导入与撤销（2026-12-12）
+
+IndexedDB v10 及更早版本升级时，在同一升级事务内按各集合主键每页读取 512 行。日期日记按日期键移除已删除行、按稳定 UUID 写修订。
 
 设置页的[数据文件工作流](../web/app/src/features/settings/data-files.js) 将日记、尚未写过的日期笔记、未跟踪标记或四类身体指标交给 [importRecords](../web/app/src/lib/sync-storage.js)，在一个 IndexedDB 事务内维护业务记录、修订和回执。身体指标 JSON 按是否有体成分行选择 1.0 或 1.1。日期范围导出以本地自然日为准。[删除撤销](../web/app/src/features/diary/meal-actions.js) 只恢复该次删除对应的版本。
 

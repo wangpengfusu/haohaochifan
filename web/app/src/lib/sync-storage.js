@@ -80,28 +80,35 @@ export function migrateSyncStorage(db, tx, sourceVersion) {
     let recovered = 0;
     let pending = SYNC_COLLECTIONS.length;
     for (const [name, kind] of SYNC_COLLECTIONS) {
-      const request = tx.objectStore(name).openCursor();
-      request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) {
-          if (--pending === 0) migration.put({
-            migrationId: "sync-v11", sourceVersion, recovered, migrated: known.size, status: "completed",
-          });
-          return;
-        }
-        const row = cursor.value;
-        const entityId = kind === journal ? goalJournalIdFor(row.date) : row.id;
-        const existing = known.get(kind + "/" + entityId);
-        if (!existing) {
-          const updatedAt = fallbackTime(kind, row) ?? new Date(0).toISOString();
-          revisions.put({ entityId, kind, revision: 1, updatedAt, deletedAt: null, recovered: true });
-          recovered++;
-        } else if (existing.deletedAt) {
-          // A legacy date key may map to a UUID tombstone for the same day.
-          cursor.delete();
-        }
-        cursor.continue();
-      };
+      const store = tx.objectStore(name);
+      const pageSize = 512;
+      // Fetch bounded pages in primary-key order. Enqueue the next read inside
+      // onsuccess to keep this entire migration in the upgrade transaction.
+      function readPage(range) {
+        const request = store.getAll(range, pageSize);
+        request.onsuccess = () => {
+          const rows = request.result;
+          for (const row of rows) {
+            const entityId = kind === journal ? goalJournalIdFor(row.date) : row.id;
+            const existing = known.get(kind + "/" + entityId);
+            if (!existing) {
+              const updatedAt = fallbackTime(kind, row) ?? new Date(0).toISOString();
+              revisions.put({ entityId, kind, revision: 1, updatedAt, deletedAt: null, recovered: true });
+              recovered++;
+            } else if (existing.deletedAt) {
+              // Legacy journal rows are keyed by date, with UUID revisions.
+              store.delete(kind === journal ? row.date : row.id);
+            }
+          }
+          if (rows.length === pageSize) {
+            const last = rows[rows.length - 1];
+            readPage(IDBKeyRange.lowerBound(kind === journal ? last.date : last.id, true));
+          } else if (--pending === 0) {
+            migration.put({ migrationId: "sync-v11", sourceVersion, recovered, migrated: known.size, status: "completed" });
+          }
+        };
+      }
+      readPage(undefined);
     }
   };
 }

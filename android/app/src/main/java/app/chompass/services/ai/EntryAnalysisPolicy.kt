@@ -88,19 +88,6 @@ internal const val ENTRY_SPLIT_MAX_BATCHES = 4
 internal enum class EntryConstituentPromptKind { NONE, MACROS, MICROS, LEAN }
 
 /**
- * Small-cloud-model detection (goal-recalc SAFE tier + macros-only
- * constituent rows). Matches the lite/nano/haiku/mini tier of each vendor's
- * catalog (plus OpenRouter's free endpoint); everything else counts as a
- * capable cloud model. PWA twin: chompass-core/weak-model.js.
- */
-internal fun isSmallCloudModel(model: String): Boolean {
-    val m = model.lowercase()
-    // "mini" only matches as trailing "-mini" — a bare "mini-" would hit
-    // every "gemini-*" id.
-    return listOf("flash-lite", "nano", "haiku", "-mini", "/free").any { m.contains(it) }
-}
-
-/**
  * On-device always gets the lean entry schema (#68) — the constituents
  * toggle does not apply there. Cloud keeps [EntryConstituentPromptKind.NONE]
  * as the toggle-off full-micro schema.

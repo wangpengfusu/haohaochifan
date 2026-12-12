@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFile, cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -28,7 +28,13 @@ async function migrate() {
         fitnessCompletedDates: ["2024-01-01"], syncRevisions: {
         removed: { kind: "food", updatedAt: when, deletedAt: when },
         known: { kind: "water", updatedAt: when },
+        "legacy-0511": { kind: "caffeine", updatedAt: when, deletedAt: when },
       } });
+      // Tombstone at the end of the first page must not skip the next live key.
+      const caffeine = open.transaction.objectStore("caffeine");
+      for (let i = 0; i < 513; i++) {
+        caffeine.put({ id: "legacy-" + String(i).padStart(4, "0"), date: "2024-01-01", kind: "coffee", mg: 10 });
+      }
       for (const id of ["known", "missing"]) {
         open.transaction.objectStore("water").put({ id, date: "2024-01-01", amountMl: 120 });
       }
@@ -39,6 +45,11 @@ async function migrate() {
   const sync = await import("./src/lib/sync.js");
   const plan = await import("./src/lib/coach-plan.js");
   const marker = await (await db.rawStore("migrationState")).get("sync-v11");
+  const caffeine = await db.rawStore("caffeine");
+  if (await caffeine.get("legacy-0511") || !await caffeine.get("legacy-0512") ||
+      !(await (await db.rawStore("entityRevisions")).get(["caffeine", "legacy-0512"]))?.recovered) {
+    throw new Error("Migration lost a page boundary");
+  }
   const doc = await sync.buildLocalSyncDocument();
   const legacy = await plan.confirmPlan(draft, draft, null).then(() => false, () => true);
   await plan.savePlanDraft(draft, undefined, undefined, null);
@@ -197,7 +208,7 @@ async function exerciseStorage() {
   return [rows.length, revisions.length, receipts.length];
 }
 
-async function contextAndArchive() {
+async function contextAndArchive(sample) {
   const { historySummary, recentMeasurements } = await import("./src/data/queries/coach-history.js");
   const { chat, prefs, rawStore, foodEntries, getDatabase, weights } = await import("./src/lib/db.js");
   const { prepareContext } = await import("./src/features/coach/context.js");
@@ -218,11 +229,16 @@ async function contextAndArchive() {
   const input = { id: crypto.randomUUID(), role: "user", text: "上周复盘" };
   await chat.append([input]);
   const context = await prepareContext(input.text, input.id, []);
-  await context.record(0, { textTokens: 10 }, [], [], []);
-  await context.record(1, { textTokens: 20 }, [], [], ["tool:get_food_entries:1"]);
+  await context.record(0, sample.budget, [], ["older"], []);
+  await context.record(1, { ...sample.budget, textTokens: 4100 }, [], [], ["tool:get_food_entries:1"]);
   const manifests = await (await rawStore("contextManifests")).getAll();
   check(manifests.length === 2 && manifests[0].requestId !== manifests[1].requestId &&
     !JSON.stringify(manifests).includes(input.text), "per-request manifest");
+  const first = manifests.find(row => row.round === 0);
+  const keys = value => Object.keys(value).sort().join(",");
+  check(keys(first) === keys(sample) && keys(first.dependencyRefs) === keys(sample.dependencyRefs) &&
+    first.taskId === sample.taskId && first.schemaVersion === sample.schemaVersion &&
+    first.attempt === sample.attempt && first.omissions[0].reason === sample.omissions[0].reason, "manifest contract");
   const report = await requestDiagnostics();
   check(report[1].sourceCount > 0 && !JSON.stringify(report).includes("tool:"), "redacted diagnostics");
   const draft = (await prefs.load()).fitnessPlan;
@@ -358,7 +374,7 @@ try {
     const fixture = address + "/test.html";
     await call("Page.navigate", { url: fixture });
     await wait('document.title === "Local fixture"');
-    assert.deepEqual(await evaluate(js, migrate), [10, 1, 2, ["2025-01-01T00:00:00.000Z", "2024-01-01T00:00:00Z"],
+    assert.deepEqual(await evaluate(js, migrate), [10, 513, 3, ["2025-01-01T00:00:00.000Z", "2024-01-01T00:00:00Z"],
       "2025-01-01T00:00:00.000Z", true, true]);
     console.log("v10 migration, legacy draft review passed");
     assert.deepEqual(await evaluate(js, exerciseStorage), [20, 20, 20]);
@@ -389,7 +405,8 @@ try {
       states: ["weak_etag", "missing_etag", "conflict", "local_changes", null],
     });
     console.log("WebDAV validators, bounded conflicts and edit during PUT passed");
-    assert.ok(await evaluate(js, contextAndArchive));
+    const sample = JSON.parse(await readFile(new URL("../../testdata/parity/coach_memory/context-manifest.json", import.meta.url), "utf8"));
+    assert.ok(await js("(" + contextAndArchive.toString() + ")(" + JSON.stringify(sample) + ")"));
     console.log("Context expiry, coverage, manifest isolation, stale restore and archive round trip passed");
     assert.ok(await evaluate(js, fileImportsAndUndo));
     console.log("Multi-store import abort, replay, composition, note merge and versioned undo passed");

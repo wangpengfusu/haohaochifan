@@ -90,6 +90,9 @@ try {
  })()`);
  assert.ok(Math.abs(resumed - interrupted) < .1);
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ await wait('matchMedia("(prefers-reduced-motion: reduce)").matches');
+ // Wait for the media-query change event before performing the next navigation.
+ await js('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
  await selectTab('home');
  assert.equal(await js(`document.querySelector("${indicator}").getAnimations().length`), 0);
  assert.equal(await js(indicatorFits), true);

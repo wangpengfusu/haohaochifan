@@ -45,7 +45,8 @@ export async function prepareContext(query, turnId, memoryIds) {
         const [state, , sync, memory] = data;
         const requestId = crypto.randomUUID();
         manifests.add({
-          generatedAt: new Date().toISOString(), requestId, turnId, taskId: window.taskType, round, zone,
+          schemaVersion: 1, attempt: 0, generatedAt: new Date().toISOString(),
+          requestId, turnId, taskId: window.taskType, round, zone,
           sourceRefs: [...sources, ...history.map(id => "chat:" + id), "chat:" + turnId, ...tools],
           dependencyRefs: { epoch: sync?.epoch ?? 0, memory: memory?.state?.revision ?? 0,
             plan: state?.planRevision ?? 0, profile: state?.profileRevision ?? 0, day: today },
