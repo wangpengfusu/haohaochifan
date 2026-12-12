@@ -116,7 +116,6 @@ class FoodRepository(
     private val prefs: PreferencesStore,
     private val health: HealthConnectManager? = null,
     private val imageStore: FoodImageStore? = null,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) : DiaryQuery, MealWriter {
     /** One-shot gate so concurrent first logs cannot double-fire the review prompt. */
     private val reviewPromptGate = AtomicBoolean(false)
@@ -362,28 +361,28 @@ class FoodRepository(
      */
     suspend fun toggleFavorite(entry: FoodEntry) {
         ensureFavoritesMigrated()
-        val current = prefs.favoriteFoodEntries.first().toMutableList()
-        val idx = current.indexOfFirst { it.favoriteKey == entry.favoriteKey }
-        if (idx >= 0) {
-            val removed = current.removeAt(idx)
-            prefs.setFavoritesAtomic(current)
+        prefs.withCollectionLock {
+            val current = prefs.favoriteFoodEntries.first().toMutableList()
+            val idx = current.indexOfFirst { it.favoriteKey == entry.favoriteKey }
+            if (idx >= 0) {
+                current.removeAt(idx)
+                prefs.saveFavoritesLocked(current)
+                DebugTrace.event(
+                    "op=favorite phase=remove key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
+                )
+                pruneOrphanedImages()
+                return
+            } else {
+                // Drop any other entry with the same id (defensive — should not
+                // normally happen since we matched by favoriteKey above).
+                current.removeAll { it.id == entry.id }
+                current.add(entry)
+            }
+            prefs.saveFavoritesLocked(current)
             DebugTrace.event(
-                "op=favorite phase=remove key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
+                "op=favorite phase=add key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
             )
-            sync?.tombstone(removed.id, "favorite")
-            pruneOrphanedImages()
-            return
-        } else {
-            // Drop any other entry with the same id (defensive — should not
-            // normally happen since we matched by favoriteKey above).
-            current.removeAll { it.id == entry.id }
-            current.add(entry)
         }
-        prefs.setFavoritesAtomic(current)
-        DebugTrace.event(
-            "op=favorite phase=add key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
-        )
-        sync?.touch(entry.id, "favorite")
     }
 
     /**
@@ -393,12 +392,14 @@ class FoodRepository(
      */
     suspend fun moveFavorite(from: Int, to: Int) {
         ensureFavoritesMigrated()
-        val list = prefs.favoriteFoodEntries.first().toMutableList()
-        if (from !in list.indices) return
-        val item = list.removeAt(from)
-        val safeTo = to.coerceIn(0, list.size)
-        list.add(safeTo, item)
-        prefs.setFavoriteFoodEntries(list)
+        prefs.withCollectionLock {
+            val list = prefs.favoriteFoodEntries.first().toMutableList()
+            if (from !in list.indices) return
+            val item = list.removeAt(from)
+            val safeTo = to.coerceIn(0, list.size)
+            list.add(safeTo, item)
+            prefs.saveFavoritesLocked(list)
+        }
     }
 
     /**
@@ -428,18 +429,19 @@ class FoodRepository(
      */
     suspend fun updateFavorite(original: FoodEntry, updated: FoodEntry): FoodEntry? {
         ensureFavoritesMigrated()
-        val current = prefs.favoriteFoodEntries.first().toMutableList()
-        val idx = current.indexOfFirst { it.id == original.id || it.favoriteKey == original.favoriteKey }
-        if (idx < 0) return null
-        val storedId = current[idx].id
-        val stored = updated.copy(id = storedId, recipeLogId = null)
-        current[idx] = stored
-        prefs.setFavoritesAtomic(current)
-        sync?.touch(storedId, "favorite")
-        if (stored.imageFilename != original.imageFilename) {
-            deleteImageIfUnreferenced(original.imageFilename)
+        prefs.withCollectionLock {
+            val current = prefs.favoriteFoodEntries.first().toMutableList()
+            val idx = current.indexOfFirst { it.id == original.id || it.favoriteKey == original.favoriteKey }
+            if (idx < 0) return null
+            val storedId = current[idx].id
+            val stored = updated.copy(id = storedId, recipeLogId = null)
+            current[idx] = stored
+            prefs.saveFavoritesLocked(current)
+            if (stored.imageFilename != original.imageFilename) {
+                deleteImageIfUnreferenced(original.imageFilename)
+            }
+            return stored
         }
-        return stored
     }
 
     /**
@@ -452,31 +454,31 @@ class FoodRepository(
      */
     suspend fun upsertFavorite(entry: FoodEntry): FoodEntry {
         ensureFavoritesMigrated()
-        val current = prefs.favoriteFoodEntries.first().toMutableList()
-        val idx = current.indexOfFirst { it.favoriteKey == entry.favoriteKey }
-        if (idx >= 0) {
-            val storedId = current[idx].id
-            val oldImage = current[idx].imageFilename
-            val stored = entry.copy(id = storedId, recipeLogId = null)
-            current[idx] = stored
-            prefs.setFavoritesAtomic(current)
-            DebugTrace.event(
-                "op=favorite phase=replace key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
-            )
-            sync?.touch(storedId, "favorite")
-            if (stored.imageFilename != oldImage) {
-                deleteImageIfUnreferenced(oldImage)
+        prefs.withCollectionLock {
+            val current = prefs.favoriteFoodEntries.first().toMutableList()
+            val idx = current.indexOfFirst { it.favoriteKey == entry.favoriteKey }
+            if (idx >= 0) {
+                val storedId = current[idx].id
+                val oldImage = current[idx].imageFilename
+                val stored = entry.copy(id = storedId, recipeLogId = null)
+                current[idx] = stored
+                prefs.saveFavoritesLocked(current)
+                DebugTrace.event(
+                    "op=favorite phase=replace key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
+                )
+                if (stored.imageFilename != oldImage) {
+                    deleteImageIfUnreferenced(oldImage)
+                }
+                return stored
             }
+            val stored = entry.copy(recipeLogId = null)
+            current.add(stored)
+            prefs.saveFavoritesLocked(current)
+            DebugTrace.event(
+                "op=favorite phase=add key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
+            )
             return stored
         }
-        val stored = entry.copy(recipeLogId = null)
-        current.add(stored)
-        prefs.setFavoritesAtomic(current)
-        DebugTrace.event(
-            "op=favorite phase=add key=${entry.favoriteKey.replace(' ', '_')} count=${current.size}",
-        )
-        sync?.touch(stored.id, "favorite")
-        return stored
     }
 
     /**
@@ -491,10 +493,11 @@ class FoodRepository(
      */
     private suspend fun ensureFavoritesMigrated() {
         if (favoritesMigrated.get()) return
-        doFavoritesMigration()
-        // Only a completed pass counts: a thrown migration is retried on
-        // the next favorite op rather than permanently skipped.
-        favoritesMigrated.set(true)
+        prefs.withCollectionLock {
+            if (favoritesMigrated.get()) return
+            doFavoritesMigration()
+            favoritesMigrated.set(true)
+        }
     }
 
     private suspend fun doFavoritesMigration() {
@@ -507,14 +510,14 @@ class FoodRepository(
                 all.firstOrNull { matchesFavoriteIdentity(it, key) }
             }.let { dedupeFavoritesByIdentity(it) }
             if (seeded.isEmpty()) return
-            prefs.setFavoritesAtomic(seeded)
+            prefs.saveFavoritesLocked(seeded)
             return
         }
         val deduped = dedupeFavoritesByIdentity(ordered)
         val newKeys = deduped.map { it.favoriteKey }.toSet()
         val oldKeys = prefs.favoriteKeys.first()
         if (deduped.size != ordered.size || newKeys != oldKeys) {
-            prefs.setFavoritesAtomic(deduped)
+            prefs.saveFavoritesLocked(deduped)
         }
     }
 
@@ -859,18 +862,19 @@ class FoodRepository(
     suspend fun hideFood(favoriteKey: String) {
         prefs.setFoodHidden(favoriteKey, true)
         ensureFavoritesMigrated()
-        val current = prefs.favoriteFoodEntries.first().toMutableList()
-        val idx = current.indexOfFirst { it.favoriteKey == favoriteKey }
-        if (idx >= 0) {
-            val removed = current.removeAt(idx)
-            prefs.setFavoritesAtomic(current)
-            DebugTrace.event(
-                "op=favorite phase=remove key=${favoriteKey.replace(' ', '_')} count=${current.size}",
-            )
-            sync?.tombstone(removed.id, "favorite")
-            pruneOrphanedImages()
+        prefs.withCollectionLock {
+            val current = prefs.favoriteFoodEntries.first().toMutableList()
+            val idx = current.indexOfFirst { it.favoriteKey == favoriteKey }
+            if (idx >= 0) {
+                current.removeAt(idx)
+                prefs.saveFavoritesLocked(current)
+                DebugTrace.event(
+                    "op=favorite phase=remove key=${favoriteKey.replace(' ', '_')} count=${current.size}",
+                )
+                pruneOrphanedImages()
+            }
+            bumpLibraryVersion()
         }
-        bumpLibraryVersion()
     }
 
     /** Un-hide a saved food; does not re-favorite. */
@@ -959,10 +963,10 @@ class FoodRepository(
         if (sourceFavorite != null) {
             val targetFavorite = favorites.firstOrNull { it.favoriteKey == targetKey }
             if (targetFavorite != null) {
-                val current = favorites.toMutableList()
-                current.removeAll { it.favoriteKey == sourceKey }
-                prefs.setFavoritesAtomic(current)
-                sync?.tombstone(sourceFavorite.id, "favorite")
+                prefs.withCollectionLock {
+                    val current = prefs.favoriteFoodEntries.first()
+                    prefs.saveFavoritesLocked(current.filterNot { it.id == sourceFavorite.id && it.favoriteKey == sourceKey })
+                }
                 pruneOrphanedImages()
             } else {
                 updateFavorite(sourceFavorite, sourceFavorite.copy(name = targetName))

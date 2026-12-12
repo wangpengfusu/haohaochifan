@@ -63,7 +63,6 @@ class BodyFatRepository(
     private val prefs: PreferencesStore,
     private val profileRepository: ProfileRepository,
     private val health: HealthConnectManager? = null,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     val entries: Flow<List<BodyFatEntry>> = prefs.bodyFatEntries.map { it.sortedBy { e -> e.date } }
 
@@ -90,7 +89,6 @@ class BodyFatRepository(
         val fraction = sanitizeBodyFatFraction(entry.bodyFatFraction) ?: return
         val safe = entry.copy(bodyFatFraction = fraction)
         prefs.applyBodyFatBucketChanges(upsertsByMonth = mapOf(safe.month() to listOf(safe)))
-        sync?.touch(safe.id, "bodyfat")
         syncProfileBodyFatToLatest(prefer = if (forceProfile) safe else null)
         if (shouldSyncHealth()) {
             health?.writeBodyFat(safe)
@@ -104,7 +102,6 @@ class BodyFatRepository(
         // same deterministic id is filtered out instead of resurrecting the record.
         prefs.setHealthDeletedBodyFatIds(appendTombstoneId(prefs.healthDeletedBodyFatIds.first(), id))
         prefs.applyBodyFatBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
-        sync?.tombstone(id, "bodyfat")
         syncProfileBodyFatToLatest()
         // Delete the HC record even when sync is off (iOS parity, best-effort) —
         // a surviving fudai-tagged record would resurrect through the own-record

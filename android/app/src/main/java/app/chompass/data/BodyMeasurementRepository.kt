@@ -19,7 +19,6 @@ import java.util.UUID
  */
 class BodyMeasurementRepository(
     private val prefs: PreferencesStore,
-    private val sync: app.chompass.sync.SyncRepository? = null,
 ) {
     /**
      * Serializes read-decide-write sequences (delete/setValue/import) that
@@ -41,7 +40,6 @@ class BodyMeasurementRepository(
     suspend fun addEntry(entry: BodyMeasurement) {
         if (!entry.hasAnyValue) return
         prefs.applyMeasurementBucketChanges(upsertsByMonth = mapOf(entry.month() to listOf(entry)))
-        sync?.touch(entry.id, "measure")
     }
 
     suspend fun deleteEntry(id: UUID) {
@@ -49,7 +47,6 @@ class BodyMeasurementRepository(
             val existing = prefs.bodyMeasurements.first().firstOrNull { it.id == id } ?: return
             prefs.applyMeasurementBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
         }
-        sync?.tombstone(id, "measure")
     }
 
     /**
@@ -69,12 +66,10 @@ class BodyMeasurementRepository(
                     upsertsByMonth = mapOf(updated.month() to listOf(updated)),
                     removalIdsByMonth = mapOf(latest.month() to setOf(latest.id)),
                 )
-                sync?.touch(updated.id, "measure")
             } else {
                 prefs.applyMeasurementBucketChanges(
                     removalIdsByMonth = mapOf(latest.month() to setOf(latest.id)),
                 )
-                sync?.tombstone(latest.id, "measure")
             }
         } else {
             var fresh = BodyMeasurement()
@@ -84,7 +79,6 @@ class BodyMeasurementRepository(
             fresh = fresh.setting(site, cm)
             if (fresh.hasAnyValue) {
                 prefs.applyMeasurementBucketChanges(upsertsByMonth = mapOf(fresh.month() to listOf(fresh)))
-                sync?.touch(fresh.id, "measure")
             }
         }
     }

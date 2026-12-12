@@ -1,6 +1,14 @@
 package app.chompass.data
 
 import androidx.datastore.preferences.core.edit
+import app.chompass.models.BodyCompositionEntry
+import app.chompass.models.BodyFatEntry
+import app.chompass.models.BodyMeasurement
+import app.chompass.models.CaffeineEntry
+import app.chompass.models.DailyNote
+import app.chompass.models.NicotineEntry
+import app.chompass.models.WaterEntry
+import app.chompass.models.WeightEntry
 import app.chompass.models.DailyFoodTotals
 import app.chompass.models.FoodEntry
 import app.chompass.models.PendingFoodAnalysisDraft
@@ -25,6 +33,7 @@ import kotlinx.serialization.json.Json
 internal class FoodPersistence private constructor(val root: File, json: Json) {
     val snapshot = File(root, "diary-migration-v1.json")
     val staging = File(root, "diary-migration-v1.tmp")
+    val collectionMutex = Mutex()
     val deliveryMutex = Mutex()
     val mutex = Mutex()
     val migrationMutex = Mutex()
@@ -36,6 +45,79 @@ internal class FoodPersistence private constructor(val root: File, json: Json) {
     val aggregates = JsonBucketStore(
         File(root, "food-aggregates"), json, DailyFoodTotals.serializer(), { it.id }, compareBy(DailyFoodTotals::date),
     )
+
+    internal val waterBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "water"),
+            json = json,
+            serializer = WaterEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(WaterEntry::date),
+        )
+    }
+    internal val noteBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "notes"),
+            json = json,
+            serializer = DailyNote.serializer(),
+            idOf = { it.id },
+            order = compareBy(DailyNote::date),
+        )
+    }
+    internal val nicotineBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "nicotine"),
+            json = json,
+            serializer = NicotineEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(NicotineEntry::date),
+        )
+    }
+    internal val caffeineBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "caffeine"),
+            json = json,
+            serializer = CaffeineEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(CaffeineEntry::date),
+        )
+    }
+    internal val weightBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "weight"),
+            json = json,
+            serializer = WeightEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(WeightEntry::date),
+        )
+    }
+    internal val bodyFatBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "bodyfat"),
+            json = json,
+            serializer = BodyFatEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(BodyFatEntry::date),
+        )
+    }
+    internal val measurementBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "measure"),
+            json = json,
+            serializer = BodyMeasurement.serializer(),
+            idOf = { it.id },
+            order = compareBy(BodyMeasurement::date),
+        )
+    }
+    internal val compositionBucketStore by lazy {
+        JsonBucketStore(
+            root = File(root, "composition"),
+            json = json,
+            serializer = BodyCompositionEntry.serializer(),
+            idOf = { it.id },
+            order = compareBy(BodyCompositionEntry::date),
+        )
+    }
 
     // Tests interrupt writes at durable boundaries. Production leaves this unset.
     internal var afterStage: ((String) -> Unit)? = null

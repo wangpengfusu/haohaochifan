@@ -3,7 +3,6 @@ package app.chompass.data
 import app.chompass.models.NicotineEntry
 import app.chompass.models.NicotineKind
 import app.chompass.services.PerfLog
-import app.chompass.sync.SyncRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -19,7 +18,6 @@ import java.util.UUID
  */
 class NicotineRepository(
     private val prefs: PreferencesStore,
-    private val sync: SyncRepository? = null,
 ) {
     val entries: Flow<List<NicotineEntry>> = prefs.nicotineEntries.map { list -> list.sortedBy { it.date } }
 
@@ -35,7 +33,6 @@ class NicotineRepository(
                 upsertsByMonth = mapOf(entry.month() to listOf(entry)),
             )
         }
-        sync?.touch(entry.id, "nicotine")
     }
 
     /** Edits count/mg/kind of an existing log in place (same id, same timestamp). */
@@ -44,13 +41,11 @@ class NicotineRepository(
         val existing = prefs.nicotineEntries.first().firstOrNull { it.id == id } ?: return
         val updated = existing.copy(kind = kind, count = count, mg = mg?.takeIf { it > 0 })
         prefs.applyNicotineBucketChanges(upsertsByMonth = mapOf(updated.month() to listOf(updated)))
-        sync?.touch(id, "nicotine")
     }
 
     suspend fun delete(id: UUID) {
         val existing = prefs.nicotineEntries.first().firstOrNull { it.id == id } ?: return
         prefs.applyNicotineBucketChanges(removalIdsByMonth = mapOf(existing.month() to setOf(id)))
-        sync?.tombstone(id, "nicotine")
     }
 
     /**
@@ -65,7 +60,6 @@ class NicotineRepository(
             list.map { it.copy(kind = to) }
         }
         prefs.applyNicotineBucketChanges(upsertsByMonth = byMonth)
-        moved.forEach { sync?.touch(it.id, "nicotine") }
     }
 
     private fun NicotineEntry.month(): YearMonth = YearMonth.from(date.atZone(ZoneId.systemDefault()))

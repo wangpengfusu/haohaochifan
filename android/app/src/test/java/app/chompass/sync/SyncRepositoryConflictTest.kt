@@ -6,6 +6,14 @@ import androidx.datastore.preferences.core.edit
 import app.chompass.data.KeyStore
 import app.chompass.data.PreferencesStore
 import app.chompass.data.SyncRevision
+import app.chompass.data.WaterRepository
+import app.chompass.models.FoodEntry
+import app.chompass.models.FoodSource
+import app.chompass.export.SyncDocument
+import app.chompass.models.WaterEntry
+import app.chompass.models.WeightEntry
+import java.time.YearMonth
+import java.time.ZoneId
 import app.chompass.parity.ParityFixtures
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -46,6 +54,77 @@ class SyncRepositoryConflictTest {
         assertTrue(prefs.syncRevisions.first().getValue(ids[1].toString()).updatedAt > "2025-01-01T00:00:00Z")
         assertEquals(22L, prefs.syncEpoch.first())
         assertEquals("local_changes", prefs.syncPendingReason.first())
+    }
+
+    @Test fun sharedBucketsIncludeEditsAndDeletionsMadeDuringImport() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = PreferencesStore(context)
+        prefs.clearAll()
+        val keys = KeyStore(context, context.getSharedPreferences("synthetic-import", Context.MODE_PRIVATE))
+        val repo = SyncRepository(prefs, keys, WebDavClient(), context)
+        val other = PreferencesStore(context)
+        val water = WaterRepository(other)
+        val first = WaterEntry(milliliters = 120)
+        val removed = WaterEntry(milliliters = 230)
+        val weight = WeightEntry(weightKg = 70.0)
+        val month = YearMonth.from(weight.date.atZone(ZoneId.systemDefault()))
+        prefs.setWaterEntries(listOf(first, removed))
+        prefs.setWeightEntries(listOf(weight))
+        val old = repo.exportDocumentJson()
+        val additions = List(6) { WaterEntry(milliliters = 200 + it) }
+        val importing = async { repo.importDocumentJson(old) }
+        val changes = additions.map { row -> async { water.add(row) } }
+        water.update(first.id, 410)
+        water.delete(removed.id)
+        other.applyWeightBucketChanges(mapOf(month to listOf(weight.copy(weightKg = 68.5))))
+        changes.awaitAll()
+        importing.await()
+        assertTrue(repo.importDocumentJson(old) is SyncRepository.SyncResult.Success)
+        val rows = prefs.waterEntries.first().associate { it.id to it.milliliters }
+        assertEquals(7, rows.size)
+        assertEquals(410, rows[first.id])
+        assertFalse(rows.containsKey(removed.id))
+        additions.forEach { assertEquals(it.milliliters, rows[it.id]) }
+        assertEquals(68.5, prefs.weightEntries.first().single().weightKg, 0.001)
+        assertNotNull(prefs.syncRevisions.first().getValue("water:${removed.id}").deletedAt)
+
+        val moved = weight.copy(date = weight.date.minusSeconds(60L * 86400), weightKg = 67.0)
+        val remote = SyncDocument.buildJson(
+            foodEntries = emptyList(), favorites = emptyList(), weights = listOf(moved),
+            bodyFats = emptyList(), measurements = emptyList(), water = emptyList(), recipes = emptyList(),
+            revisions = mapOf("weight:${weight.id}" to SyncDocument.Revision("2099-01-01T00:00:00Z", null, "weight")),
+        )
+        assertTrue(repo.importDocumentJson(remote) is SyncRepository.SyncResult.Success)
+        assertEquals(67.0, prefs.weightEntries.first().single().weightKg, 0.001)
+    }
+
+    @Test fun photoTransferCannotUndoFavoriteEditsOrResurrectDeletedFavorites() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val prefs = PreferencesStore(context)
+        prefs.clearAll()
+        val keys = KeyStore(context, context.getSharedPreferences("synthetic-photo", Context.MODE_PRIVATE))
+        val repo = SyncRepository(prefs, keys, WebDavClient(), context)
+        val before = List(3) {
+            FoodEntry(name = "saved-$it", source = FoodSource.MANUAL, calories = 10, protein = 1.0, carbs = 1.0, fat = 0.0,
+                timestamp = java.time.Instant.parse("2026-12-12T00:00:00Z"),
+                photoFilenames = listOf("photos/000000000000000$it.jpg"))
+        }
+        prefs.setFavoritesAtomic(before)
+        val renamed = before.first().copy(name = "edited")
+        val changed = before[1].copy(imageFilename = "replacement.jpg")
+        prefs.setFavoritesAtomic(listOf(changed, renamed))
+        val clock = prefs.syncEpoch.first()
+        repo.applyFavoritePhotos(before, before.map { it.copy(imageFilename = "download.jpg") }, upload = false)
+        val downloaded = prefs.favoriteFoodEntries.first()
+        assertEquals(listOf(changed, renamed.copy(imageFilename = "download.jpg")), downloaded)
+        assertEquals(clock, prefs.syncEpoch.first())
+        val newer = downloaded.last().copy(name = "new edit")
+        prefs.setFavoritesAtomic(listOf(newer))
+        val afterEdit = prefs.syncEpoch.first()
+        val refs = listOf("photos/1111111111111111.jpg")
+        repo.applyFavoritePhotos(downloaded, downloaded.map { it.copy(photoFilenames = refs) }, upload = true)
+        assertEquals(listOf(newer.copy(photoFilenames = refs)), prefs.favoriteFoodEntries.first())
+        assertEquals(afterEdit + 1, prefs.syncEpoch.first())
     }
 
     @Test fun conflictReloadsFreshValidatorsAndRemainsPendingAfterThreeAttempts() = runBlocking {

@@ -1,6 +1,7 @@
 package app.chompass.services
 
 import app.chompass.data.PreferencesStore
+import app.chompass.data.editGoalJournal
 import app.chompass.data.ProfileRepository
 import app.chompass.models.GoalJournal
 import app.chompass.models.GoalJournalEntry
@@ -11,7 +12,6 @@ import app.chompass.models.UserProfile
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -64,14 +64,15 @@ class GoalJournalService(
                     profile = restamped
                 }
             }
-            val updated = updatedJournal(
-                profile = profile,
-                current = prefs.goalJournal.first(),
-                today = LocalDate.now(),
-                nowMillis = System.currentTimeMillis(),
-                source = source,
-            )
-            if (updated != null) prefs.setGoalJournal(updated)
+            prefs.editGoalJournal { entries ->
+                updatedJournal(
+                    profile = profile,
+                    current = entries,
+                    today = LocalDate.now(),
+                    nowMillis = System.currentTimeMillis(),
+                    source = source,
+                )
+            }
         }
     }
 
