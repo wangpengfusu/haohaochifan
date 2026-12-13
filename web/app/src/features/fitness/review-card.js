@@ -2,6 +2,7 @@
 import { escapeHtml as esc } from "../../lib/ui/html.js";
 import { openConfirm } from "../../lib/ui/dialog.js";
 import { shiftDate } from "../../lib/date.js";
+import { commitMemory } from "../../lib/memory/store.js";
 import { prefs } from "../../lib/db.js";
 import { trainingDay } from "../../domain/queries/training-day.js";
 import { dayResult, loadWeek, updateWeek } from "./weekly-review.js";
@@ -19,6 +20,30 @@ function feedbackForm(date, done, row) {
       ${options(["合适","太累","太轻松"], row?.fit)}</select>
     <button class="btn">保存这次反馈</button>
   </form>`;
+}
+
+function mealLearning(stats) {
+  if (stats.state?.enabled === false) return "";
+  const comparison = stats.comparison;
+  if (!comparison) return '<button class="btn" data-meal-learning="meal_learning">开启本机学习 · 比较今后加班晚餐的点单方式</button>';
+  if (!comparison.rows.length) return "<p>加班晚餐 · 暂无汤面点单记录</p>";
+  const labels = { done:"照做", miss:"未照做", external:"门店原因", unknown:"未知" };
+  const reasons = {inconvenient:"不方便",forgot:"忘了选",kitchen:"选了但没改",hard:"备注麻烦",cost:"太贵",sold:"卖完了"};
+  const items = comparison.rows.map(row => {
+    const reason = row.reason === "ok" ? (row.remove ? "顺利" : "方便") : reasons[row.reason];
+    const label = [row.date,row.remove ? "需备注" : "免备注",labels[row.outcome],reason].filter(Boolean).join(" · ");
+    return `<li>${esc(label)}</li>`;
+  }).join("");
+  let html = `<p>近 28 天加班晚餐 · 汤面</p><p>${esc(comparison.summary)}</p>
+    <details><summary>看这几次记录</summary><ul>${items}</ul></details>`;
+  if (comparison.available) {
+    html += '<p>下次加班晚餐，汤面优先免备注一次</p><button class="btn" data-meal-learning="meal_skip">撤回尝试</button>';
+  } else if (comparison.eligible && stats.state.mealDecision !== comparison.key) {
+    html += `<p>你提过备注容易忘或太麻烦。下次加班先看直接能点的汤面？</p>
+      <div class="meal-pair"><button class="btn btn--primary" data-meal-learning="meal_trial">试一次</button>
+      <button class="btn" data-meal-learning="meal_skip">照旧</button></div>`;
+  }
+  return html;
 }
 
 export async function bindReview(root, view) {
@@ -79,6 +104,25 @@ export async function bindReview(root, view) {
       <p>${s.due ? `已完成 ${s.finished}/${s.due} · 反馈 ${s.feedback} 次` : "暂无应练任务"}</p>
       ${outcomes ? `<p>${outcomes}</p>` : ""}
       ${s.missing ? `<p>${s.missing} 天历史安排未知</p>` : ""}
-      ${s.shown ? `<p>选餐后实吃 ${s.executed}/${s.shown} · 营养待补 ${s.notes}</p>` : ""}`;
+      ${s.shown ? `<p>推荐后实吃 ${s.executed}/${s.shown} · 营养待补 ${s.notes}</p>` : "<p>推荐后实吃 · 暂无数据</p>"}
+      ${s.legacy ? `<p>含 ${s.legacy} 次旧版菜名匹配</p>` : ""}
+      ${week <= today && today < shiftDate(week,7) ? mealLearning(s) : ""}`;
+    summary.querySelectorAll("[data-meal-learning]").forEach(button => {
+      button.onclick = async () => {
+        if (saving) return;
+        saving = true;
+        try {
+          const fresh = await loadWeek(schedule,week,today);
+          if (JSON.stringify(fresh.comparison) !== JSON.stringify(s.comparison)) throw new Error("已变化");
+          await commitMemory({action:button.dataset.mealLearning,operationId:crypto.randomUUID(),
+            expectedRevision:s.state?.revision ?? 0,enabled:true,value:s.comparison?.key});
+          view.render();
+        } catch {
+          root.querySelector("[role=status]").textContent = "请刷新后重新核对本周记录。";
+        } finally {
+          saving = false;
+        }
+      };
+    });
   } catch { summary.textContent = "读取失败，请重新打开。"; }
 }

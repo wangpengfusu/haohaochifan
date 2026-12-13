@@ -2,7 +2,6 @@ package app.chompass.data
 
 import android.app.Application
 import app.chompass.ui.home.mealFromText
-import app.chompass.ui.home.moneyMinor
 import app.chompass.ui.home.scale
 import app.chompass.ui.home.withFood
 import android.content.ContextWrapper
@@ -139,6 +138,39 @@ class FoodWriteRecoveryTest {
         assertEquals(1, updated.feedback)
         assertEquals(3, updated.due)
         assertEquals(2, updated.finished)
+    }
+
+    @Test fun menuSelectionSurvivesDescriptionAndPortionCorrectionsUntilUndo() = runBlocking {
+        val store = prefs()
+        val item = MenuItem("牛肉面", "", index = 1, kind = "soup", id = "item", verified = true)
+        val input = MealTask(draft = MealDraft(menuMode = true, mealType = "dinner", menu = listOf(item)))
+        val ranked = store.commitMeal(input, MealAction.RANK)
+        assertEquals(ranked.offers, store.commitMeal(input, MealAction.RANK).offers)
+        val plan = store.commitMeal(ranked, MealAction.PLAN)
+        val edited = plan.copy(draft = plan.draft.copy(name = "牛肉面（小份）", identity = ""))
+        assertTrue(runCatching { store.commitMeal(edited, MealAction.NOTE) }.exceptionOrNull() is MenuProblem)
+        val note = store.commitMeal(edited.copy(draft = edited.draft.copy(identity = "same")), MealAction.NOTE)
+        assertTrue(note.ateRecommendation(null))
+        val logged = store.commitMeal(note, MealAction.CONFIRM, entry())
+        val half = store.mealFromText("刚才那份吃了一半").single()
+        assertEquals(logged.selectedOffer, half.draft.pick)
+        assertTrue(half.ateRecommendation(store.foodEntries.first().single()))
+        val undone = store.commitMeal(logged, MealAction.UNDO)
+        assertFalse(undone.ateRecommendation(null))
+        val replacement = undone.draft.copy(name = "牛肉面", identity = "changed", pick = null)
+        assertFalse(store.commitMeal(undone.copy(draft = replacement), MealAction.NOTE).ateRecommendation(null))
+    }
+
+    @Test fun olderTaskJsonStillRoundTripsAcrossNewOptionalFields() = runBlocking {
+        val store = prefs()
+        val legacy = store.commitMeal(MealTask(draft = MealDraft(name = "旧菜单")), MealAction.SAVE).row()
+        val row = legacy.copy(content = legacy.content.replace(",\"offers\":[],\"selectedOffer\":null,\"confirmedName\":null", ""))
+        assertNotEquals(legacy.content, row.content)
+        store.chatStore.database.meals().put(row)
+        val images = FoodImageStore(RuntimeEnvironment.getApplication())
+        val bytes = ByteArrayOutputStream()
+        FoodArchive.create(store, images).write(bytes, images)
+        assertEquals(legacy.task(), FoodArchive.read(bytes.toByteArray().inputStream()).tasks.single().task())
     }
 
     @Test fun plannedMealsAreExcludedAndConfirmationCanBeReplayedOrUndone() = runBlocking {

@@ -2,6 +2,9 @@
   "zone": "UTC",
   "at": 1796911200000,
   "cases": [
+    {"id":"weekday-noodles","text":"工作日晚饭喜欢吃汤面","outcome":"add"},
+    {"id":"no-coriander-in-noodles","text":"以后点面都别放芫荽","outcome":"add"},
+    {"id":"friend-noodles","text":"朋友工作日晚餐喜欢吃汤面","outcome":null},
     {"id":"normal-alias","seed":["我不吃香菜"],"text":"我不喜欢芫荽","outcome":"duplicate"},
     {"id":"normal-alias-conflict","seed":["我不吃香菜"],"text":"以后喜欢芫荽","outcome":"replace","targets":["fact-0"]},
     {"id":"normal-add","text":"我喜欢生姜","outcome":"add"},

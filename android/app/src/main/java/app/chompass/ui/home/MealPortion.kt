@@ -58,18 +58,6 @@ internal fun MealDraft.scale(index: Int?, factor: Double): MealDraft {
     return withFood(food).copy(base = original, name = name)
 }
 
-internal fun moneyMinor(raw: String): Int? = raw.trim().takeIf { it.matches(Regex("[0-9]{1,6}([.][0-9]{1,2})?")) }
-    ?.toBigDecimal()?.movePointRight(2)?.intValueExact()
-
-internal fun MealDraft.choose(index: Int): MealDraft {
-    val item = menu[index]
-    val money = item.raw.trim().removePrefix("¥").removePrefix("￥").removeSuffix("元").trim()
-    return copy(selected = index, name = listOf(item.name, item.spec).filter { it.isNotBlank() }.joinToString(" "),
-        priceSource = "菜单第 ${item.index} 项", verifiedAt = null,
-        price = money.takeIf { moneyMinor(it) != null }.orEmpty(), priceConfirmed = false,
-        base = null, estimate = null, kcal = "", protein = "", carbs = "", fat = "")
-}
-
 internal fun legacyMeal(entry: FoodEntry): MealTask {
     val date = entry.timestamp.atZone(ZoneId.systemDefault())
     val draft = MealDraft(time = date.toLocalTime().withNano(0).withSecond(0).toString(),
@@ -89,8 +77,8 @@ internal suspend fun PreferencesStore.mealFromText(text: String, today: LocalDat
     val yesterday = text.contains("昨")
     val target = if (yesterday) today.minusDays(1) else today
     val pieces = text.split(Regex("[。；！]|[，,](?=以后)"))
-    val pref = if (pieces.any { it.contains("以后") && it.contains("面") && it.contains("香菜") &&
-            Regex("别放|不放|不要|不加").containsMatchIn(it) }) "点面时不加香菜" else null
+    val preference = Regex("以后(?:我)?(?:点|吃)(?:汤面|面条|面)(?:时)?(?:都)?(?:别放|不放|不要放?|不加)(?:香菜|芫荽)$")
+    val pref = "点面时不加香菜".takeIf { pieces.any { preference.containsMatchIn(it.trim()) } }
     val home = "家" in text && "一碗" in text && "米饭" in text && "外卖" !in text && "生米" !in text
     val grams = Regex("([0-9]{1,4})\\s*(?:克|g)").find(text)?.groupValues?.get(1)
     val memory = if (home) CoachMemoryRepository(this).current() else null
@@ -130,7 +118,9 @@ internal suspend fun PreferencesStore.mealFromText(text: String, today: LocalDat
                 val record = rows.firstOrNull { it.id.toString() == task.entryId } ?: return@mapNotNull null
                 val local = record.timestamp.atZone(ZoneId.systemDefault())
                 task.copy(day = local.toLocalDate().toString(), entryDigest = record.mealDigest(),
-                    draft = draft.copy(mealType = record.mealType, time = local.toLocalTime().withSecond(0).withNano(0).toString(),
+                    draft = draft.copy(pick = task.draft.pick, response = task.draft.response,
+                        identity = if (task.confirmedName == record.name) task.draft.identity else "",
+                        mealType = record.mealType, time = local.toLocalTime().withSecond(0).withNano(0).toString(),
                         reference = "更正原记录 · ${record.calories} kcal", sourceEpoch = epoch).withFood(record).scale(null, 0.5))
             }.take(5)
             return@withFoodRead choices

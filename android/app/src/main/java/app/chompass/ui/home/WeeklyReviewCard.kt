@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.chompass.data.*
 import java.time.LocalDate
+import app.chompass.models.CoachMemoryCommand
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -16,7 +18,9 @@ import kotlinx.coroutines.launch
 internal fun WeeklyReviewCard(
     prefs: PreferencesStore, history: PlanHistory, monday: LocalDate, today: LocalDate, selected: LocalDate,
 ) {
-    val review by produceState<WeeklyReview?>(null, history, monday, today) {
+    val memory = remember(prefs) { CoachMemoryRepository(prefs) }
+    val state by remember(memory) { memory.state }.collectAsState(initial = null)
+    val review by produceState<WeeklyReview?>(null, history, monday, today, state?.revision) {
         value = null
         try { value = prefs.weeklyReview(history, monday, today) }
         catch (e: CancellationException) { throw e }
@@ -52,7 +56,61 @@ internal fun WeeklyReviewCard(
                 val rest = r.outcomes.filterKeys { it != "完成" }
                 if (rest.isNotEmpty()) Text(rest.entries.joinToString("   ") { "${it.key} ${it.value}" })
                 if (r.missingPlan > 0) Text("${r.missingPlan} 天历史安排未知")
-                if (r.recommendations > 0) Text("选餐后实吃 ${r.executed}/${r.recommendations} · 营养待补 ${r.pendingNutrition}")
+                if (r.recommendations > 0) Text("推荐后实吃 ${r.executed}/${r.recommendations} · 营养待补 ${r.pendingNutrition}")
+                else Text("推荐后实吃 · 暂无数据")
+                if (r.legacy > 0) Text("含 ${r.legacy} 次旧版菜名匹配")
+                val current = state
+                val comparison = r.comparison
+                if (current != null && today >= monday && today < monday.plusDays(7) && current.enabled) {
+                    fun decide(action: String) = save {
+                        val latest = prefs.weeklyReview(history, monday, today).comparison
+                        require(latest == comparison)
+                        memory.commit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision,
+                            action, value = comparison?.key.orEmpty()))
+                    }
+                    if (current.mealLearning == null) {
+                        TextButton(enabled = !saving, onClick = { decide("meal_learning") }) {
+                            Text("开启本机学习 · 比较今后加班晚餐的点单方式")
+                        }
+                    } else if (comparison != null) {
+                        var details by remember(comparison) { mutableStateOf(false) }
+                        if (comparison.rows.isEmpty()) Text("加班晚餐 · 暂无汤面点单记录")
+                        else {
+                            Text(comparison.summary)
+                            TextButton(onClick = { details = !details }) { Text(if (details) "收起" else "看这几次记录") }
+                            if (details) comparison.rows.forEach { row ->
+                                val label = when (row.outcome) {
+                                    "done" -> "照做"
+                                    "miss" -> "未照做"
+                                    "external" -> "门店原因"
+                                    else -> "未知"
+                                }
+                                val reason = when (row.reason) {
+                                    "ok" -> if (row.remove) "顺利" else "方便"
+                                    "inconvenient" -> "不方便"
+                                    "forgot" -> "忘了选"
+                                    "kitchen" -> "选了但没改"
+                                    "hard" -> "备注麻烦"
+                                    "cost" -> "太贵"
+                                    "sold" -> "卖完了"
+                                    else -> null
+                                }
+                                val method = if (row.remove) "需备注" else "免备注"
+                                Text(listOfNotNull(row.date.toString(), method, label, reason).joinToString(" · "))
+                            }
+                        }
+                        if (comparison.available(current)) {
+                            Text("下次加班晚餐，汤面优先免备注一次")
+                            TextButton(enabled = !saving, onClick = { decide("meal_skip") }) { Text("撤回尝试") }
+                        } else if (comparison.eligible && current.mealDecision != comparison.key) {
+                            Text("你提过备注容易忘或太麻烦。下次加班先看直接能点的汤面？")
+                            Row {
+                                Button(enabled = !saving, onClick = { decide("meal_trial") }) { Text("试一次") }
+                                TextButton(enabled = !saving, onClick = { decide("meal_skip") }) { Text("照旧") }
+                            }
+                        }
+                    }
+                }
             } ?: Text("暂无回顾数据")
             if (base?.version?.source == "welcome") {
                 Text("体验计划 · 采用后开始统计应练次数")

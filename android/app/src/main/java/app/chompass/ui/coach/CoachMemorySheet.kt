@@ -15,6 +15,8 @@ import app.chompass.R
 import app.chompass.models.CoachMemory
 import app.chompass.models.CoachMemoryCommand
 import app.chompass.models.CoachMemoryState
+import app.chompass.models.CoachMemoryGraph
+import app.chompass.models.MemoryGraphDraft
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -69,9 +71,38 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
                 if (current == null) Text("正在读取…") else {
                     Row {
                         Checkbox(checked = current.enabled, enabled = !busy, onCheckedChange = { submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "enabled", enabled = it)) })
-                        Text("在对话中引用已保存记忆")
+                        Text("在对话和选餐中引用已保存记忆")
                     }
                     Text("此开关仅控制这里的记忆；个人档案、原有背景与业务数据仍按原教练功能引用。", style = MaterialTheme.typography.bodySmall)
+                    if (current.enabled) {
+                        Text("选餐偏好", style = MaterialTheme.typography.titleMedium)
+                        listOf("工作日晚餐喜欢汤面", "点面时别放香菜").forEach { text ->
+                            OutlinedButton(enabled = !busy, onClick = {
+                                val now = System.currentTimeMillis()
+                                val draft = MemoryGraphDraft(text, "settings-" + UUID.randomUUID(), now, ZoneId.systemDefault().id)
+                                val decision = CoachMemoryGraph.resolve(current, draft, now)
+                                val assertion = decision?.assertion
+                                if (decision?.saveable == true && assertion != null) {
+                                    preview = decision.message
+                                    pending = CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "confirm_graph",
+                                        draft = draft, graphOutcome = decision.outcome, graphTargets = assertion.targets, graphUntil = decision.until)
+                                } else error = decision?.message ?: "请核对已有偏好。"
+                            }) { Text(text) }
+                        }
+                    }
+                    Text("尝试与反馈", style = MaterialTheme.typography.titleMedium)
+                    Row {
+                        Checkbox(current.mealLearning != null, enabled = current.enabled && !busy, onCheckedChange = {
+                            submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "meal_learning", enabled = it))
+                        })
+                        Text("在本机比较加班晚餐的点单方式")
+                    }
+                    Text("仅使用开启后确认的选餐和反馈。关闭后停止比较，再次开启重新积累。", style = MaterialTheme.typography.bodySmall)
+                    current.mealDecision?.let { decision ->
+                        if (current.mealTrial != null) TextButton(enabled = !busy, onClick = {
+                            submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "meal_skip", value = decision))
+                        }) { Text("停止免备注优先尝试") }
+                    }
                     val rows = current.records.filter { it.status == "active" }
                     if (rows.isEmpty()) Text("还没有保存记忆。可以先添加饮食偏好或近期安排。")
                     rows.forEach { row ->

@@ -9,21 +9,26 @@
 const foods = [
   {id:"coriander_leaf", label:"香菜", aliases:["香菜", "芫荽"]},
   {id:"scallion", label:"葱", aliases:["葱", "青葱", "小葱"]},
+  {id:"soup_noodles", label:"汤面", aliases:["汤面"]},
   {id:"ginger", label:"姜", aliases:["姜", "生姜"]},
 ];
 const directivePattern = /^(?:请)?(?:帮我)?(?:记住|记一下)[：:，, ]*/;
-const expression = /^(?:我)?(今天|今晚|以后|从今以后|最近|这几天)?(工作日|周末|早餐|早饭|午餐|午饭|晚餐|晚饭)?(不喜欢|喜欢|不吃|想吃|可以吃)(\p{Script=Han}{1,12})[。！!]?$/u;
+const expression = /^(?!我我)(?:我)?(今天|今晚|以后|从今以后|最近|这几天)?(工作日晚餐|工作日晚饭|点面时|点面|工作日|周末|早餐|早饭|午餐|午饭|晚餐|晚饭)?(?:我)?(?:都)?(别放|不要放|不放|不加|不喜欢|喜欢吃|喜欢|不吃|想吃|可以吃)(\p{Script=Han}{1,12})[。！!]?$/u;
 const risk = /过敏|医嘱|医生.{0,6}(不让|要求|建议|说)|不能吃|忌口|allerg/i;
 const futureQuery = /明天|后天|下[周星期月]|未来|以后|昨天|前天|上[周星期月]|过去|直到|\d{1,4}[-月/]/;
-const foodQuery = /吃|餐|饭|食|菜|外卖|辣|营养|口味|芫荽|葱|姜/;
+const foodQuery = /吃|餐|饭|食|菜|外卖|辣|营养|口味|芫荽|葱|姜|点面|汤面|面条|牛肉面|鸡蛋面|拌面|炒面|拉面/;
 const levels = {辣:"none", 微辣:"mild", 中辣:"medium", 重辣:"hot"};
-const scopes = {工作日:"weekdays", 周末:"weekends", 早餐:"breakfast", 早饭:"breakfast", 午餐:"lunch", 午饭:"lunch", 晚餐:"dinner", 晚饭:"dinner", 今晚:"dinner"};
-const scopeNames = {weekdays:"周一至周五", weekends:"周六和周日", breakfast:"早餐", lunch:"午餐", dinner:"晚餐"};
-const valueNames = {none:"不吃辣", mild:"接受微辣", medium:"接受中辣", hot:"接受重辣", avoid:"避免", accept:"接受"};
+const scopes = {工作日晚餐:"weekday_dinner",工作日晚饭:"weekday_dinner",点面:"noodles",点面时:"noodles",工作日:"weekdays", 周末:"weekends", 早餐:"breakfast", 早饭:"breakfast", 午餐:"lunch", 午饭:"lunch", 晚餐:"dinner", 晚饭:"dinner", 今晚:"dinner"};
+const scopeNames = {weekday_dinner:"工作日晚餐",noodles:"点面时",weekdays:"周一至周五", weekends:"周六和周日", breakfast:"早餐", lunch:"午餐", dinner:"晚餐"};
+const valueNames = {prefer:"喜欢",none:"不吃辣", mild:"接受微辣", medium:"接受中辣", hot:"接受重辣", avoid:"避免", accept:"接受"};
 
 const unclear = () => ({outcome:"clarify", message:"我还不能确定这条偏好的对象、范围或期限。可以试试「我不吃香菜」「以后晚饭可以吃微辣」或「今晚想吃微辣」。"});
-const overlaps = (left,right) => left===right || left==="any" || right==="any" ||
-  ["weekdays","weekends"].includes(left)!==["weekdays","weekends"].includes(right);
+function overlaps(left, right) {
+  if (left === right || [left,right].some(scope => ["any","noodles"].includes(scope))) return true;
+  if (left === "weekday_dinner") return ["weekdays","dinner"].includes(right);
+  if (right === "weekday_dinner") return ["weekdays","dinner"].includes(left);
+  return ["weekdays","weekends"].includes(left) !== ["weekdays","weekends"].includes(right);
+}
 const legacyLabels = concept => concept==="spice" ? ["辣度","辣","微辣","中辣","重辣"] : foods.find(food=>food.id===concept)?.aliases ?? [];
 const legacyOverlap = (concept,key,value,domain) => ["food","general",undefined].includes(domain) &&
   ((concept==="spice" && risk.test(key+" "+value) && (key+value).includes("辣")) ||
@@ -68,20 +73,24 @@ export function resolveMemoryDraft(state, draft, now) {
   const food = foods.find(entry=>entry.aliases.includes(target));
   const level = levels[target];
   let value;
-  if (food && ["不喜欢","不吃"].includes(action)) value = "avoid";
-  else if (food && ["喜欢","想吃","可以吃"].includes(action)) value = "accept";
+  const removal = ["别放","不要放","不放","不加"].includes(action);
+  if (removal && (!food || food.id === "soup_noodles")) return directive ? unclear() : null;
+  if (food?.id === "soup_noodles" && ["喜欢","喜欢吃","想吃"].includes(action)) value = "prefer";
+  else if (food && (removal || ["不喜欢","不吃"].includes(action))) value = "avoid";
+  else if (food && ["喜欢","喜欢吃","想吃","可以吃"].includes(action)) value = "accept";
   else if (target==="辣" && ["不吃","不喜欢"].includes(action)) value = "none";
-  else if (level && level!=="none" && ["想吃","可以吃","喜欢"].includes(action)) value = level;
+  else if (level && level!=="none" && ["想吃","可以吃","喜欢","喜欢吃"].includes(action)) value = level;
   else return directive ? unclear() : null;
   const short = ["今天","今晚"].includes(time);
-  if (!directive && !text.startsWith("我") && !short && !["以后","从今以后"].includes(time)) return null;
+  if (!directive && !text.startsWith("我") && !short && !["工作日晚餐","工作日晚饭","点面","点面时"].includes(scopeText) && !["以后","从今以后"].includes(time)) return null;
   const unclearTime = ["最近","这几天"].includes(time);
   const intention = ["想吃","可以吃"].includes(action);
   const permanent = ["以后","从今以后"].includes(time);
   const scope = scopes[scopeText || (time==="今晚" ? "今晚" : "")] ?? "any";
-  if ((time==="今晚" && scope!=="dinner") || (short && ["weekdays","weekends"].includes(scope))) return unclear();
+  if ((time==="今晚" && scope!=="dinner") || (short && ["weekdays","weekends","weekday_dinner"].includes(scope))) return unclear();
   const until = short ? localMemoryDayEnd(draft.openedAt) : null;
-  const predicate = food ? "ingredient_choice" : "spice_choice";
+  let predicate = food ? "ingredient_choice" : "spice_choice";
+  if (food?.id === "soup_noodles") predicate = "dish_choice";
   const concept = food?.id ?? "spice";
   /** @type {Assertion} */
   const candidate = {concept,predicate,value,scope,evidenceId:draft.evidenceId,validFrom:draft.openedAt,zone:short?draft.zone:null,relation:"add",targets:[],policyVersion:1};
@@ -138,9 +147,11 @@ export function canConfirmMemory(decision) {
 
 /** @param {Memory[]} rows @param {string} query @param {number} now */
 export function applicableAssertions(rows,query,now) {
-  const queryScopes = new Set(Object.keys(scopes).filter(scope=>query.includes(scope)).map(scope=>scopes[scope]));
+  const queryScopes = new Set(Object.keys(scopes).filter(scope=>scopes[scope]!=="noodles" && query.includes(scope)).map(scope=>scopes[scope]));
   if ([...queryScopes].filter(scope=>["breakfast","lunch","dinner"].includes(scope)).length>1 ||
       (queryScopes.has("weekdays") && queryScopes.has("weekends"))) return [];
+  if (queryScopes.has("weekdays") && queryScopes.has("dinner")) queryScopes.add("weekday_dinner");
+  if (/(?:点面|汤面|面条|牛肉面|鸡蛋面|拌面|炒面|拉面)(?!包|粉|团)/.test(query)) queryScopes.add("noodles");
   const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const applicable = rows.filter(row=>row.assertion && row.assertion.validFrom<=now && foodQuery.test(query) &&
     (row.assertion.scope==="any" || queryScopes.has(row.assertion.scope)) &&

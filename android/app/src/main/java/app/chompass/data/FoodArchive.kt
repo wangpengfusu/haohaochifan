@@ -66,7 +66,14 @@ internal data class FoodArchive(
         tasks.forEach { row ->
             java.time.LocalDate.parse(row.day)
             val task = row.task()
-            require(task.row() == row && task.revision > 0 && task.generation > 0)
+            // Older task JSON omits fields added since export. The envelope protects its exact bytes.
+            require(task.row().copy(content = row.content) == row && task.revision > 0 && task.generation > 0)
+            require(task.offers.distinctBy { it.id }.size == task.offers.size)
+            task.offers.forEach {
+                java.time.LocalDate.parse(it.day)
+                require(it.id.isNotBlank() && it.candidateId.isNotBlank())
+            }
+            require(task.selectedOffer == null || task.offer() != null)
             require(task.stage != MealStage.PLANNED || task.planned != null)
             require(task.stage != MealStage.EATEN || task.entryId != null)
             require(task.draft.menu.isEmpty() || task.draft.selected in task.draft.menu.indices)

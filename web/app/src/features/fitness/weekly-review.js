@@ -1,4 +1,5 @@
 // @ts-check
+import { ateRecommendation, mealComparison } from "../diary/meal-graph.js";
 import { getDatabase } from "../../lib/db.js";
 import { commitAfterReads } from "../../../vendor/idb.js";
 import { localIsoDate, shiftDate, todayIso } from "../../lib/date.js";
@@ -61,7 +62,7 @@ export async function updateWeek(schedule, action, date, input = null) {
 export function weekStats(schedule, monday, asOf, entries, marks, tasks, untracked = []) {
   const days = Array.from({length:7},(_,i) => shiftDate(monday,i)).filter(day => day <= asOf);
   const stats = { recorded:0, complete:0, partial:0, unknown:0, fasted:0, average:null, due:0,
-    finished:0, missing:0, outcomes:{}, shown:0, executed:0, notes:0, feedback:0 };
+    finished:0, missing:0, outcomes:{}, shown:0, executed:0, notes:0, feedback:0, legacy:0 };
   let kcal = 0;
   for (const date of days) {
     const log = entries.filter(entry => entry.date === date && !entry.planned);
@@ -91,23 +92,28 @@ export function weekStats(schedule, monday, asOf, entries, marks, tasks, untrack
     }
   }
   if (stats.complete) stats.average = Math.round(kcal/stats.complete);
+  const linked = new Map(entries.map(row => [row.id,row]));
   for (const task of tasks) {
     if (!task.shownAt || !days.includes(localIsoDate(new Date(task.shownAt)))) continue;
     stats.shown++;
-    if (!task.recommended) continue;
-    if (task.stage === "note" && (task.note ?? task.draft).name === task.recommended) {
+    if (!task.offers?.length) stats.legacy++;
+    if (ateRecommendation(task,linked.get(task.entryId))) {
       stats.executed++;
-      stats.notes++;
-    } else if (task.stage === "eaten" && entries.some(row => row.id === task.entryId && !row.planned &&
-        row.name === task.recommended)) stats.executed++;
+      if (task.stage === "note") stats.notes++;
+    }
   }
   return stats;
 }
 
 export async function loadWeek(schedule, monday, asOf) {
   const db = await getDatabase();
-  const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks","untrackedDays"],"readonly");
+  const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks","untrackedDays","coachMemory"],"readonly");
   return commitAfterReads(tx, [tx.objectStore("foodEntries").getAll(),tx.objectStore("diaryCoverage").getAll(),
-    tx.objectStore("mealTasks").getAll(),tx.objectStore("untrackedDays").getAll()],
-    (entries,marks,tasks,untracked) => weekStats(schedule,monday,asOf,entries,marks,tasks,untracked));
+    tx.objectStore("mealTasks").getAll(),tx.objectStore("untrackedDays").getAll(),
+    tx.objectStore("coachMemory").get("state")],
+    (entries,marks,tasks,untracked,memory) => {
+      const state = memory?.state;
+      const comparison = state?.enabled && state.mealLearning ? mealComparison(tasks,entries,state,asOf) : null;
+      return {...weekStats(schedule,monday,asOf,entries,marks,tasks,untracked),comparison,state};
+    });
 }
