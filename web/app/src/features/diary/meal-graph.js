@@ -63,7 +63,8 @@ export function mealComparison(tasks, entries, state, today) {
     if (!state.enabled || !state.mealLearning || offer?.learning !== state.mealLearning ||
         offer.day < start || offer.day > today) continue;
     const reason = task.stage === "planned" ? "" : (task.note ?? task.draft).response;
-    rows.push({date:offer.day, remove:offer.remove, reason, outcome:outcome(task,linked.get(task.entryId),offer,reason)});
+    const result = outcome(task,linked.get(task.entryId),offer,reason);
+    rows.push({date:offer.day, remove:offer.remove, reason:result === "unknown" ? "" : reason, outcome:result});
   }
   rows.sort((a,b) => b.date.localeCompare(a.date));
   const known = rows.filter(row => ["done","miss"].includes(row.outcome));
@@ -95,7 +96,7 @@ export function rankMenu(task, state, history, now) {
   const general = applicableAssertions(active,query,now);
   const noodles = applicableAssertions(active,query+"点面",now);
   const legacy = active.some(row => row.key === "点面时的香菜" && row.value === "点面时不加香菜" && row.domain === "food");
-  const soup = general.find(row => row.assertion?.concept === "soup_noodles")?.assertion?.value;
+  const soup = noodles.find(row => row.assertion?.concept === "soup_noodles")?.assertion?.value;
   const key = menuKey(state,now);
   const previous = task.offers?.find(offer => offer.id === d.pick && offer.memoryKey === key);
   let needsEvidence = false;

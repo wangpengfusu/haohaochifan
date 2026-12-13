@@ -349,8 +349,8 @@ function editMeal(task) {
       render();
       if (dirty) status("保存失败，请重新打开核对");
     } catch (error) {
-      status(error instanceof WriteConflict ? "记录或来源已变更，请重新打开核对" :
-        /^(请|未读到|暂无其他|偏好或菜单)/.test(error.message) ? error.message : "操作失败，可重试或手动填写");
+      const hint = /^(请|未读到|暂无其他|偏好或菜单)/.test(error.message) ? error.message : "操作失败，可重试或手动填写";
+      status(error instanceof WriteConflict ? "记录或来源已变更，请重新打开核对" : hint);
     } finally {
       busy = false;
       dialog.querySelectorAll("input,select,button").forEach(/** @param {any} el */ el => { el.disabled = false; });

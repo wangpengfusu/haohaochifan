@@ -18,9 +18,9 @@ function apply(state,command) {
   return applyMemoryCommand(state,{operationId:"op-"+state.revision,expectedRevision:state.revision,...command},now);
 }
 
-function settings() {
+function settings(preferences = ["工作日晚餐喜欢汤面","点面时别放芫荽"]) {
   let state = emptyMemory();
-  for (const text of ["工作日晚餐喜欢汤面","点面时别放芫荽"]) {
+  for (const text of preferences) {
     const source = {text,evidenceId:"settings-"+state.revision,openedAt:now,zone:Intl.DateTimeFormat().resolvedOptions().timeZone};
     const decision = resolveMemoryDraft(state,source,now);
     state = apply(state,{action:"confirm_graph",draft:source,graphOutcome:decision.outcome,
@@ -34,6 +34,8 @@ test("match weekday dinners and check each menu before recommending a dish", () 
   const rank = changes => rankMenu({draft:{...draft,...changes}},state,null,now);
   const first = rank({});
   assert.equal(first.draft.name,"牛肉面");
+  const excludeSoup = settings(["点面时不吃汤面"]);
+  assert.throws(()=>rankMenu({draft:{...draft,menu:menu.slice(0,2)}},excludeSoup,null,now),/暂无匹配项/);
   assert.equal(first.offers[0].remove,true);
   assert.equal(rankMenu(first,state,null,now).draft.name,"鸡蛋面");
   assert.equal(rank({date:"2026-12-06"}).draft.name,"豆腐饭");

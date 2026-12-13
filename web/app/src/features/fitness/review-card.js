@@ -30,7 +30,8 @@ function mealLearning(stats) {
   const labels = { done:"照做", miss:"未照做", external:"门店原因", unknown:"未知" };
   const reasons = {inconvenient:"不方便",forgot:"忘了选",kitchen:"选了但没改",hard:"备注麻烦",cost:"太贵",sold:"卖完了"};
   const items = comparison.rows.map(row => {
-    const reason = row.reason === "ok" ? (row.remove ? "顺利" : "方便") : reasons[row.reason];
+    const success = row.remove ? "顺利" : "方便";
+    const reason = row.reason === "ok" ? success : reasons[row.reason];
     const label = [row.date,row.remove ? "需备注" : "免备注",labels[row.outcome],reason].filter(Boolean).join(" · ");
     return `<li>${esc(label)}</li>`;
   }).join("");
