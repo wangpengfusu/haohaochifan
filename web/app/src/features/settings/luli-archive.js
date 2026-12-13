@@ -119,7 +119,7 @@ function validate(data) {
     requireValid(Array.isArray(offers) && offers.every(offer => typeof offer.id === "string" && offer.id &&
       typeof offer.candidateId === "string" && offer.candidateId && validDate(offer.day)));
     const offerIds = new Set(offers.map(offer => offer.id));
-    requireValid(offerIds.size === offers.length && (task.selectedOffer == null || offerIds.has(task.selectedOffer)));
+    requireValid(offerIds.size === offers.length && (task.selectedOffer === undefined || task.selectedOffer === null || offerIds.has(task.selectedOffer)));
   }
   for (const food of data.mealEntries ?? []) {
     requireValid(validDate(food.date) && typeof food.name === "string" && !food.planned &&

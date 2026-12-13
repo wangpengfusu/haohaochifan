@@ -301,9 +301,13 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     MenuOptions(d, ::update) { message = it }
                     MenuFacts(task, busy, memory?.menuKey(System.currentTimeMillis()), ::update, { message = it }) {
                         act {
-                            val ranked = prefs.commitMeal(task, MealAction.RANK)
-                            task = ranked
+                            val snapshot = task
+                            val ranked = prefs.commitMeal(snapshot, MealAction.RANK)
                             autoSaved = ranked
+                            // Keep edits made while Room was committing the recommendation.
+                            task = if (task == snapshot) ranked else ranked.copy(
+                                day = task.day, draft = task.draft.copy(pick = null),
+                            )
                         }
                     }
                     if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)

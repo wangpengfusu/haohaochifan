@@ -21,10 +21,10 @@ class MealGraphTest {
     private val draft = MealDraft(menuMode = true, menu = menu, mealType = "dinner", overtime = true)
     private val task = MealTask(day = monday.toString(), draft = draft)
 
-    private fun settings(): CoachMemoryState {
+    private fun settings(preferences: List<String> = listOf("工作日晚餐喜欢汤面", "点面时别放芫荽")): CoachMemoryState {
         var state = CoachMemoryState()
         val at = now.toEpochMilli()
-        for (text in listOf("工作日晚餐喜欢汤面", "点面时别放芫荽")) {
+        for (text in preferences) {
             val source = MemoryGraphDraft(text, "settings-" + state.revision, at, zone.id)
             val decision = requireNotNull(CoachMemoryGraph.resolve(state, source, at))
             state = state.apply(CoachMemoryCommand("id-" + state.revision, state.revision, "confirm_graph",
@@ -37,6 +37,9 @@ class MealGraphTest {
         val state = settings()
         val first = task.rankMenu(state, null, now)
         assertEquals("牛肉面", first.draft.name)
+        val excludeSoup = settings(listOf("点面时不吃汤面"))
+        val soupOnly = task.copy(draft = draft.copy(menu = menu.take(2)))
+        assertThrows(MenuProblem::class.java) { soupOnly.rankMenu(excludeSoup, null, now) }
         assertTrue(first.offers.single().remove)
         assertEquals("鸡蛋面", first.rankMenu(state, null, now).draft.name)
         assertEquals("豆腐饭", task.copy(day = monday.minusDays(1).toString()).rankMenu(state, null, now).draft.name)

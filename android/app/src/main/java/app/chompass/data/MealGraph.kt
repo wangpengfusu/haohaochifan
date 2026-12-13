@@ -109,7 +109,7 @@ internal fun mealComparison(
             !offer.remove || reason == "ok" -> "done"
             else -> "unknown"
         }
-        MealSample(date, offer.remove, outcome, reason)
+        MealSample(date, offer.remove, outcome, reason.takeUnless { outcome == "unknown" }.orEmpty())
     }
     return MealComparison(rows.sortedByDescending { it.date }, used)
 }
@@ -133,7 +133,7 @@ internal fun MealTask.rankMenu(state: CoachMemoryState, history: MealComparison?
     val general = CoachMemoryGraph.applicable(active, query, at)
     val noodles = CoachMemoryGraph.applicable(active, query + "点面", at)
     val legacy = active.any { it.key == "点面时的香菜" && it.value == "点面时不加香菜" && it.domain == "food" }
-    val soup = general.firstOrNull { it.assertion?.concept == "soup_noodles" }?.assertion?.value
+    val soup = noodles.firstOrNull { it.assertion?.concept == "soup_noodles" }?.assertion?.value
     val key = state.menuKey(at)
     val previous = offers.firstOrNull { it.id == draft.pick && it.memoryKey == key }
     var needsEvidence = false
