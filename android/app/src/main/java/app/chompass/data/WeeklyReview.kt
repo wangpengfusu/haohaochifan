@@ -32,7 +32,7 @@ internal data class WeeklyReview(
     val recorded: Int, val complete: Int, val partial: Int, val unknown: Int, val fasted: Int,
     val average: Int?, val finished: Int, val due: Int, val outcomes: Map<String, Int>,
     val missingPlan: Int, val recommendations: Int, val executed: Int, val pendingNutrition: Int,
-    val feedback: Int,
+    val feedback: Int, val comparison: MealComparison? = null, val legacy: Int = 0,
 )
 
 internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday: LocalDate, today: LocalDate) = withFoodRead {
@@ -70,19 +70,15 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
     val shown = tasks.filter { task ->
         task.shownAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() in days } == true
     }
-    val linked = shown.mapNotNull { it.entryId }.distinct().chunked(500)
-        .flatMap { diary.dao.entries(it) }.associate { it.id to diary.decode(it) }
-    val eaten = shown.filter { task ->
-        val name = task.recommended ?: return@filter false
-        when (task.stage) {
-            MealStage.EATEN -> linked[task.entryId]?.let { !it.planned && it.name == name } == true
-            MealStage.NOTE -> (task.note ?: task.draft).name == name
-            else -> false
-        }
-    }
+    val state = CoachMemoryRepository(this).current()
+    val compare = state.enabled && state.mealLearning != null && today in days
+    val linked = linkedMeals(if (compare) tasks else shown)
+    val eaten = shown.filter { it.ateRecommendation(linked[it.entryId]) }
+    val comparison = if (compare) mealComparison(tasks, linked, state, today) else null
     WeeklyReview(recorded.size, totals.size, partial, days.size - totals.size - partial - fasted, fasted,
         totals.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), results["完成"] ?: 0, results.values.sum(),
-        results, missing, shown.size, eaten.size, eaten.count { it.stage == MealStage.NOTE }, feedback)
+        results, missing, shown.size, eaten.size, eaten.count { it.stage == MealStage.NOTE }, feedback, comparison,
+        shown.count { it.offers.isEmpty() })
 }
 
 internal suspend fun PreferencesStore.adoptWelcome(history: PlanHistory) = plans.write("adopt") { state ->

@@ -26,7 +26,17 @@ internal data class MenuItem(
     val spec: String = "",
     val hot: Boolean? = null,
     val index: Int,
-)
+    val id: String = "",
+    val evidence: String = "",
+    val kind: String = "unknown",
+    val coriander: String = "unknown",
+    val checkedPrice: String? = null,
+    val checkedAt: Long? = null,
+    val priceSource: String? = null,
+    val verified: Boolean = false,
+) {
+    val label get() = listOf(name, spec).filter(String::isNotBlank).joinToString(" ")
+}
 
 @Serializable
 internal data class MealDraft(
@@ -50,6 +60,10 @@ internal data class MealDraft(
     val priceConfirmed: Boolean = false,
     val budget: String = "",
     val hotOnly: Boolean = false,
+    val overtime: Boolean = false,
+    val pick: String? = null,
+    val identity: String = "",
+    val response: String = "",
     val preference: String? = null,
     val reference: String? = null,
     val memoryKey: String? = null,
@@ -77,6 +91,9 @@ internal data class MealTask(
     val generation: Int = 1,
     val shownAt: Long? = null,
     val recommended: String? = null,
+    val offers: List<MenuOffer> = emptyList(),
+    val selectedOffer: String? = null,
+    val confirmedName: String? = null,
     val updatedAt: Long = System.currentTimeMillis(),
 )
 
@@ -131,7 +148,7 @@ internal interface MealDao {
 
 internal data class MealPhoto(val bytes: ByteArray, val store: FoodImageStore)
 
-internal enum class MealAction { SAVE, PLAN, NOTE, CONFIRM, UNDO, CANCEL }
+internal enum class MealAction { SAVE, RANK, PLAN, NOTE, CONFIRM, UNDO, CANCEL }
 internal class MealConflict : IllegalStateException("记录或引用已变化，请重新核对。")
 
 internal fun FoodEntry.mealDigest() = mealCodec.encodeToString(this).toByteArray().chatDigest()
@@ -167,7 +184,12 @@ internal suspend fun PreferencesStore.commitMeal(
         val now = Instant.now()
         val zone = ZoneId.systemDefault()
         val day = LocalDate.parse(if (action == MealAction.CANCEL || action == MealAction.UNDO) old.day else input.day)
-        val draft = input.draft
+        val draft = if (input.draft.response.isBlank()) input.draft else {
+            val state = CoachMemoryRepository(this).current()
+            val allowed = state.enabled && state.mealLearning != null && old.offer()?.learning == state.mealLearning
+            if (!allowed || action == MealAction.CANCEL && input.draft.response != "miss") input.draft.copy(response = "")
+            else input.draft
+        }
         val touchEntry = action == MealAction.CONFIRM || action == MealAction.UNDO
         val changed = mutableSetOf<String>()
         var saved: FoodEntry? = null
@@ -188,10 +210,32 @@ internal suspend fun PreferencesStore.commitMeal(
         if (old.stage == MealStage.NOTE && action != MealAction.SAVE) changed += old.day
         if (draft.menu.isNotEmpty() && draft.selected !in draft.menu.indices) throw MealConflict()
         val clean = draft.copy(editDay = null, preference = null, base = draft.estimate, reference = null, sourceEpoch = null, memoryKey = null, menu = emptyList(),
-            budget = "", hotOnly = false, price = draft.price.takeIf { draft.priceConfirmed }.orEmpty(),
+            budget = "", hotOnly = false, overtime = false, price = draft.price.takeIf { draft.priceConfirmed }.orEmpty(),
             verifiedAt = draft.verifiedAt.takeIf { draft.priceConfirmed },
             priceSource = draft.priceSource.takeIf { draft.priceConfirmed })
+        val selectedOffer = old.offers.firstOrNull { it.id == draft.pick }
+        if (action == MealAction.PLAN && old.stage == MealStage.DRAFT && draft.pick != null) {
+            val item = draft.menu.getOrNull(draft.selected) ?: throw MealConflict()
+            if (selectedOffer == null || selectedOffer.candidateId != item.id || selectedOffer.day != input.day ||
+                selectedOffer.mealType != draft.mealType || item.label != draft.name ||
+                selectedOffer.memoryKey != CoachMemoryRepository(this).current().menuKey(now.toEpochMilli())) {
+                throw MenuProblem("偏好或菜单有变化，请重新推荐或手选。")
+            }
+        }
+        if (action in listOf(MealAction.CONFIRM, MealAction.NOTE) && old.selectedOffer != null &&
+            (draft.identity !in setOf("same","changed") || (draft.identity == "same" && draft.pick != old.selectedOffer))) {
+            throw MenuProblem("请先核对是否还是原来的菜。")
+        }
         val next = when (action) {
+            MealAction.RANK -> {
+                require(old.stage == MealStage.DRAFT && draft.menuMode)
+                val state = CoachMemoryRepository(this).current()
+                val history = if (state.mealTrial != null && draft.overtime) {
+                    val tasks = dao.all().map { it.task() }
+                    mealComparison(tasks, linkedMeals(tasks), state, LocalDate.now())
+                } else null
+                input.copy(offers = old.offers).rankMenu(state, history, now)
+            }
             MealAction.SAVE -> {
                 require(old.stage != MealStage.CLOSED)
                 val stored = if (photo == null) input else input.copy(
@@ -201,12 +245,15 @@ internal suspend fun PreferencesStore.commitMeal(
             }
             MealAction.PLAN -> {
                 require(old.stage == MealStage.DRAFT || old.stage == MealStage.PLANNED)
-                input.copy(stage = MealStage.PLANNED, planned = clean, plannedDay = input.day, draft = clean)
+                val first = old.stage == MealStage.DRAFT
+                input.copy(stage = MealStage.PLANNED, planned = clean.copy(response = ""), plannedDay = input.day,
+                    draft = clean, selectedOffer = if (first) selectedOffer?.id else old.selectedOffer,
+                    recommended = if (first && old.offers.isNotEmpty()) null else input.recommended)
             }
             MealAction.NOTE -> {
                 require(!edit && old.stage != MealStage.CLOSED)
                 changed += input.day
-                input.copy(stage = MealStage.NOTE, draft = clean, note = clean)
+                input.copy(stage = MealStage.NOTE, draft = clean, note = clean, confirmedName = draft.name.trim())
             }
             MealAction.CONFIRM -> {
                 require(old.stage != MealStage.CLOSED)
@@ -219,18 +266,18 @@ internal suspend fun PreferencesStore.commitMeal(
                     timestamp = local.atZone(zone).toInstant(), planned = false, imageFilename = original?.imageFilename ?: legacy?.imageFilename ?: input.photo?.takeIf { draft.keepPhoto && !draft.menuMode })
                 saved = record
                 input.copy(stage = MealStage.EATEN, note = null, draft = clean.copy(estimate = null, base = null),
-                    entryId = id.toString(), entryDigest = record.mealDigest(), photo = null)
+                    confirmedName = record.name, entryId = id.toString(), entryDigest = record.mealDigest(), photo = null)
             }
             MealAction.UNDO -> {
                 require(edit || old.stage == MealStage.NOTE)
                 removed = original
                 old.copy(stage = if (old.planned != null) MealStage.PLANNED else MealStage.CLOSED,
                     day = old.plannedDay ?: old.day, draft = old.planned ?: MealDraft(),
-                    entryId = null, entryDigest = null, note = null, generation = old.generation + 1, photo = null)
+                    entryId = null, entryDigest = null, confirmedName = null, note = null, generation = old.generation + 1, photo = null)
             }
             MealAction.CANCEL -> {
                 require(old.stage in listOf(MealStage.PLANNED, MealStage.DRAFT))
-                old.copy(stage = MealStage.CLOSED, draft = MealDraft(), planned = null, photo = null)
+                old.copy(stage = MealStage.CLOSED, draft = MealDraft(response = draft.response), planned = null, photo = null)
             }
         }.copy(revision = input.revision + 1, updatedAt = now.toEpochMilli())
         val receipt = MealReceipt(operationId, input.id, next.revision, hash, action.name, next.entryId, next.updatedAt)

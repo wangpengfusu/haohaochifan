@@ -4,6 +4,9 @@
   "type": "object",
   "required": ["version", "revision", "enabled", "records", "operations"],
   "properties": {
+    "mealLearning": {"type": ["string","null"]},
+    "mealTrial": {"type": ["string","null"]},
+    "mealDecision": {"type": ["string","null"]},
     "version": {"const": 2},
     "revision": {"type": "integer", "minimum": 0},
     "enabled": {"type": "boolean"},
@@ -26,7 +29,7 @@
         "concept": {"type": "string"},
         "predicate": {"type": "string"},
         "value": {"type": "string"},
-        "scope": {"enum": ["any", "weekdays", "weekends", "breakfast", "lunch", "dinner"], "default": "any"},
+        "scope": {"enum": ["any", "weekdays", "weekends", "breakfast", "lunch", "dinner", "noodles", "weekday_dinner"], "default": "any"},
         "evidenceId": {"type": "string", "minLength": 1, "maxLength": 80},
         "validFrom": {"type": "integer"},
         "zone": {"type": ["string", "null"]},
@@ -35,6 +38,7 @@
         "policyVersion": {"const": 1}
       },
       "oneOf": [
+        {"properties": {"concept": {"const": "soup_noodles"}, "predicate": {"const": "dish_choice"}, "value": {"enum": ["prefer", "avoid", "accept"]}}},
         {"properties": {"concept": {"const": "spice"}, "predicate": {"const": "spice_choice"}, "value": {"enum": ["none", "mild", "medium", "hot"]}}},
         {"properties": {"concept": {"enum": ["coriander_leaf", "scallion", "ginger"]}, "predicate": {"const": "ingredient_choice"}, "value": {"enum": ["accept", "avoid"]}}}
       ],

@@ -40,13 +40,14 @@ object CoachMemoryGraph {
     private val foods = listOf(
         Concept("coriander_leaf", "香菜", listOf("香菜", "芫荽")),
         Concept("scallion", "葱", listOf("葱", "青葱", "小葱")),
+        Concept("soup_noodles", "汤面", listOf("汤面")),
         Concept("ginger", "姜", listOf("姜", "生姜")),
     )
     private val subjects = Regex("^(?:请)?(?:帮我)?(?:记住|记一下)[：:，, ]*")
-    private val expression = Regex("^(?:我)?(今天|今晚|以后|从今以后|最近|这几天)?(工作日|周末|早餐|早饭|午餐|午饭|晚餐|晚饭)?(不喜欢|喜欢|不吃|想吃|可以吃)([\\p{IsHan}]{1,12})[。！!]?$")
+    private val expression = Regex("^(?!我我)(?:我)?(今天|今晚|以后|从今以后|最近|这几天)?(工作日晚餐|工作日晚饭|点面时|点面|工作日|周末|早餐|早饭|午餐|午饭|晚餐|晚饭)?(?:我)?(?:都)?(别放|不要放|不放|不加|不喜欢|喜欢吃|喜欢|不吃|想吃|可以吃)([\\p{IsHan}]{1,12})[。！!]?$")
     private val risk = Regex("过敏|医嘱|医生.{0,6}(不让|要求|建议|说)|不能吃|忌口|allerg", RegexOption.IGNORE_CASE)
     private val futureQuery = Regex("明天|后天|下[周星期月]|未来|以后|昨天|前天|上[周星期月]|过去|直到|\\d{1,4}[-月/]")
-    private val foodQuery = Regex("吃|餐|饭|食|菜|外卖|辣|营养|口味|芫荽|葱|姜")
+    private val foodQuery = Regex("吃|餐|饭|食|菜|外卖|辣|营养|口味|芫荽|葱|姜|点面|汤面|面条|牛肉面|鸡蛋面|拌面|炒面|拉面")
 
     fun resolve(state: CoachMemoryState, draft: MemoryGraphDraft, now: Long): MemoryGraphDecision? {
         if (draft.text.length > 400 || draft.evidenceId.isBlank() || draft.evidenceId.length > 80) return null
@@ -66,25 +67,32 @@ object CoachMemoryGraph {
             "重辣" -> "hot"
             else -> null
         }
+        val removal = action in setOf("别放", "不要放", "不放", "不加")
+        if (removal && (food == null || food.id == "soup_noodles")) return if (directive) unclear() else null
         val value = when {
-            food != null && action in setOf("不喜欢", "不吃") -> "avoid"
-            food != null && action in setOf("喜欢", "想吃", "可以吃") -> "accept"
+            food?.id == "soup_noodles" && action in setOf("喜欢", "喜欢吃", "想吃") -> "prefer"
+            food != null && (removal || action in setOf("不喜欢", "不吃")) -> "avoid"
+            food != null && action in setOf("喜欢", "喜欢吃", "想吃", "可以吃") -> "accept"
             target == "辣" && action in setOf("不吃", "不喜欢") -> "none"
-            allowedLevel != null && allowedLevel != "none" && action in setOf("想吃", "可以吃", "喜欢") -> allowedLevel
+            allowedLevel != null && allowedLevel != "none" && action in setOf("想吃", "可以吃", "喜欢", "喜欢吃") -> allowedLevel
             else -> return if (directive) unclear() else null
         }
         val short = time in setOf("今天", "今晚")
-        if (!directive && !text.startsWith("我") && !short && time !in setOf("以后", "从今以后")) return null
+        if (!directive && !text.startsWith("我") && !short && scopeText !in setOf("工作日晚餐", "工作日晚饭", "点面", "点面时") && time !in setOf("以后", "从今以后")) return null
         val unclearTime = time in setOf("最近", "这几天")
         val intention = action in setOf("想吃", "可以吃")
         val permanent = time in setOf("以后", "从今以后")
         val scope = if (scopeText.isEmpty() && time == "今晚") "dinner" else scopeId(scopeText)
         if ((time == "今晚" && scope != "dinner") ||
-            (short && scope in setOf("weekdays", "weekends"))) return unclear()
+            (short && scope in setOf("weekdays", "weekends", "weekday_dinner"))) return unclear()
         val zone = runCatching { ZoneId.of(draft.zone) }.getOrNull() ?: return unclear()
         val until = if (short) Instant.ofEpochMilli(draft.openedAt).atZone(zone).toLocalDate().plusDays(1)
             .atStartOfDay(zone).toInstant().toEpochMilli() else null
-        val predicate = if (food == null) "spice_choice" else "ingredient_choice"
+        val predicate = when (food?.id) {
+            null -> "spice_choice"
+            "soup_noodles" -> "dish_choice"
+            else -> "ingredient_choice"
+        }
         val concept = food?.id ?: "spice"
         val candidate = MemoryAssertion(concept, predicate, value, scope, draft.evidenceId, draft.openedAt, zone.id.takeIf { short })
         if (!state.enabled || now < draft.openedAt || (until != null && until <= now)) {
@@ -159,6 +167,8 @@ object CoachMemoryGraph {
 
     fun label(assertion: MemoryAssertion): String {
         val prefix = when (assertion.scope) {
+            "weekday_dinner" -> "工作日晚餐"
+            "noodles" -> "点面时"
             "weekdays" -> "周一至周五"
             "weekends" -> "周六和周日"
             "breakfast" -> "早餐"
@@ -167,6 +177,7 @@ object CoachMemoryGraph {
             else -> ""
         }
         val body = when (assertion.value) {
+            "prefer" -> "喜欢"
             "none" -> "不吃辣"
             "mild" -> "接受微辣"
             "medium" -> "接受中辣"
@@ -181,9 +192,11 @@ object CoachMemoryGraph {
 
     fun applicable(rows: List<CoachMemory>, query: String, now: Long): List<CoachMemory> {
         val queryScopes = listOf("工作日", "周末", "早餐", "早饭", "午餐", "午饭", "晚餐", "晚饭", "今晚")
-            .filter { it in query }.map { if (it == "今晚") "dinner" else scopeId(it) }.toSet()
+            .filter { it in query }.map { if (it == "今晚") "dinner" else scopeId(it) }.toMutableSet()
         if (queryScopes.count { it in setOf("breakfast", "lunch", "dinner") } > 1 ||
             ("weekdays" in queryScopes && "weekends" in queryScopes)) return emptyList()
+        if ("weekdays" in queryScopes && "dinner" in queryScopes) queryScopes += "weekday_dinner"
+        if (Regex("(?:点面|汤面|面条|牛肉面|鸡蛋面|拌面|炒面|拉面)(?!包|粉|团)").containsMatchIn(query)) queryScopes += "noodles"
         val applicable = rows.filter { row ->
             val assertion = row.assertion ?: return@filter false
             assertion.validFrom <= now && foodQuery.containsMatchIn(query) &&
@@ -200,6 +213,8 @@ object CoachMemoryGraph {
 
     private fun unclear() = MemoryGraphDecision("clarify", "我还不能确定这条偏好的对象、范围或期限。可以试试「我不吃香菜」「以后晚饭可以吃微辣」或「今晚想吃微辣」。")
     private fun scopeId(text: String) = when (text) {
+        "工作日晚餐", "工作日晚饭" -> "weekday_dinner"
+        "点面", "点面时" -> "noodles"
         "工作日" -> "weekdays"
         "周末" -> "weekends"
         "早餐", "早饭" -> "breakfast"
@@ -209,7 +224,11 @@ object CoachMemoryGraph {
     }
 
     private fun overlaps(left: String, right: String) = left == right || left == "any" || right == "any" ||
-        (left in setOf("weekdays", "weekends")) != (right in setOf("weekdays", "weekends"))
+        left == "noodles" || right == "noodles" || when {
+            left == "weekday_dinner" -> right in setOf("weekdays", "dinner")
+            right == "weekday_dinner" -> left in setOf("weekdays", "dinner")
+            else -> (left in setOf("weekdays", "weekends")) != (right in setOf("weekdays", "weekends"))
+        }
 
     private fun legacyLabels(concept: String) = if (concept == "spice") listOf("辣度", "辣", "微辣", "中辣", "重辣") else
         foods.firstOrNull { it.id == concept }?.aliases.orEmpty()

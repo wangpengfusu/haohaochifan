@@ -36,7 +36,8 @@ class CoachMemoryRepository(private val prefs: PreferencesStore) {
             val restored = preview.archive.memory
             val revision = maxOf(current.revision, restored.revision)
             check(revision < Int.MAX_VALUE - 1)
-            values[key] = memoryJson.encodeToString(restored.copy(revision = revision + 1))
+            values[key] = memoryJson.encodeToString(restored.copy(revision = revision + 1,
+                mealLearning = null, mealTrial = null, mealDecision = null))
         }
         Unit
     }

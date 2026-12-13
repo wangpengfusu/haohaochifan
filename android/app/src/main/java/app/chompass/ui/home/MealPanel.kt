@@ -36,6 +36,7 @@ private fun MealTask.editEntry(food: FoodEntry): MealTask {
     val time = food.timestamp.atZone(ZoneId.systemDefault())
     return copy(day = time.toLocalDate().toString(), entryDigest = food.mealDigest(),
         draft = draft.withFood(food).copy(mealType = food.mealType,
+            identity = if (selectedOffer != null && food.name != confirmedName) "" else draft.identity,
             time = time.toLocalTime().withNano(0).withSecond(0).toString()))
 }
 
@@ -72,8 +73,8 @@ internal fun MealPanel(
                 val budget = Regex("([0-9]+(?:[.][0-9]+)?)\\s*元").find(incoming.text)?.groupValues?.get(1).orEmpty()
                 val photo = incoming.image?.let { bytes -> MealPhoto(bytes, container.imageStore) }
                 val input = MealTask(day = day.toString(), draft = MealDraft(menuMode = incoming.menu,
-                    name = if (incoming.menu) "" else incoming.text, budget = budget, hotOnly = incoming.text.contains("热"),
-                    mealType = if (incoming.text.contains("晚")) "dinner" else MealType.currentMealId))
+                    name = if (incoming.menu) "" else incoming.text, budget = budget, hotOnly = incoming.text.contains("热"), overtime = incoming.text.contains("加班"),
+                    mealType = if (incoming.text.contains("晚") || incoming.text.contains("加班")) "dinner" else MealType.currentMealId))
                 listOf(prefs.commitMeal(input, MealAction.SAVE, photo = photo))
             } else prefs.mealFromText(incoming.text, day)
             when (options.size) {
@@ -119,6 +120,7 @@ internal fun MealPanel(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { editing = MealTask(day = day.toString()) }) { Text("记一餐") }
+                OutlinedButton(onClick = { editing = MealTask(day = day.toString(), draft = MealDraft(menuMode = true)) }) { Text("拍菜单选餐") }
                 if (tasks.isNotEmpty()) TextButton(onClick = { show = !show }) {
                     Text(if (show) "收起" else "我的餐食 · ${tasks.size}")
                 }
@@ -199,7 +201,17 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
     val eaten = task.stage == MealStage.EATEN
     val pending = task.stage == MealStage.PLANNED
     val record = remember(d) { d.record() }
-    fun update(draft: MealDraft) { task = task.copy(draft = draft) }
+    fun update(draft: MealDraft) {
+        val old = task.draft
+        val next = when {
+            menu && (draft.budget != old.budget || draft.hotOnly != old.hotOnly || draft.mealType != old.mealType ||
+                draft.name != old.name && draft.pick == old.pick) -> draft.copy(pick = null)
+            !menu && task.selectedOffer != null && draft.name != old.name && draft.identity != "changed" ->
+                draft.copy(identity = "", response = "")
+            else -> draft
+        }
+        task = task.copy(draft = next)
+    }
     fun act(block: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -207,6 +219,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
         scope.launch {
             try { block() }
             catch (e: CancellationException) { throw e }
+            catch (e: MenuProblem) { message = e.message.orEmpty() }
             catch (_: MealConflict) { conflict = true; message = "相关记录已变化，请核对最新内容。" }
             catch (_: java.time.DateTimeException) { message = "请核对日期和时间，例如 2026-12-11、19:10。" }
             catch (_: Exception) { message = "操作未完成，已保留输入。请核对内容、连接或手动填写。" }
@@ -234,7 +247,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
             val bytes = withContext(Dispatchers.IO) {
                 requireNotNull(ctx.contentResolver.openInputStream(uri)?.use { readCoachPhoto(it) })
             }
-            update(task.draft.copy(menu = emptyList(), price = "", priceConfirmed = false,
+            update(task.draft.copy(menu = emptyList(), name = if (menu) "" else task.draft.name, pick = null, price = "", priceConfirmed = false, verifiedAt = null, priceSource = null,
                 base = null, estimate = null, kcal = "", protein = "", carbs = "", fat = ""))
             persist(MealPhoto(bytes, container.imageStore))
         }
@@ -275,7 +288,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                             require(items.isNotEmpty())
                             if (task != snapshot) throw MealConflict()
                             val first = items.indexOfFirst { !d.hotOnly || it.hot == true }.coerceAtLeast(0)
-                            task = task.copy(draft = d.copy(menu = items).choose(first), shownAt = task.shownAt ?: System.currentTimeMillis())
+                            task = task.copy(draft = d.copy(menu = items).choose(first))
                             persist()
                         } }) { Text("识别菜单") }
                     }
@@ -284,12 +297,22 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     Checkbox(d.keepPhoto, { update(d.copy(keepPhoto = it)) })
                     Text("把照片保存在日记里")
                 }
-                if (menu) MenuOptions(d, ::update) { message = it }
+                if (menu) {
+                    MenuOptions(d, ::update) { message = it }
+                    MenuFacts(task, busy, memory?.menuKey(System.currentTimeMillis()), ::update, { message = it }) {
+                        act {
+                            val ranked = prefs.commitMeal(task, MealAction.RANK)
+                            task = ranked
+                            autoSaved = ranked
+                        }
+                    }
+                    if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)
+                }
                 else if (d.priceConfirmed && d.price.isNotBlank()) {
                     Text("已核对 · ${d.priceSource ?: "手填"} · ¥${d.price}")
                 }
                 if (pending && task.planned != null) Row {
-                    TextButton(onClick = { update(MealDraft(mealType = d.mealType, time = d.time)) }) { Text("换一餐") }
+                    TextButton(onClick = { update(MealDraft(mealType = d.mealType, time = d.time, identity = "changed")) }) { Text("换一餐") }
                     TextButton(onClick = { update(requireNotNull(task.planned)) }) { Text("恢复原安排") }
                 }
                 d.preference?.let { preference ->
@@ -311,9 +334,15 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     }
                 }
                 d.reference?.let { Text("引用 · $it", style = MaterialTheme.typography.bodySmall) }
-                Field(d.name, "菜名或餐食描述") { update(d.copy(name = it, priceConfirmed = false)) }
+                Field(d.name, "菜名或餐食描述") { name ->
+                    val rows = d.menu.mapIndexed { i, row ->
+                        if (i == d.selected) row.copy(verified = false, checkedPrice = null) else row
+                    }
+                    update(d.copy(name = name, priceConfirmed = false, verifiedAt = null, menu = rows))
+                }
+                if (!menu) MealResponse(task, memory?.mealLearning, ::update)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Field(task.day, "日期", Modifier.weight(1.5f)) { task = task.copy(day = it) }
+                    Field(task.day, "日期", Modifier.weight(1.5f)) { task = task.copy(day = it, draft = if (menu) d.copy(pick = null) else d) }
                     Field(d.time, "时间", Modifier.weight(1f)) { update(d.copy(time = it)) }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -337,7 +366,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     if (!eaten) persist()
                 } }) { Text("估算热量和配料") }
                 Portions(d, record, ::update)
-                if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)
+                if (!menu && message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)
                 if (conflict) TextButton(onClick = { act {
                     val latest = prefs.chatStore.database.meals().get(task.id)?.task()
                     if (latest != null && latest.revision != task.revision) {
@@ -362,10 +391,16 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                         onClick = { submit(MealAction.NOTE) }) { Text("只记描述 · 营养待补") }
                     OutlinedButton(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
                         val candidate = d.menu.getOrNull(d.selected)
-                        if (candidate != null) task = task.copy(recommended = listOf(candidate.name, candidate.spec)
+                        if (candidate != null && task.offers.isEmpty() && task.shownAt != null) task = task.copy(recommended = listOf(candidate.name, candidate.spec)
                             .filter(String::isNotBlank).joinToString(" "))
                         submit(MealAction.PLAN)
                     }) { Text(if (pending) "更新待吃" else "加入待吃") }
+                    if (pending && task.offer()?.learning != null && task.offer()?.learning == memory?.mealLearning) {
+                        TextButton(enabled = !busy, onClick = {
+                            update(d.copy(response = "miss"))
+                            submit(MealAction.CANCEL)
+                        }) { Text("明确没吃，结束安排") }
+                    }
                     TextButton(enabled = !busy, onClick = { submit(MealAction.CANCEL) }) {
                         Text(if (pending) "取消安排" else "放弃草稿")
                     }
@@ -392,20 +427,27 @@ private fun MenuOptions(d: MealDraft, update: (MealDraft) -> Unit, notify: (Stri
         if (d.hotOnly && item.hot != true) Text("请核对是否为热食，或换一道。")
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             d.menu.forEachIndexed { index, choice ->
-                TextButton(onClick = { update(d.choose(index)) }) { Text(listOf(choice.name, choice.spec).joinToString(" ").trim()) }
+                TextButton(onClick = { update(d.choose(index)) }) { Text(if (choice.verified) "✓ ${choice.label}" else choice.label) }
             }
         }
         TextButton(onClick = {
             val next = (1 until d.menu.size).map { (it + d.selected) % d.menu.size }
                 .firstOrNull { !d.hotOnly || d.menu[it].hot == true }
             if (next != null) update(d.choose(next)) else notify("暂无其他匹配项，可取消热食条件或手填。")
-        }) { Text("换一个") }
+        }) { Text("手选下一道") }
     }
-    Field(d.price, "当前规格标价（元）") { update(d.copy(price = it, priceConfirmed = false, priceSource = "手填", verifiedAt = null)) }
+    fun priceChanged(next: MealDraft) {
+        val rows = d.menu.mapIndexed { index, row ->
+            if (index == d.selected) row.copy(verified = false, checkedPrice = null) else row
+        }
+        update(next.copy(menu = rows, pick = null))
+    }
+    if (d.menu.isEmpty()) Text("手填菜单时，先添加菜名，再核对标价。")
+    Field(d.price, "当前规格标价（元）") { priceChanged(d.copy(price = it, priceConfirmed = false, priceSource = "手填", verifiedAt = null)) }
     val price = moneyMinor(d.price)
     val budget = moneyMinor(d.budget)
     if (price != null) Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(d.priceConfirmed, { update(d.copy(priceConfirmed = it, verifiedAt = if (it) System.currentTimeMillis() else null)) })
+        Checkbox(d.priceConfirmed, { priceChanged(d.copy(priceConfirmed = it, verifiedAt = if (it) System.currentTimeMillis() else null)) })
         Text(if (d.menu.isEmpty()) "确认我填写的价格" else "已核对规格和标价")
     }
     if (d.priceConfirmed && budget != null && price != null) {

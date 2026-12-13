@@ -1,5 +1,6 @@
 // @ts-check
 import { commitAfterReads } from "../../../vendor/idb.js";
+import { mealComparison, rankMenu, menuKey, minor } from "./meal-graph.js";
 import { getDatabase, rawStore } from "../../lib/db.js";
 import { bumpEpoch, payloadHash, writeChange, WriteConflict } from "../../lib/sync-storage.js";
 import { shiftDate, todayIso } from "../../lib/date.js";
@@ -14,10 +15,7 @@ export function newMeal(date = todayIso(), menuMode = false) {
     draft: { name: "", date, time, mealType, menuMode, budget: "", price: "", checked: false } };
 }
 
-export function minor(value) {
-  if (!/^[0-9]{1,6}([.][0-9]{1,2})?$/.test(String(value).trim())) return null;
-  return Math.round(Number(value) * 100);
-}
+export { minor };
 
 export function asFood(d) {
   const keys = ["calories", "proteinG", "carbsG", "fatG"];
@@ -72,11 +70,14 @@ function validate(input, action, old) {
       old.stage !== input.stage || old.entryId !== input.entryId : !legacy && (input.revision !== 0 || input.stage !== "draft" || input.entryId != null)) {
     throw new WriteConflict();
   }
-  const stages = { save: ["draft", "planned", "note"], plan: ["draft", "planned"],
+  const stages = { rank:["draft"], save: ["draft", "planned", "note"], plan: ["draft", "planned"],
     confirm: ["draft", "planned", "note", "eaten"], note: ["draft", "planned", "note"],
     undo: ["eaten", "note"], cancel: ["draft", "planned"] };
   if (!stages[action]?.includes(input.stage)) throw new WriteConflict();
   const d = input.draft;
+  if (action === "rank" && (!d.menuMode || !/^\d{4}-\d\d-\d\d$/.test(d.date) || shiftDate(d.date,0) !== d.date)) {
+    throw new Error("请核对选餐日期");
+  }
   if (["confirm", "note", "plan"].includes(action)) {
     if (!d.name.trim() || d.name.length > 240) throw new Error("请填写餐食名称");
     if (!/^\d{4}-\d\d-\d\d$/.test(d.date) || shiftDate(d.date, 0) !== d.date ||
@@ -100,7 +101,11 @@ export async function commitMeal(task, action, operationId = `meal:${task.id}:${
   const reads = [receipts.get(operationId), tasks.get(input.id), tx.objectStore("foodEntries").get(id),
     tx.objectStore("entityRevisions").get(["food", id]), epochs.get("food"), epochs.get("sync"),
     tx.objectStore("coachMemory").get("state"), epochs.get("context")];
-  return commitAfterReads(tx, reads, (prior, old, existing, meta, foodEpoch, sync, memory, context) => {
+  if (action === "rank" && input.draft.overtime && input.draft.mealType === "dinner") {
+    const range = IDBKeyRange.bound(shiftDate(todayIso(),-27), todayIso());
+    reads.push(tasks.getAll(), tx.objectStore("foodEntries").index("date").getAll(range));
+  }
+  return commitAfterReads(tx, reads, (prior, old, existing, meta, foodEpoch, sync, memory, context, all, entries) => {
     if (prior) {
       if (!old || prior.payloadHash !== hash) throw new WriteConflict();
       return old;
@@ -114,7 +119,30 @@ export async function commitMeal(task, action, operationId = `meal:${task.id}:${
         d.memoryKey != null && d.memoryKey !== contextKey(memory?.state ?? emptyMemory(), Date.now()))) {
       throw new WriteConflict();
     }
-    const next = { ...input, revision: input.revision + 1, updatedAt: Date.now() };
+    const state = memory?.state ?? emptyMemory();
+    const now = Date.now();
+    const selected = old?.offers?.find(row => row.id === old.selectedOffer);
+    if (!state.enabled || !state.mealLearning || selected?.learning !== state.mealLearning ||
+        action === "cancel" && d.response !== "miss") d.response = "";
+    let next = { ...input, revision: input.revision + 1, updatedAt: now };
+    if (action === "rank") {
+      const history = state.mealTrial && all ? mealComparison(all,entries,state,todayIso()) : null;
+      next = rankMenu({...next,offers:old?.offers ?? []}, state, history, now);
+    }
+    if (action === "plan" && input.stage === "draft") {
+      const offer = old?.offers?.find(row => row.id === d.pick);
+      const item = d.menu?.[d.selected];
+      if (d.pick && (!offer || offer.candidateId !== item?.id || offer.day !== d.date ||
+          offer.mealType !== d.mealType || item.label !== d.name || offer.memoryKey !== menuKey(state,now))) {
+        throw new Error("偏好或菜单有变化，请重新推荐或手选。");
+      }
+      next.selectedOffer = offer?.id ?? null;
+    }
+    if (action === "note" || action === "confirm") {
+      if (old?.selectedOffer && (!["same","changed"].includes(d.identity) ||
+          d.identity === "same" && d.pick !== old.selectedOffer)) throw new Error("请先核对是否还是原来的菜");
+      next.confirmedName = d.name.trim();
+    }
     const coverage = tx.objectStore("diaryCoverage");
     const changed = [];
     if (action === "confirm" || (action === "undo" && old.stage === "eaten")) {
@@ -136,19 +164,19 @@ export async function commitMeal(task, action, operationId = `meal:${task.id}:${
     }
     if (old?.stage === "note" && action !== "save") coverage.delete(old.date);
     if (action === "note") coverage.delete(d.date);
-    if (action !== "save") {
+    if (action !== "save" && action !== "rank") {
       epochs.put({ ...context, scope: "context", epoch: (context?.epoch ?? 0) + 1 });
       next.draft = { ...d, reference: null, memoryKey: null, epoch: null, preference: null,
         menu: [], price: d.checked && minor(d.price) != null ? d.price : "", budget: "", image: null,
-        verifiedAt:d.checked ? d.verifiedAt : null, hot:false };
+        verifiedAt:d.checked ? d.verifiedAt : null, hot:false, overtime:false };
       next.date = d.date;
     }
     switch (action) {
       case "plan":
         next.stage = "planned";
-        next.recommended = d.menu?.[d.selected]?.label ?? next.recommended ?? null;
+        next.recommended = next.offers?.length ? null : (d.menu?.[d.selected]?.label ?? next.recommended ?? null);
         if (d.image) next.draft.image = d.image;
-        next.planned = structuredClone(next.draft);
+        next.planned = structuredClone({...next.draft,response:""});
         break;
       case "confirm":
         next.note = null;
@@ -158,18 +186,20 @@ export async function commitMeal(task, action, operationId = `meal:${task.id}:${
         break;
       case "note":
         next.stage = "note";
-        next.note = {name:d.name, date:d.date, time:d.time};
+        next.note = {name:d.name, date:d.date, time:d.time, mealType:d.mealType,
+          pick:d.pick, identity:d.identity, response:d.response};
         next.draft.image = d.image ?? null;
         if (next.planned) next.planned.image = null;
         break;
       case "undo":
         next.generation++;
+        next.confirmedName = null;
         next.note = null;
         next.stage = old.planned ? "planned" : "closed";
         next.draft = old.planned ?? {};
         next.date = old.planned?.date ?? old.date;
         break;
-      case "cancel": next.stage = "closed"; next.draft = {}; next.planned = null; break;
+      case "cancel": next.stage = "closed"; next.draft = {response:d.response}; next.planned = null; break;
       case "save":
         if (input.stage === "draft" && /^\d{4}-\d\d-\d\d$/.test(d.date) && shiftDate(d.date,0) === d.date) next.date = d.date;
         break;
@@ -205,7 +235,9 @@ export async function mealFromText(text) {
     d.time = String(h < 12 && text.includes("晚") ? h + 12 : h).padStart(2, "0") + ":00";
   }
   d.name = text.split(/[。；！]|[，,](?=以后)/)[0].split("吃了").at(-1).replace(/^帮我记一下[，, ]*/, "");
-  if (/以后.*面.*(别放|不放|不要|不加).*香菜/.test(text)) d.preference = { key:"点面时的香菜", value:"点面时不加香菜" };
+  if (/以后(?:我)?(?:点|吃)(?:汤面|面条|面)(?:时)?(?:都)?(?:别放|不放|不要放?|不加)(?:香菜|芫荽)(?=[。；！]|$)/.test(text.trim())) {
+    d.preference = { key:"点面时的香菜", value:"点面时不加香菜" };
+  }
   const db = await getDatabase();
   const tx = db.transaction(["mealTasks", "foodEntries", "collectionEpochs", "coachMemory","entityRevisions"], "readonly");
   return commitAfterReads(tx, [tx.objectStore("collectionEpochs").get("food"), tx.objectStore("mealTasks").getAll(),
@@ -237,7 +269,8 @@ export async function mealFromText(text) {
       return [...recent,...earlier].flatMap(t => {
         const row = log.find(e => e.id === t.entryId);
         if (!row) return [];
-        const input = withFood({ ...d, date:row.date, time:row.time, mealType:row.mealType, reference:"更正原记录" }, row);
+        const input = withFood({ ...d, pick:t.draft.pick, response:t.draft.response,
+          identity:t.confirmedName === row.name ? t.draft.identity : "", date:row.date, time:row.time, mealType:row.mealType, reference:"更正原记录" }, row);
         const meta = revisions.find(rev => rev.kind === "food" && rev.entityId === row.id);
         return [{ ...t, entryRevision:meta?.revision ?? 0, draft:portion(input, null, 0.5) }];
       }).slice(0,5);

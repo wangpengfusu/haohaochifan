@@ -2,7 +2,7 @@
 import {applicableAssertions, assertionKey, assertionLabel, canConfirmMemory, resolveMemoryDraft, manualGraphOverlap, containsHealthLanguage} from './graph.js';
 
 /** @typedef {{id:string,key:string,value:string,kind:'preference'|'phase',domain?:'food'|'fitness'|'routine'|'general',until:number|null,paused:boolean,status:'active'|'superseded'|'forgotten',createdAt:number,updatedAt:number,source:string,assertion?:import('./graph.js').Assertion|null}} Memory */
-/** @typedef {{version:1|2,revision:number,enabled:boolean,records:Memory[],operations:string[]}} MemoryState */
+/** @typedef {{version:1|2,revision:number,enabled:boolean,records:Memory[],operations:string[],mealLearning?:string|null,mealTrial?:string|null,mealDecision?:string|null}} MemoryState */
 /** @returns {MemoryState} */
 export const emptyMemory = () => ({version:1,revision:0,enabled:true,records:[],operations:[]});
 const domains = new Set(['food','fitness','routine','general']);
@@ -110,7 +110,16 @@ export function applyMemoryCommand(state, cmd, now) {
   if (state.operations.includes(cmd.operationId)) return state;
   if (cmd.expectedRevision !== state.revision) throw new Error('资料已更新，请重新打开并确认。');
   const next = structuredClone(state);
-  if (cmd.action === 'confirm_graph') {
+  delete next.mealTrial;
+  delete next.mealDecision;
+  if (cmd.action === "meal_learning") {
+    if (!state.enabled && cmd.enabled) throw new Error("请先开启记忆。");
+    next.mealLearning = cmd.enabled ? cmd.operationId : null;
+  } else if (cmd.action === "meal_trial" || cmd.action === "meal_skip") {
+    if (!state.enabled || !state.mealLearning || !cmd.value || cmd.value.length > 120) throw new Error("请重新查看周回顾。");
+    next.mealDecision = cmd.value;
+    if (cmd.action === "meal_trial") next.mealTrial = cmd.operationId;
+  } else if (cmd.action === 'confirm_graph') {
     const decision = resolveMemoryDraft(state,cmd.draft,now);
     if (!canConfirmMemory(decision) || decision.outcome!==cmd.graphOutcome || decision.until!==cmd.graphUntil ||
         !Array.isArray(cmd.graphTargets) || JSON.stringify(decision.assertion.targets)!==JSON.stringify(cmd.graphTargets)) {
@@ -124,7 +133,7 @@ export function applyMemoryCommand(state, cmd, now) {
       throw new Error('最多保存30条当前信息，请先整理已有资料。');
     }
     next.records.push({id:cmd.operationId,key:assertionKey(assertion),value:assertionLabel(assertion),kind:until==null?'preference':'phase',
-      domain:'food',until,paused:false,status:'active',createdAt:now,updatedAt:now,source:'对话确认',assertion});
+      domain:'food',until,paused:false,status:'active',createdAt:now,updatedAt:now,source:cmd.draft.evidenceId.startsWith('settings-')?'设置确认':'对话确认',assertion});
     next.version=2;
   } else if (cmd.action === 'save') {
     const key = String(cmd.key ?? '').trim().toLowerCase();
@@ -146,6 +155,7 @@ export function applyMemoryCommand(state, cmd, now) {
     next.records.push({id:cmd.operationId,key,value,kind:cmd.kind,domain,until,paused:false,status:'active',createdAt:old?.createdAt??now,updatedAt:now,source:'手动确认'});
   } else if (cmd.action === 'enabled') {
     next.enabled = Boolean(cmd.enabled);
+    if (!next.enabled) delete next.mealLearning;
   } else if (cmd.action === 'forget' || cmd.action === 'pause') {
     const row = next.records.find(r=>r.id===cmd.id && r.status==='active');
     if (!row) throw new Error('这条信息已发生变化，请重新打开。');

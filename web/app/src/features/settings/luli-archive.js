@@ -113,7 +113,13 @@ function validate(data) {
       ["draft","planned","note","eaten","closed"].includes(task.stage) &&
       (task.stage !== "planned" || task.planned?.name) && (task.stage !== "eaten" || task.entryId));
     if (task.stage !== "closed") requireValid(typeof task.draft.name === "string");
-    if (task.draft.menu?.length) requireValid(task.draft.menu[task.draft.selected]?.label);
+    if (task.draft.menu?.length) requireValid(Array.isArray(task.draft.menu) &&
+      Number.isInteger(task.draft.selected) && task.draft.menu[task.draft.selected]?.label);
+    const offers = task.offers ?? [];
+    requireValid(Array.isArray(offers) && offers.every(offer => typeof offer.id === "string" && offer.id &&
+      typeof offer.candidateId === "string" && offer.candidateId && validDate(offer.day)));
+    const offerIds = new Set(offers.map(offer => offer.id));
+    requireValid(offerIds.size === offers.length && (task.selectedOffer == null || offerIds.has(task.selectedOffer)));
   }
   for (const food of data.mealEntries ?? []) {
     requireValid(validDate(food.date) && typeof food.name === "string" && !food.planned &&
@@ -191,7 +197,13 @@ export async function previewLuli(envelope) {
         for (const [name, row] of Object.entries({ profile: data.profile, chat: data.conversation, coachMemory: data.memory })) {
           const store = tx.objectStore(name);
           store.clear();
-          if (row) store.add(row);
+          if (name === "coachMemory" && row) {
+            const state = { ...row.state, revision:Math.max(row.state.revision, current.memory?.state?.revision ?? 0) + 1 };
+            delete state.mealLearning;
+            delete state.mealTrial;
+            delete state.mealDecision;
+            store.add({ ...row, state });
+          } else if (row) store.add(row);
         }
         const journal = tx.objectStore("commandReceipts");
         for (const row of receipts) {

@@ -31,6 +31,9 @@ private data class CoachMemoryPromptEntry(
 data class CoachMemoryState(
     val version: Int = 1, val revision: Int = 0, val enabled: Boolean = true,
     val records: List<CoachMemory> = emptyList(), val operations: List<String> = emptyList(),
+    val mealLearning: String? = null,
+    val mealTrial: String? = null,
+    val mealDecision: String? = null,
 ) {
     @Transient private val allowedDomains = setOf("food", "fitness", "routine", "general")
     @Transient private val domainTerms = mapOf(
@@ -143,6 +146,9 @@ data class CoachMemoryState(
         require(cmd.expectedRevision == revision) { "资料已更新，请重新打开并确认。" }
         var rows = records
         var nextEnabled = enabled
+        var learning = mealLearning
+        var trial: String? = null
+        var decision: String? = null
         when (cmd.action) {
             "confirm_graph" -> {
                 val draft = requireNotNull(cmd.draft)
@@ -158,7 +164,8 @@ data class CoachMemoryState(
                 require(rows.count { it.status == "active" && (it.until == null || it.until > now) } < 30) { "最多保存30条当前信息，请先整理已有资料。" }
                 rows = rows + CoachMemory(cmd.operationId, CoachMemoryGraph.key(assertion), CoachMemoryGraph.label(assertion),
                     if (decision.until == null) "preference" else "phase", decision.until, createdAt = now, updatedAt = now,
-                    source = "对话确认", domain = "food", assertion = assertion)
+                    source = if (draft.evidenceId.startsWith("settings-")) "设置确认" else "对话确认",
+                    domain = "food", assertion = assertion)
             }
             "save" -> {
                 val key = cmd.key.trim().lowercase(java.util.Locale.ROOT)
@@ -179,7 +186,19 @@ data class CoachMemoryState(
                 require(rows.count { it.status == "active" && (it.until == null || it.until > now) } < 30) { "最多保存30条当前信息，请先整理已有资料。" }
                 rows = rows + CoachMemory(cmd.operationId, key, value, cmd.kind, until, createdAt = old?.createdAt ?: now, updatedAt = now, domain = domain)
             }
-            "enabled" -> nextEnabled = cmd.enabled
+            "meal_learning" -> {
+                require(enabled || !cmd.enabled)
+                learning = cmd.operationId.takeIf { cmd.enabled }
+            }
+            "meal_trial", "meal_skip" -> {
+                require(enabled && learning != null && cmd.value.length in 1..120)
+                decision = cmd.value
+                if (cmd.action == "meal_trial") trial = cmd.operationId
+            }
+            "enabled" -> {
+                nextEnabled = cmd.enabled
+                if (!nextEnabled) learning = null
+            }
             "pause", "forget" -> {
                 val row = rows.find { it.id == cmd.id && it.status == "active" }
                 require(row != null) { "这条信息已发生变化，请重新打开。" }
@@ -196,6 +215,7 @@ data class CoachMemoryState(
             else -> error("不支持的操作。")
         }
         return copy(version = if (cmd.action == "confirm_graph") 2 else version, revision = revision + 1,
+            mealLearning = learning, mealTrial = trial, mealDecision = decision,
             enabled = nextEnabled, records = rows, operations = (operations + cmd.operationId).takeLast(128))
     }
 }
