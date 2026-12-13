@@ -94,7 +94,7 @@ await withBrowser(async ({address, call, js, wait, exists, click}) => {
   await click('#bottom-nav a[href="#/coach"]');
   await click('meal-panel [data-act=menu]');
   const fill = async (field,value) => {
-    const selector = ".meal-dialog " + field;
+    const selector = ".meal-dialog[open] " + field;
     await ready(selector);
     await js(`(() => {
       const el=document.querySelector(${JSON.stringify(selector)});
@@ -103,7 +103,7 @@ await withBrowser(async ({address, call, js, wait, exists, click}) => {
     })()`);
   };
   const act = async key => {
-    const selector = ".meal-dialog [data-act="+key+"]";
+    const selector = ".meal-dialog[open] [data-act="+key+"]";
     await ready(selector);
     await click(selector);
   };
@@ -116,24 +116,27 @@ await withBrowser(async ({address, call, js, wait, exists, click}) => {
   for (const [name,price,coriander] of [["牛肉面","24","remove"],["鸡蛋面","26","none"]]) {
     await fill("[data-dish]",name);
     await act("append");
-    await wait('document.querySelector(".meal-dialog [name=name]")?.value === '+JSON.stringify(name));
+    await wait('document.querySelector(".meal-dialog[open] [name=name]")?.value === '+JSON.stringify(name));
     await fill("[name=kind]","soup");
     await fill("[name=coriander]",coriander);
     await fill("[name=price]",price);
-    await click(".meal-dialog [name=checked]");
+    await click(".meal-dialog[open] [name=checked]");
     await act("verify");
-    await wait('document.querySelector("[data-act=verify]")?.textContent==="已核对这道菜"');
+    await wait('document.querySelector(".meal-dialog[open] [data-act=verify]")?.textContent==="已核对这道菜"');
   }
-  await click(".meal-dialog [name=overtime]");
+  await click(".meal-dialog[open] [name=overtime]");
   await act("rank");
-  await wait('document.querySelector("[data-recommendation]")?.textContent.includes("点单请选去香菜")');
-  assert.equal(await js('document.querySelector(".meal-dialog [name=name]").value'),"牛肉面");
+  await wait('document.querySelector(".meal-dialog[open] [data-recommendation]")?.textContent.includes("点单请选去香菜")');
+  assert.equal(await js('document.querySelector(".meal-dialog[open] [name=name]").value'),"牛肉面");
   await act("plan");
+  await wait("!"+exists(".meal-dialog[open]"));
   await click('diary-view meal-panel [data-act="0"]');
+  await ready(".meal-dialog[open] [data-act=restore]");
   await fill("[name=name]","牛肉面（小份）");
   await fill("[name=identity]","same");
   await fill("[name=response]","forgot");
   await act("note");
+  await wait("!"+exists(".meal-dialog[open]"));
   await wait('document.querySelector("diary-view meal-panel > button[data-act]:last-child")?.textContent.includes("营养待补")');
   const read = () => js(`(async () => {
     const {loadWeek} = await import("/src/features/fitness/weekly-review.js");
