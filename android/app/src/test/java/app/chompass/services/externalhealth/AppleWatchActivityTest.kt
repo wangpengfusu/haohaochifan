@@ -43,6 +43,20 @@ class AppleWatchActivityTest {
         assertTrue(data.energy.isEmpty())
     }
 
+    @Test fun `recognizes named watches already imported from Apple Health`() {
+        for (source in listOf("Peng 的 Apple Watch", "Peng的Apple Watch", "Peng's Apple Watch", " Peng’s Apple Watch ")) {
+            val data = AppleWatchActivity.from(
+                listOf(
+                    sample(time = "2026-12-09T08:00:00Z", value = 76.0, source = source),
+                    sample(time = "2026-12-09T08:15:00Z", value = 12.0, type = "active_energy", source = source),
+                    sample(time = "2026-12-10T05:00:00Z", value = 999.0, source = "Watch Importer for Apple Watch"),
+                ), today, zone,
+            )
+            assertEquals(source, mapOf(today.minusDays(1) to 76.0), data.steps)
+            assertEquals(source, mapOf(today.minusDays(1) to 12.0), data.energy)
+        }
+    }
+
     private fun sample(
         time: String,
         value: Double,
