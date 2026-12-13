@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 private const val WATCH_SOURCE = "Apple Watch"
+private val namedWatchSource = Regex("""^.+(?:的\s*|['’]s\s+)Apple Watch$""", RegexOption.IGNORE_CASE)
 
 internal data class AppleWatchActivity(
     val steps: Map<LocalDate, Double> = emptyMap(),
@@ -14,7 +15,10 @@ internal data class AppleWatchActivity(
         fun from(records: List<ExternalHealthRecord>, today: LocalDate, zone: ZoneId): AppleWatchActivity {
             val firstDay = today.minusDays(6)
             val samples = records.mapNotNull { record ->
-                if (!record.source.trim().equals(WATCH_SOURCE, ignoreCase = true)) return@mapNotNull null
+                val source = record.source.trim()
+                if (!source.equals(WATCH_SOURCE, ignoreCase = true) && !namedWatchSource.matches(source)) {
+                    return@mapNotNull null
+                }
                 val expectedUnit = when (record.type) {
                     "steps" -> "count"
                     "active_energy" -> "kcal"
