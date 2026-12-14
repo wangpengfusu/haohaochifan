@@ -174,6 +174,10 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 
 最终集成分支为 `integration/final-20261207`，独立工作区 `chompass-local/integration/final-2026-12-07`。汇总舟舟形象、图片输入 v2、百炼通道、网络和 UI/语言测试修复；冲突保留形象模块与图片输入新逻辑，禁止用旧副本全量覆盖该集成。来源提交见 [FINAL_INTEGRATION_2026-12-07.md](FINAL_INTEGRATION_2026-12-07.md)。最终测试与包校验以冻结提交报告为准。
 
+## Luli 薄荷绿形象（2026-12-14）
+
+用户选用交互设计稿中浅绿皮毛、浅黄耳朵、额头带星星的大耳朵原图。Android 的欢迎、对话、餐卡和健身计划共用 [Luli 资源](../android/app/src/main/res/drawable-nodpi/luli_mascot.png)，默认绿色桌面图标使用带透明边距的同款图。PWA 和 GitHub README 共用 [同一张 PNG](../web/app/icons/luli.png)，PWA 离线清单随图片更新。现有食物头套继续叠加在角色图上。
+
 ## Luli 形象与启动欢迎页（2026-12-07）
 
 用户体验整合包后要求恢复启动欢迎页，将舟舟改名 Luli，并使用本次提供的浅棕色、蓝色爱心耳朵手绘原图。Android 和 PWA 使用同一裁切去纸底的 PNG 资产，Android 原生启动图也使用 Luli。普通冷启动再次展示欢迎页，打招呼后进入聊天，已完成的连接及聊天历史继续保留；已有用户的系统快捷入口和直接业务链接按原目标进入。Web 在普通页面重新加载时重新展示欢迎页，当前页面内切换 Tab 不触发欢迎。

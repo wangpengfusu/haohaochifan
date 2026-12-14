@@ -4,7 +4,7 @@ import { getActiveLocale } from '../lib/i18n/index.js';
 
 export class FoodCompanion extends HTMLElement {
   connectedCallback() {
-    this.innerHTML = `<div class="food-companion__avatar"><img src="./icons/luli.png" alt="Luli" width="88" height="68"><div class="food-companion__hood" hidden></div></div><div class="food-companion__origin" aria-live="polite"></div>`;
+    this.innerHTML = `<div class="food-companion__avatar"><img src="./icons/luli.png" alt="Luli" width="88" height="76"><div class="food-companion__hood" hidden></div></div><div class="food-companion__origin" aria-live="polite"></div>`;
     this.refresh = () => this.render();
     window.addEventListener('food-companion-changed', this.refresh);
     this.render();

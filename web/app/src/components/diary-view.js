@@ -537,7 +537,7 @@ function mealCard(mealType, mealEntries, chipKeys, unit = "kcal", support = null
           .join("")}
       </div>
       <div class="meal-card__luli">
-        <img src="./icons/luli.png" alt="" width="34" height="27">
+        <img src="./icons/luli.png" alt="" width="34" height="29">
         <div><p><b>Luli</b> ${escapeHtml(support ? t("diary.luli." + support) : cheer)}</p>
           ${support ? `<p>${escapeHtml(cheer)}</p>` : ""}
         </div>

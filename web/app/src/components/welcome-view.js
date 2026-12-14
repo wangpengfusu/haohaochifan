@@ -13,7 +13,7 @@ function copy() {
 }
 
 export function luliMascot() {
-  return '<img src="./icons/luli.png" alt="Luli" width="240" height="186" loading="eager" decoding="async" fetchpriority="high">';
+  return '<img src="./icons/luli.png" alt="Luli" width="240" height="208" loading="eager" decoding="async" fetchpriority="high">';
 }
 
 export class WelcomeView extends HTMLElement {

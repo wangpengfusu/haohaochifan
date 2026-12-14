@@ -107,7 +107,7 @@ fun WelcomeScreen(onGreet: () -> Unit) {
             Image(
                 painter = painterResource(R.drawable.luli_mascot),
                 contentDescription = "Luli",
-                modifier = Modifier.widthIn(max = 228.dp).fillMaxWidth().aspectRatio(900f / 697f),
+                modifier = Modifier.widthIn(max = 228.dp).fillMaxWidth().aspectRatio(720f / 624f),
             )
             Spacer(Modifier.height(24.dp))
             Button(
