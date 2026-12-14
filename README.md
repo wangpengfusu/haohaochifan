@@ -2,9 +2,15 @@
 
 <img src="web/app/icons/luli.png" alt="好好吃饭的 AI 伙伴 Luli" width="120" />
 
-好好吃饭是一款由王鹏开发的本地优先饮食与健身应用。你可以用照片记下一餐，和 AI 伙伴 Luli 商量一周怎么吃、怎么练，再到「今日摄入」和「健身计划」查看自己确认的目标和安排。
+好好吃饭是一款本地优先的饮食与健身应用。你可以用照片记下一餐，和 AI 伙伴 Luli 商量一周怎么吃、怎么练，再到「今日摄入」和「健身计划」查看自己确认的目标和安排。
 
 [下载 Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases) · [运行浏览器版](web/README.md#dev-commands) · [隐私说明](docs/PRIVACY.md)
+
+## 作者与合作
+
+我是「好好吃饭」的作者 **浮苏**，目前就职于 Alibaba。
+
+如果我们有相同的产品理念，欢迎发邮件到 [wangpeng836@163.com](mailto:wangpeng836@163.com)，聊聊全职合作的机会。
 
 ## 产品设计
 
