@@ -247,7 +247,8 @@ internal fun mergeBodyFatsById(
     existing: List<BodyFatEntry>,
     incoming: List<BodyFatEntry>,
 ): Pair<List<BodyFatEntry>, Int> {
-    val byId = existing.associateBy { it.id }.toMutableMap()
+    val byId = existing.associateByTo(linkedMapOf()) { it.id }
+    val history = MeasurementHistory(existing, BodyFatEntry::date)
     var changed = 0
     for (entry in incoming) {
         val current = byId[entry.id]
@@ -258,10 +259,7 @@ internal fun mergeBodyFatsById(
             }
             continue
         }
-        val nearDuplicate = existing.any {
-            abs(it.bodyFatFraction - entry.bodyFatFraction) < 0.0005 &&
-                abs(it.date.toEpochMilli() - entry.date.toEpochMilli()) < 60_000
-        }
+        val nearDuplicate = history.anyWithinMinute(entry.date) { abs(it.bodyFatFraction - entry.bodyFatFraction) < 0.0005 }
         if (nearDuplicate) continue
         byId[entry.id] = entry
         changed++

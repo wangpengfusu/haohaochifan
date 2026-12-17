@@ -125,9 +125,13 @@ internal data class MealChange(val row: MealRow, val receipt: MealReceipt, val i
 internal interface MealDao {
     @Query("SELECT * FROM meal_tasks WHERE id=:id")
     suspend fun get(id: String): MealRow?
-    @Query("""SELECT * FROM meal_tasks WHERE stage IN ('PLANNED','NOTE','DRAFT')
+    // Coach passes null to see open tasks from every day. Corrections follow the food's date.
+    @Query("""SELECT * FROM meal_tasks WHERE (stage IN ('PLANNED','NOTE','DRAFT') AND (:date IS NULL OR day=:date))
         OR (stage='EATEN' AND entryId IN (SELECT id FROM food_entries WHERE localDate=:date))""")
     fun visible(date: String?): Flow<List<MealRow>>
+    @Query("""SELECT * FROM meal_tasks WHERE stage='EATEN' AND entryId IN
+        (SELECT id FROM food_entries WHERE localDate BETWEEN :start AND :end)""")
+    suspend fun eatenBetween(start: String, end: String): List<MealRow>
     @Query("SELECT * FROM meal_tasks")
     suspend fun all(): List<MealRow>
     @Query("SELECT * FROM meal_receipts")

@@ -49,6 +49,14 @@ function refreshHostView() {
   if (host && typeof host.render === "function") void host.render();
 }
 
+export async function currentGapScan() {
+  const month = todayIso().slice(0, 7);
+  const range = IDBKeyRange.bound(month, month + "\uffff");
+  const [favorites, monthEntries] = await Promise.all([listFavorites(), foodEntries.allInDateRange(range)]);
+  if (todayIso().slice(0, 7) !== month) return currentGapScan();
+  return scanGaps({ favorites, monthEntries });
+}
+
 export class FillGapsView extends HTMLElement {
   connectedCallback() {
     /** @type {FillRow[]} */
@@ -68,10 +76,7 @@ export class FillGapsView extends HTMLElement {
   }
 
   async load() {
-    const [favs, all] = await Promise.all([listFavorites(), foodEntries.all()]);
-    const monthPrefix = todayIso().slice(0, 7);
-    const monthEntries = all.filter((e) => typeof e?.date === "string" && e.date.startsWith(monthPrefix));
-    const scan = scanGaps({ favorites: favs, monthEntries });
+    const scan = await currentGapScan();
     this.rows = scan.items.map(({ favorite, entry }) => ({
       favorite,
       key: `${favorite ? "f" : "d"}:${entry.id}`,
@@ -346,11 +351,7 @@ export function openFillGapsSheet() {
   });
 }
 
-/** Banner scan per home render (the contingency carve-out from a cached
- * scan): IndexedDB getAll + a gapReport per row is cheap next to the render
- * itself, and the minute-tick re-renders are the only automatic callers. A
- * live scan keeps the count honest right after fills / new logs; the gaps
- * sheet rescans on open regardless. */
+/** Refresh on each home render so new logs and fills update the dismissal signature. */
 export async function maybeShowFillGapsBanner(appPrefs) {
   if (!FILL_GAPS_ENABLED || appPrefs.aiFeaturesEnabled === false) {
     removeFillGapsBanner();
@@ -361,14 +362,9 @@ export async function maybeShowFillGapsBanner(appPrefs) {
     removeFillGapsBanner();
     return;
   }
-  const [favs, all] = await Promise.all([listFavorites(), foodEntries.all()]);
+  const scan = await currentGapScan();
   // The user left Home while the scan ran: the banner is Home-only.
   if (!document.querySelector("diary-view")) return;
-  const monthPrefix = todayIso().slice(0, 7);
-  const scan = scanGaps({
-    favorites: favs,
-    monthEntries: all.filter((e) => typeof e?.date === "string" && e.date.startsWith(monthPrefix)),
-  });
   if (!bannerVisible(scan)) {
     removeFillGapsBanner();
     return;

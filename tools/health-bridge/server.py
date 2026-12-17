@@ -70,10 +70,12 @@ class Store:
     def __init__(self, path):
         self.path = str(path)
         with self.connect() as db:
+            # New databases cluster by the paging cursor. Existing databases
+            # keep their layout, avoiding a second full copy during upgrade.
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS records (
-                    id TEXT PRIMARY KEY, seq INTEGER NOT NULL, body TEXT NOT NULL);
+                    id TEXT NOT NULL UNIQUE, seq INTEGER PRIMARY KEY, body TEXT NOT NULL);
             """)
             db.execute("INSERT OR IGNORE INTO meta VALUES ('server_id', ?)", (secrets.token_hex(16),))
             db.execute("INSERT OR IGNORE INTO meta VALUES ('seq', '0')")
@@ -111,7 +113,10 @@ class Store:
             if cursor < 0 or cursor > high:
                 raise ValueError("cursor out of range; reset Android sync cursor")
             server_id = db.execute("SELECT value FROM meta WHERE key='server_id'").fetchone()[0]
-            rows = db.execute("SELECT seq, body FROM records WHERE seq>? ORDER BY seq LIMIT 500", (cursor,)).fetchall()
+            # Ingest commits the records and high-water mark atomically.
+            rows = []
+            if cursor < high:
+                rows = db.execute("SELECT seq, body FROM records WHERE seq>? ORDER BY seq LIMIT 500", (cursor,)).fetchall()
         next_cursor = rows[-1][0] if rows else cursor
         return {"schema_version": 1, "server_id": server_id, "cursor": next_cursor,
                 "has_more": next_cursor < high, "records": [json.loads(row[1]) for row in rows]}

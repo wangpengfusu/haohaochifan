@@ -298,9 +298,15 @@ export function mergeRemoteSyncDocument(db, incoming) {
     let changed = false;
     for (const [name, kind, bucket, decode] of SYNC_COLLECTIONS) {
       const before = new Map(local[bucket].map(row => [row.id, row]));
-      const mergedIds = new Set(document[bucket].map(row => row.id));
-      const removed = [...before.keys()].filter(id => !mergedIds.has(id));
-      const records = document[bucket].filter(row => canonical(before.get(row.id)) !== canonical(row));
+      // Merging returns the winning input objects. A local winner needs no
+      // serialization. Only equal clocks can have distinct but identical rows.
+      const records = document[bucket].filter(row => {
+        const previous = before.get(row.id);
+        before.delete(row.id);
+        if (previous === row) return false;
+        return !previous || previous.updated_at !== row.updated_at || canonical(previous) !== canonical(row);
+      });
+      const removed = [...before.keys()];
       if (!records.length && !removed.length) continue;
       const { live, deletedIds } = partitionLiveAndDeleted(records);
       const store = tx.objectStore(name);

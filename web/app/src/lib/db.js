@@ -158,6 +158,27 @@ export const foodEntries = {
     if (start > end) return [];
     return (await (await store("foodEntries")).getAllFromIndex("date", IDBKeyRange.bound(start, end))).filter(entry => !entry.planned);
   },
+  /** Like all(), including planned rows and primary-key order for stable ties.
+   * @param {IDBKeyRange} range */
+  async allInDateRange(range) {
+    const rows = await (await store("foodEntries")).getAllFromIndex("date", range);
+    return rows.sort((a, b) => indexedDB.cmp(a.id, b.id));
+  },
+  /** @param {string} except @param {number} limit @returns {Promise<string[]>} */
+  async recentDatesExcept(except, limit) {
+    if (limit <= 0) return [];
+    const tx = (await db()).transaction("foodEntries", "readonly");
+    const request = tx.objectStore("foodEntries").index("date").openKeyCursor(null, "prevunique");
+    const dates = [];
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      if (typeof cursor.key === "string" && cursor.key !== except) dates.push(cursor.key);
+      if (dates.length < limit) cursor.continue();
+    };
+    await wrapTransaction(tx);
+    return dates;
+  },
   async all() {
     return (await store("foodEntries")).getAll();
   },

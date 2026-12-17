@@ -1,5 +1,7 @@
 import copy
+from contextlib import closing
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import threading
@@ -36,6 +38,27 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(1, len(delta["records"]))
         self.assertEqual(72, delta["records"][0]["value"])
         self.assertEqual(4, len(self.store.changes(0)["records"]))
+
+    def test_existing_database_keeps_its_cursor_and_accepts_corrections(self):
+        path = Path(self.temp.name) / "old.sqlite3"
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("CREATE TABLE records (id TEXT PRIMARY KEY, seq INTEGER NOT NULL, body TEXT NOT NULL)")
+        old = Store(path)
+        old.ingest(self.payload)
+        first = old.changes(0)
+        reopened = Store(path)
+        self.assertEqual([], reopened.changes(first["cursor"])["records"])
+        self.payload["records"][0]["value"] = 72
+        self.assertEqual(1, reopened.ingest(self.payload)["changed"])
+        delta = reopened.changes(first["cursor"])
+        self.assertEqual(first["server_id"], delta["server_id"])
+        self.assertEqual(first["cursor"] + 1, delta["cursor"])
+        self.assertEqual([72], [record["value"] for record in delta["records"]])
+
+    def test_new_database_pages_by_sequence_without_sorting(self):
+        with self.store.connect() as db:
+            columns = db.execute("PRAGMA table_info(records)").fetchall()
+        self.assertEqual(["seq"], [col[1] for col in columns if col[5]])
 
     def test_timezone_normalization_deduplicates(self):
         self.store.ingest(self.payload)

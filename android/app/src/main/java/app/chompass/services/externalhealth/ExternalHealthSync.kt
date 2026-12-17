@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -23,6 +25,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.coroutineContext
 
 /** Manual, read-only bridge import; never echoes imported measurements to Health Connect. */
+@OptIn(ExperimentalSerializationApi::class)
 class ExternalHealthSync(
     context: Context,
     private val keys: KeyStore,
@@ -51,7 +54,7 @@ class ExternalHealthSync(
 
     private fun readState(): ExternalHealthState = try {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) ExternalHealthState()
-        else ExternalHealthCodec.json.decodeFromString(file.openRead().bufferedReader().use { it.readText() })
+        else file.openRead().use { ExternalHealthCodec.json.decodeFromStream<ExternalHealthState>(it) }
     } catch (e: Exception) {
         loadError = "外部缓存无法读取。请先断开并清除外部缓存，再重新连接；身体记录不受影响。"
         ExternalHealthState()
@@ -60,7 +63,7 @@ class ExternalHealthSync(
     private fun persist(value: ExternalHealthState) {
         val stream = file.startWrite()
         try {
-            stream.write(ExternalHealthCodec.json.encodeToString(value).toByteArray(Charsets.UTF_8))
+            ExternalHealthCodec.json.encodeToStream(value, stream)
             file.finishWrite(stream)
         } catch (e: Exception) {
             file.failWrite(stream)
@@ -140,7 +143,7 @@ class ExternalHealthSync(
                 bodyFats.importFromFile(page.records.filter { it.type == "body_fat" }.map {
                     BodyFatEntry(id = it.localId(), date = it.instant(), bodyFatFraction = it.value / 100.0)
                 })
-                val merged = old.records.associateBy { it.id }.toMutableMap()
+                val merged = old.records.associateByTo(linkedMapOf()) { it.id }
                 page.records.forEach { merged[it.id] = it }
                 // Cursor advances only after repositories AND provenance cache are persisted.
                 persist(old.copy(cursor = page.cursor, serverId = page.server_id,

@@ -1,5 +1,5 @@
 // @ts-check
-import { ateRecommendation, mealComparison } from "../diary/meal-graph.js";
+import { ateRecommendation, mealComparison, learningOffer } from "../diary/meal-graph.js";
 import { getDatabase } from "../../lib/db.js";
 import { commitAfterReads } from "../../../vendor/idb.js";
 import { localIsoDate, shiftDate, todayIso } from "../../lib/date.js";
@@ -59,8 +59,16 @@ export async function updateWeek(schedule, action, date, input = null) {
   });
 }
 
+function weekDays(monday, asOf) {
+  return Array.from({length:7},(_,i) => shiftDate(monday,i)).filter(day => day <= asOf);
+}
+
+function shownDuring(task, days) {
+  return task.shownAt && days.includes(localIsoDate(new Date(task.shownAt)));
+}
+
 export function weekStats(schedule, monday, asOf, entries, marks, tasks, untracked = []) {
-  const days = Array.from({length:7},(_,i) => shiftDate(monday,i)).filter(day => day <= asOf);
+  const days = weekDays(monday, asOf);
   const stats = { recorded:0, complete:0, partial:0, unknown:0, fasted:0, average:null, due:0,
     finished:0, missing:0, outcomes:{}, shown:0, executed:0, notes:0, feedback:0, legacy:0 };
   let kcal = 0;
@@ -94,7 +102,7 @@ export function weekStats(schedule, monday, asOf, entries, marks, tasks, untrack
   if (stats.complete) stats.average = Math.round(kcal/stats.complete);
   const linked = new Map(entries.map(row => [row.id,row]));
   for (const task of tasks) {
-    if (!task.shownAt || !days.includes(localIsoDate(new Date(task.shownAt)))) continue;
+    if (!shownDuring(task, days)) continue;
     stats.shown++;
     if (!task.offers?.length) stats.legacy++;
     if (ateRecommendation(task,linked.get(task.entryId))) {
@@ -107,13 +115,33 @@ export function weekStats(schedule, monday, asOf, entries, marks, tasks, untrack
 
 export async function loadWeek(schedule, monday, asOf) {
   const db = await getDatabase();
+  const days = weekDays(monday, asOf);
+  const range = IDBKeyRange.bound(monday, shiftDate(monday, 6));
   const tx = db.transaction(["foodEntries","diaryCoverage","mealTasks","untrackedDays","coachMemory"],"readonly");
-  return commitAfterReads(tx, [tx.objectStore("foodEntries").getAll(),tx.objectStore("diaryCoverage").getAll(),
-    tx.objectStore("mealTasks").getAll(),tx.objectStore("untrackedDays").getAll(),
-    tx.objectStore("coachMemory").get("state")],
-    (entries,marks,tasks,untracked,memory) => {
-      const state = memory?.state;
-      const comparison = state?.enabled && state.mealLearning ? mealComparison(tasks,entries,state,asOf) : null;
-      return {...weekStats(schedule,monday,asOf,entries,marks,tasks,untracked),comparison,state};
-    });
+  const foods = tx.objectStore("foodEntries");
+  // A trial can have been used in any past task. Keep that history and fetch
+  // linked meals outside the week in the same snapshot, even after a date edit.
+  const { entries, marks, tasks, untracked, state, linked } = await commitAfterReads(tx, [
+    foods.index("date").getAll(range), tx.objectStore("diaryCoverage").getAll(range),
+    tx.objectStore("mealTasks").getAll(), tx.objectStore("untrackedDays").getAll(range),
+    tx.objectStore("coachMemory").get("state"),
+  ], (entries, marks, tasks, untracked, memory) => {
+    const state = memory?.state;
+    const learning = state?.enabled && state.mealLearning;
+    const start = shiftDate(asOf, -27);
+    const seen = new Set(entries.map(row => row.id));
+    const linked = [];
+    for (const task of tasks) {
+      if (task.stage !== "eaten" || !task.entryId || seen.has(task.entryId)) continue;
+      if (!shownDuring(task, days) && !learningOffer(task, learning, start, asOf)) continue;
+      seen.add(task.entryId);
+      linked.push(foods.get(task.entryId));
+    }
+    return { entries, marks, tasks, untracked, state, linked };
+  });
+  for (const request of linked) {
+    if (request.result) entries.push(request.result);
+  }
+  const comparison = state?.enabled && state.mealLearning ? mealComparison(tasks, entries, state, asOf) : null;
+  return { ...weekStats(schedule, monday, asOf, entries, marks, tasks, untracked), comparison, state };
 }

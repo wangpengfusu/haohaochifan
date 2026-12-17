@@ -232,7 +232,8 @@ internal fun mergeCompositionsById(
     existing: List<BodyCompositionEntry>,
     incoming: List<BodyCompositionEntry>,
 ): Pair<List<BodyCompositionEntry>, Int> {
-    val byId = existing.associateBy { it.id }.toMutableMap()
+    val byId = existing.associateByTo(linkedMapOf()) { it.id }
+    val history = MeasurementHistory(existing, BodyCompositionEntry::date)
     var changed = 0
     for (entry in incoming) {
         val current = byId[entry.id]
@@ -243,7 +244,7 @@ internal fun mergeCompositionsById(
             }
             continue
         }
-        val nearDuplicate = existing.any { it.date == entry.date && it.sameValues(entry) }
+        val nearDuplicate = history.anyBetween(entry.date, entry.date) { it.sameValues(entry) }
         if (nearDuplicate) continue
         byId[entry.id] = entry
         changed++
