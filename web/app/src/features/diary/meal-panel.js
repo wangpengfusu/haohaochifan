@@ -484,8 +484,8 @@ class MealPanel extends HTMLElement {
   }
   async render() {
     const date = this.getAttribute("date") || todayIso();
-    const tasks = await mealTasks();
     if (this.hasAttribute("coach")) {
+      const tasks = await mealTasks(task => task.stage !== "eaten");
       if (!this.isConnected) return;
       const pending = tasks.find(task => task.stage === "note") ??
         tasks.find(task => task.stage === "planned") ?? tasks.find(task => task.stage === "draft");
@@ -504,7 +504,10 @@ class MealPanel extends HTMLElement {
       return;
     }
     const rows = [];
-    const entries = await foodEntries.byDate(date);
+    const [tasks, entries] = await Promise.all([
+      mealTasks(task => task.stage === "draft" || task.stage === "eaten" || task.date === date),
+      foodEntries.byDate(date),
+    ]);
     const logged = new Set(entries.map(row => row.id));
     const linked = tasks.filter(task => task.stage === "eaten" && logged.has(task.entryId));
     const versions = await Promise.all(linked.map(task => foodEntries.readVersioned(task.entryId)));
@@ -517,7 +520,7 @@ class MealPanel extends HTMLElement {
         task.entryRevision = revision;
         if (task.selectedOffer && entry.name !== task.confirmedName) task.draft.identity = "";
         task.draft = withFood({...task.draft, date:entry.date, time:entry.time,mealType:entry.mealType},entry);
-      } else if (task.stage !== "draft" && task.date !== date) continue;
+      }
       rows.push(task);
     }
     if (!this.isConnected) return;

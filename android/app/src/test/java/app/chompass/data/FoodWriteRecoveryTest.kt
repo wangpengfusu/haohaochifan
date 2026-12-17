@@ -161,6 +161,24 @@ class FoodWriteRecoveryTest {
         assertFalse(store.commitMeal(undone.copy(draft = replacement), MealAction.NOTE).ateRecommendation(null))
     }
 
+    @Test fun diaryScopesOpenTasksButCorrectionsFollowTheActualFoodDay() = runBlocking {
+        val store = prefs()
+        val meals = store.chatStore.database.meals()
+        val food = entry()
+        FoodRepository(store).addEntry(food)
+        val day = food.timestamp.atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val yesterday = day.minusDays(1).toString()
+        val draft = MealTask(day = day.toString())
+        val note = MealTask(day = yesterday, stage = MealStage.NOTE)
+        val eaten = MealTask(day = yesterday, stage = MealStage.EATEN, entryId = food.id.toString())
+        for (task in listOf(draft, note, eaten)) meals.put(task.row())
+        assertEquals(setOf(draft.id, eaten.id), meals.visible(day.toString()).first().map { it.id }.toSet())
+        assertEquals(note.id, meals.visible(yesterday).first().single().id)
+        assertEquals(setOf(draft.id, note.id), meals.visible(null).first().map { it.id }.toSet())
+        assertEquals(eaten.id, store.mealFromText("刚才那份吃了一半", day.plusDays(90)).single().id)
+        assertTrue(store.mealFromText("刚才那份吃了一半", day.plusDays(91)).isEmpty())
+    }
+
     @Test fun olderTaskJsonStillRoundTripsAcrossNewOptionalFields() = runBlocking {
         val store = prefs()
         val legacy = store.commitMeal(MealTask(draft = MealDraft(name = "旧菜单")), MealAction.SAVE).row()

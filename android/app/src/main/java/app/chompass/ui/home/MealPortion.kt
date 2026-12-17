@@ -108,22 +108,25 @@ internal suspend fun PreferencesStore.mealFromText(text: String, today: LocalDat
     if (!half && "照旧" !in text) return listOf(MealTask(day = target.toString(), draft = draft))
     return withFoodRead {
         val epoch = diary.state().epoch
-        val rows = diary.range(today.minusDays(90), today).filterNot { it.planned }
+        val start = today.minusDays(90)
+        val rows = diary.range(start, today).filterNot { it.planned }
         if (half) {
-            val tasks = chatStore.database.meals().all().map { it.task() }
-                .filter { it.stage == MealStage.EATEN }.sortedByDescending { it.updatedAt }
-            val tracked = tasks.mapTo(hashSetOf()) { it.entryId }
-            val earlier = rows.asReversed().filterNot { it.id.toString() in tracked }.take(5).map(::legacyMeal)
-            val choices = (tasks + earlier).mapNotNull { task ->
-                val record = rows.firstOrNull { it.id.toString() == task.entryId } ?: return@mapNotNull null
+            val records = rows.associateBy { it.id.toString() }
+            val tasks = chatStore.database.meals().eatenBetween(start.toString(), today.toString())
+                .filter { it.entryId in records }.map { it.task() }.sortedByDescending { it.updatedAt }
+                .take(5)
+            val earlier = rows.asReversed().asSequence()
+                .filterNot { row -> tasks.any { it.entryId == row.id.toString() } }
+                .take(5 - tasks.size).map(::legacyMeal)
+            return@withFoodRead (tasks + earlier).map { task ->
+                val record = records.getValue(requireNotNull(task.entryId))
                 val local = record.timestamp.atZone(ZoneId.systemDefault())
                 task.copy(day = local.toLocalDate().toString(), entryDigest = record.mealDigest(),
                     draft = draft.copy(pick = task.draft.pick, response = task.draft.response,
                         identity = if (task.confirmedName == record.name) task.draft.identity else "",
                         mealType = record.mealType, time = local.toLocalTime().withSecond(0).withNano(0).toString(),
                         reference = "更正原记录 · ${record.calories} kcal", sourceEpoch = epoch).withFood(record).scale(null, 0.5))
-            }.take(5)
-            return@withFoodRead choices
+            }
         }
         val templates = rows.filter { it.mealType == meal }.sortedByDescending { it.timestamp }.distinctBy { it.name }
         templates.take(5).map { old ->

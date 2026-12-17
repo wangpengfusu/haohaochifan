@@ -4,6 +4,7 @@
  * FoodRepository recentFoodTemplates / frequentFoodGroups / toggleFavorite.
  */
 import { foodEntries, favorites as favoritesStore } from "./db.js";
+import { localIsoDate } from "./date.js";
 
 /** @param {import('./chompass-core/models.js').FoodEntry | {name?: string}} entry */
 export function favoriteKey(entry) {
@@ -31,16 +32,25 @@ export function duplicatedForLogging(entry, date, time, mealType) {
   };
 }
 
-/**
- * @param {import('./chompass-core/models.js').FoodEntry[]} entries
- * @param {number} days
- */
-function entriesInWindow(entries, days) {
-  const cutoff = Date.now() - days * 86400000;
+/** @param {import('./chompass-core/models.js').FoodEntry[]} entries @param {number} cutoff */
+function since(entries, cutoff) {
   return entries.filter((e) => {
     const ts = Date.parse(`${e.date}T${e.time || "12:00"}`);
     return !Number.isNaN(ts) && ts >= cutoff;
   });
+}
+
+/** Read by local day, then check the precise rolling cutoff including the time.
+ * @param {number} days @param {number} [now] */
+async function entriesInWindow(days, now = Date.now()) {
+  const cutoff = now - days * 86400000;
+  const start = new Date(cutoff);
+  // Include the preceding calendar day for midnight rollovers in legacy logs.
+  start.setDate(start.getDate() - 1);
+  const entries = start.getFullYear() >= 1000 && start.getFullYear() <= 9999
+    ? await foodEntries.allInDateRange(IDBKeyRange.lowerBound(localIsoDate(start)))
+    : await foodEntries.all();
+  return since(entries, cutoff);
 }
 
 /**
@@ -70,7 +80,7 @@ export function recentTemplatesFrom(entries, limit = 50) {
  * @param {number} [limit]
  */
 export async function recentFoodTemplates(days = 30, limit = 50) {
-  return recentTemplatesFrom(entriesInWindow(await foodEntries.all(), days), limit);
+  return recentTemplatesFrom(await entriesInWindow(days), limit);
 }
 
 /**
@@ -144,7 +154,7 @@ export function frequentGroupsFrom(entries) {
  * @returns {Promise<{template: import('./chompass-core/models.js').FoodEntry, count: number}[]>}
  */
 export async function frequentFoodGroups(days = 90) {
-  return frequentGroupsFrom(entriesInWindow(await foodEntries.all(), days));
+  return frequentGroupsFrom(await entriesInWindow(days));
 }
 
 /**
@@ -175,8 +185,9 @@ export function quickRelogRowsFrom(recentWindow, frequentWindow, perRow = 10) {
  * @returns {Promise<{recents: import('./chompass-core/models.js').FoodEntry[], frequents: import('./chompass-core/models.js').FoodEntry[]}>}
  */
 export async function quickRelogRows(perRow = 10) {
-  const all = await foodEntries.all();
-  return quickRelogRowsFrom(entriesInWindow(all, 30), entriesInWindow(all, 90), perRow);
+  const now = Date.now();
+  const frequent = await entriesInWindow(90, now);
+  return quickRelogRowsFrom(since(frequent, now - 30 * 86400000), frequent, perRow);
 }
 
 export async function listFavorites() {

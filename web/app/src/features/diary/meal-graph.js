@@ -53,15 +53,20 @@ function enough(group) {
   return group.length >= 4 && new Set(weeks).size >= 2;
 }
 
+export function learningOffer(task, learning, start, today) {
+  if (!learning) return;
+  const offer = offerFor(task);
+  if (offer?.learning === learning && offer.day >= start && offer.day <= today) return offer;
+}
+
 export function mealComparison(tasks, entries, state, today) {
   const start = shiftDate(today, -27);
   const linked = new Map(entries.map(row => [row.id, row]));
   const used = state.mealTrial && tasks.some(t => t.offers?.some(offer => offer.trial === state.mealTrial));
   const rows = [];
   for (const task of tasks) {
-    const offer = offerFor(task);
-    if (!state.enabled || !state.mealLearning || offer?.learning !== state.mealLearning ||
-        offer.day < start || offer.day > today) continue;
+    const offer = learningOffer(task, state.enabled && state.mealLearning, start, today);
+    if (!offer) continue;
     const reason = task.stage === "planned" ? "" : (task.note ?? task.draft).response;
     const result = outcome(task,linked.get(task.entryId),offer,reason);
     rows.push({date:offer.day, remove:offer.remove, reason:result === "unknown" ? "" : reason, outcome:result});

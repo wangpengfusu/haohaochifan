@@ -53,9 +53,8 @@ import {
   pendingMessage,
 } from "../lib/sync.js";
 import { minutesToTimeInput, timeInputToMinutes } from "../lib/meal-schedule.js";
-import { scanGaps, FILL_GAPS_ENABLED, disableBannerForever, enableBannerReminders } from "../lib/fill-gaps.js";
-import { listFavorites } from "../lib/saved-meals.js";
-import { openFillGapsSheet } from "./fill-gaps-view.js";
+import { FILL_GAPS_ENABLED, disableBannerForever, enableBannerReminders } from "../lib/fill-gaps.js";
+import { currentGapScan, openFillGapsSheet } from "./fill-gaps-view.js";
 import {
   HOME_TOP_NUTRIENTS,
   FOOD_LOG_CHIP_KEYS,
@@ -1929,12 +1928,7 @@ export class SettingsView extends HTMLElement {
     // Fill-missing entry point count (same data access as the Home banner).
     let gapCount = 0;
     if (FILL_GAPS_ENABLED && p.aiFeaturesEnabled !== false) {
-      const [favs, all] = await Promise.all([listFavorites(), foodEntries.all()]);
-      const monthPrefix = todayIso().slice(0, 7);
-      gapCount = scanGaps({
-        favorites: favs,
-        monthEntries: all.filter((e) => typeof e?.date === "string" && e.date.startsWith(monthPrefix)),
-      }).count;
+      gapCount = (await currentGapScan()).count;
     }
     const keyStatusLabel = saved ? t("settings.ai.key_configured") : t("settings.ai.key_missing");
     const keyStatusClass = saved ? "ai-key-status ai-key-status--ok" : "ai-key-status";

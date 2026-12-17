@@ -76,6 +76,72 @@ async function nextMealAndReview() {
   return true;
 }
 
+async function boundedDiaryReads() {
+  const { foodEntries, favorites, rawStore, prefs } = await import("./src/lib/db.js");
+  const { todayIso, shiftDate } = await import("./src/lib/date.js");
+  const { quickRelogRows, quickRelogRowsFrom } = await import("./src/lib/saved-meals.js");
+  const { scanGaps } = await import("./src/lib/fill-gaps.js");
+  const { currentGapScan } = await import("./src/components/fill-gaps-view.js");
+  const { mealFromText } = await import("./src/features/diary/meal-task.js");
+  const { loadWeek, weekStats } = await import("./src/features/fitness/weekly-review.js");
+  const { mealComparison } = await import("./src/features/diary/meal-graph.js");
+  const check = (ok, label) => { if (!ok) throw new Error(label); };
+  const equal = (x, y, label) => check(JSON.stringify(x) === JSON.stringify(y), label);
+  const today = todayIso();
+  const row = (id, date, name = id) => ({ id, date, name, mealType: "breakfast", time: "12:00",
+    calories: 0, proteinG: 4, carbsG: 10, fatG: 2, source: "manual" });
+  const moved = row("moved", shiftDate(today, 1));
+  const past = row("past", shiftDate(today, -12));
+  const rows = [moved, past, { ...row("plan", today), planned: true }, row("b", today), row("a", today),
+    row("z", shiftDate(today, -48), "Cafe"), row("c", shiftDate(today, -40), "Café"),
+    row("old", shiftDate(today, -120))];
+  await foodEntries.putAll(rows);
+  await favorites.put(row("fav", past.date));
+  const all = await foodEntries.all();
+  const windowRows = days => all.filter(e => Date.parse(e.date + "T" + e.time) >= Date.now() - days * 86400000);
+  equal(await quickRelogRows(), quickRelogRowsFrom(windowRows(30), windowRows(90)), "relog ordering and plans");
+  equal(await foodEntries.recentDatesExcept(today, 2), [moved.date, past.date], "distinct copy dates");
+  equal(await currentGapScan(), scanGaps({ favorites: await favorites.all(),
+    monthEntries: all.filter(e => e.date.startsWith(today.slice(0, 7))) }), "month scan and signature");
+  const usual = await mealFromText("早餐照旧");
+  check(usual.length === 5 && usual.every(t => t.draft.epoch && !t.draft.food.planned), "usual epoch");
+  const rice = await mealFromText("家里一碗米饭 150 克");
+  check(rice[0].draft.preference.value === "150克", "rice preference");
+
+  const state = { enabled: true, mealLearning: "learn", mealTrial: "used" };
+  const tasks = [
+    { id: "shown", stage: "eaten", entryId: moved.id, shownAt: Date.parse(today + "T12:00"),
+      date: moved.date, recommended: moved.name, draft: {}, updatedAt: 2 },
+    { id: "linked", stage: "eaten", entryId: past.id, date: past.date, confirmedName: past.name,
+      draft: { pick: "meal", identity: "same" }, selectedOffer: "meal", updatedAt: 1,
+      offers: [{ id: "meal", day: past.date, mealType: past.mealType, learning: "learn", remove: false }] },
+    { id: "old", stage: "closed", date: shiftDate(today, -120), offers: [{ trial: "used" }] },
+  ];
+  for (const offset of [-2, -3, -9, -10]) {
+    for (const remove of [true, false]) {
+      const date = shiftDate(today, offset);
+      const note = { date, name: "汤面", mealType: "dinner", pick: "order", identity: "same", response: remove ? "forgot" : "ok" };
+      tasks.push({ id: date + remove, date, stage: "note", note, draft: note, confirmedName: note.name,
+        selectedOffer: "order", offers: [{ id: "order", day: date, mealType: "dinner", learning: "learn", remove }] });
+    }
+  }
+  const store = await rawStore("mealTasks");
+  await store.putAll(tasks);
+  const ordered = await store.getAll();
+  state.mealDecision = mealComparison(ordered, all, state, today).key;
+  await (await rawStore("coachMemory")).put({ id: "state", state });
+  const schedule = await prefs.schedule();
+  const start = shiftDate(today, -6);
+  const expected = weekStats(schedule, start, today, all, [], ordered);
+  const comparison = mealComparison(ordered, all, state, today);
+  check(expected.executed === 1 && comparison.eligible && !comparison.available, "cross-week and used trial fixture");
+  equal(await loadWeek(schedule, start, today), { ...expected, comparison, state }, "cross-week links and lifetime trial");
+  const half = await mealFromText("刚才吃了一半");
+  check(half[0].id === "linked" && half.every(t => t.entryRevision === 1) &&
+    new Set(half.map(t => t.entryId)).size === half.length, "tracked and legacy corrections");
+  return true;
+}
+
 async function migrate() {
   const draft = { title: "训练", instructions: "步行", trainingDays: [1, 3], sessionMinutes: 20 };
   await new Promise((resolve, reject) => {
@@ -481,6 +547,9 @@ try {
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     assert.ok(await evaluate(js, nextMealAndReview));
     console.log("Meal replay, portion, undo, note, correction, plan layers, week stats and restore passed");
+    await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
+    assert.ok(await evaluate(js, boundedDiaryReads));
+    console.log("Bounded diary reads, stable ordering, cross-week links and lifetime trial passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     await call("Network.enable");
     await call("Network.setCacheDisabled", { cacheDisabled: true });

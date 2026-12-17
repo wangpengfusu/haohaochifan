@@ -41,6 +41,23 @@ class BodyMetricsMergeTest {
     }
 
     @Test
+    fun `near duplicates use the original unsorted history and strict millisecond boundaries`() {
+        val manual = WeightEntry(date = t0.plusNanos(900_000), weightKg = 80.0)
+        val existing = listOf(manual.copy(id = UUID.randomUUID(), date = t0.plusSeconds(600)), manual)
+        val correction = manual.copy(weightKg = 75.0)
+        val near = WeightEntry(date = t0.minusMillis(59_999), weightKg = 80.001)
+        val boundary = WeightEntry(date = t0.plusSeconds(60), weightKg = 80.0)
+        val sameBatch = boundary.copy(id = UUID.randomUUID())
+        val (rows, changed) = mergeWeightsById(existing, listOf(correction, near, boundary, sameBatch))
+        assertEquals(3, changed)
+        assertEquals(listOf(correction, boundary, sameBatch, existing.first()), rows)
+        val fat = BodyFatEntry(date = t0.plusMillis(59_999).plusNanos(900_000), bodyFatFraction = 0.20)
+        val imported = BodyFatEntry(date = t0, bodyFatFraction = 0.2001)
+        assertEquals(0, mergeBodyFatsById(listOf(fat), listOf(imported)).second)
+        assertEquals(1, mergeBodyFatsById(listOf(fat), listOf(imported.copy(date = t0.minusMillis(1)))).second)
+    }
+
+    @Test
     fun `body fat new id is added`() {
         val existing = listOf(BodyFatEntry(id = UUID.randomUUID(), date = t0, bodyFatFraction = 0.20))
         val incoming = listOf(BodyFatEntry(id = UUID.randomUUID(), date = t0.plusSeconds(3600), bodyFatFraction = 0.19))

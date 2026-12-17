@@ -198,7 +198,8 @@ internal fun mergeWeightsById(
     existing: List<WeightEntry>,
     incoming: List<WeightEntry>,
 ): Pair<List<WeightEntry>, Int> {
-    val byId = existing.associateBy { it.id }.toMutableMap()
+    val byId = existing.associateByTo(linkedMapOf()) { it.id }
+    val history = MeasurementHistory(existing, WeightEntry::date)
     var changed = 0
     for (entry in incoming) {
         val current = byId[entry.id]
@@ -209,10 +210,7 @@ internal fun mergeWeightsById(
             }
             continue
         }
-        val nearDuplicate = existing.any {
-            abs(it.weightKg - entry.weightKg) < 0.005 &&
-                abs(it.date.toEpochMilli() - entry.date.toEpochMilli()) < 60_000
-        }
+        val nearDuplicate = history.anyWithinMinute(entry.date) { abs(it.weightKg - entry.weightKg) < 0.005 }
         if (nearDuplicate) continue
         byId[entry.id] = entry
         changed++

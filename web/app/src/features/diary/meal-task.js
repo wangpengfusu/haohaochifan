@@ -58,9 +58,10 @@ export function portion(d, index, factor) {
   return { ...withFood(d, food), base, name: d.name };
 }
 
-export async function mealTasks() {
+/** @param {(task: {stage: string, date: string}) => boolean} [include] */
+export async function mealTasks(include = () => true) {
   const rows = await (await rawStore("mealTasks")).getAll();
-  return rows.filter(t => t.stage !== "closed").sort((a, b) => b.updatedAt - a.updatedAt);
+  return rows.filter(t => t.stage !== "closed" && include(t)).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 function validate(input, action, old) {
@@ -216,6 +217,30 @@ export function handlesMeal(text) {
     && !/朋友|如果|假如|他吃|她吃|要是|过敏|医嘱|[?？]/.test(text);
 }
 
+/** Queue only selected revisions in the last read callback. commitAfterReads
+ * resolves the choices on transaction completion, after the revision reads. */
+function halfPortions(tx, draft, log, tasks) {
+  const byId = new Map(log.map(row => [row.id, row]));
+  const recent = tasks.filter(task => task.stage === "eaten" && byId.has(task.entryId))
+    .sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+  for (let i = log.length - 1; i >= 0 && recent.length < 5; i--) {
+    const row = log[i];
+    if (recent.some(task => task.entryId === row.id)) continue;
+    recent.push({ ...newMeal(row.date), id: "legacy:" + row.id, entryId: row.id, stage: "eaten" });
+  }
+  const revisions = tx.objectStore("entityRevisions");
+  return recent.map(task => {
+    const row = byId.get(task.entryId);
+    const input = withFood({ ...draft, pick: task.draft.pick, response: task.draft.response,
+      identity: task.confirmedName === row.name ? task.draft.identity : "",
+      date: row.date, time: row.time, mealType: row.mealType, reference: "更正原记录" }, row);
+    const choice = { ...task, entryRevision: 0, draft: portion(input, null, 0.5) };
+    const meta = revisions.get(["food", row.id]);
+    meta.onsuccess = () => { choice.entryRevision = meta.result?.revision ?? 0; };
+    return choice;
+  });
+}
+
 export async function mealFromText(text) {
   const day = text.includes("昨") ? shiftDate(todayIso(), -1) : todayIso();
   const meal = newMeal(day);
@@ -238,45 +263,49 @@ export async function mealFromText(text) {
   if (/以后(?:我)?(?:点|吃)(?:汤面|面条|面)(?:时)?(?:都)?(?:别放|不放|不要放?|不加)(?:香菜|芫荽)(?=[。；！]|$)/.test(text.trim())) {
     d.preference = { key:"点面时的香菜", value:"点面时不加香菜" };
   }
-  const db = await getDatabase();
-  const tx = db.transaction(["mealTasks", "foodEntries", "collectionEpochs", "coachMemory","entityRevisions"], "readonly");
-  return commitAfterReads(tx, [tx.objectStore("collectionEpochs").get("food"), tx.objectStore("mealTasks").getAll(),
-    tx.objectStore("foodEntries").index("date").getAll(IDBKeyRange.bound(shiftDate(todayIso(), -90), todayIso())),
-    tx.objectStore("coachMemory").get("state"), tx.objectStore("entityRevisions").getAll()], (epoch, tasks, rows, memory, revisions) => {
-    if (/家.*一碗.*米饭/.test(text) && !/外卖|生米/.test(text)) {
-      const amount = /([0-9]{1,4})\s*(克|g)/.exec(text)?.[1];
+  if (/家.*一碗.*米饭/.test(text) && !/外卖|生米/.test(text)) {
+    const amount = /([0-9]{1,4})\s*(克|g)/.exec(text)?.[1];
+    const key = "家里一碗熟米饭";
+    let grams = "";
+    if (amount) {
+      grams = amount + "克";
+      d.preference = { key, value: grams };
+    } else {
+      const memory = await (await rawStore("coachMemory")).get("state");
       const state = memory?.state ?? emptyMemory();
-      const key = "家里一碗熟米饭";
-      const usual = activeMemories(state, Date.now()).find(row => row.key === key);
-      if (amount) d.preference = { key, value: amount + "克" };
-      else if (usual) {
+      const now = Date.now();
+      const usual = activeMemories(state, now).find(row => row.key === key);
+      if (usual) {
         d.reference = key;
-        d.memoryKey = contextKey(state, Date.now());
+        d.memoryKey = contextKey(state, now);
+        grams = usual.value ?? "";
       }
-      d.name = key + " " + (amount ? amount + "克" : usual?.value ?? "");
-      return [meal];
     }
-    const half = /刚才.*(一半|半份)/.test(text);
-    if (!half && !text.includes("照旧")) return [meal];
+    d.name = key + " " + grams;
+    return [meal];
+  }
+
+  const half = /刚才.*(一半|半份)/.test(text);
+  if (!half && !text.includes("照旧")) return [meal];
+
+  const db = await getDatabase();
+  const stores = ["foodEntries", "collectionEpochs"];
+  if (half) stores.push("mealTasks", "entityRevisions");
+  const tx = db.transaction(stores, "readonly");
+  const range = IDBKeyRange.bound(shiftDate(d.opened, -90), d.opened);
+  const reads = [tx.objectStore("collectionEpochs").get("food"),
+    tx.objectStore("foodEntries").index("date").getAll(range)];
+  if (half) reads.push(tx.objectStore("mealTasks").getAll());
+  return commitAfterReads(tx, reads, (epoch, rows, tasks) => {
     d.epoch = epoch?.epoch ?? 0;
     const log = rows.filter(row => !row.planned);
-    if (half) {
-      const recent = tasks.filter(t => t.stage === "eaten").sort((a,b) => b.updatedAt - a.updatedAt);
-      const ids = new Set(recent.map(t => t.entryId));
-      const earlier = log.slice().reverse().filter(row => !ids.has(row.id)).slice(0,5).map(row => ({
-        ...newMeal(row.date), id:"legacy:" + row.id, entryId:row.id, stage:"eaten",
-      }));
-      return [...recent,...earlier].flatMap(t => {
-        const row = log.find(e => e.id === t.entryId);
-        if (!row) return [];
-        const input = withFood({ ...d, pick:t.draft.pick, response:t.draft.response,
-          identity:t.confirmedName === row.name ? t.draft.identity : "", date:row.date, time:row.time, mealType:row.mealType, reference:"更正原记录" }, row);
-        const meta = revisions.find(rev => rev.kind === "food" && rev.entityId === row.id);
-        return [{ ...t, entryRevision:meta?.revision ?? 0, draft:portion(input, null, 0.5) }];
-      }).slice(0,5);
+    if (half) return halfPortions(tx, d, log, tasks);
+    const templates = new Map();
+    for (let i = log.length - 1; i >= 0 && templates.size < 5; i--) {
+      const row = log[i];
+      if (row.mealType === d.mealType && !templates.has(row.name)) templates.set(row.name, row);
     }
-    const names = new Set();
-    return log.reverse().filter(row => row.mealType === d.mealType && !names.has(row.name) && names.add(row.name)).slice(0,5).map(row => {
+    return Array.from(templates.values(), row => {
       let food = { ...row, photos: [], image: null };
       if (/加.*蛋/.test(text)) {
         const lines = food.constituents?.length ? food.constituents : [{ ...food, servingSizeGrams: food.quantityG ?? 0 }];

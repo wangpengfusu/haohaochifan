@@ -2048,8 +2048,7 @@ export class DiaryView extends HTMLElement {
 
   /** @param {ReturnType<typeof openSheet>} parentSheet */
   async openCopyFromDaySheet(parentSheet) {
-    const all = await foodEntries.all();
-    const dates = [...new Set(all.map((e) => e.date))].filter((d) => d !== this.date).sort().reverse().slice(0, 60);
+    const dates = await foodEntries.recentDatesExcept(this.date, 60);
     const sheet = openSheet({
       title: t("add_food.copy"),
       body: dates.length

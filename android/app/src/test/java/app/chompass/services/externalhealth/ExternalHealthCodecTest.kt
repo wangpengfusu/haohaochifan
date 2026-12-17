@@ -1,7 +1,12 @@
 package app.chompass.services.externalhealth
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import org.junit.Assert.*
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.File
 
 class ExternalHealthCodecTest {
@@ -36,6 +41,18 @@ class ExternalHealthCodecTest {
             "https://user:secret@example.com" to true, "https://example.com/path" to true)) {
             assertTrue(url, runCatching { ExternalHealthCodec.address(url, allowed) }.isFailure)
         }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Test fun `streamed cache round trips the previous UTF-8 format including cursor and sources`() {
+        val samples = ExternalHealthCodec.decodePage(fixture(), 0).records.map { it.copy(source = "手表 🏃") }
+        val state = ExternalHealthState("https://one.example", false, 42, "one", "yesterday", samples)
+        val json = ExternalHealthCodec.json
+        val legacy = json.encodeToString(state).toByteArray()
+        val output = ByteArrayOutputStream()
+        json.encodeToStream(state, output)
+        assertArrayEquals(legacy, output.toByteArray())
+        assertEquals(state, json.decodeFromStream<ExternalHealthState>(legacy.inputStream()))
     }
 
     @Test fun `changing source resets cached samples and sync progress`() {
