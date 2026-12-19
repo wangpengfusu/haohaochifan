@@ -2742,4 +2742,7 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
     <string name="progress_sync_scale_reading">%1$s cihazından oxunur…</string>
     <string name="progress_sync_scale_done">%1$d yeni çəki verişi idxal edildi</string>
     <string name="progress_sync_scale_failed">Tərəzi sinxronizasiyası alınmadı: %1$s</string>
+    <string name="fitness_review_days_this_week">Bu həftə məşq günlərinin sayı: %1$d</string>
+    <string name="fitness_review_days_past_week">Həmin həftə məşq günlərinin sayı: %1$d</string>
+    <string name="fitness_review_total_minutes">%1$s, cəmi %2$d dəqiqə</string>
     </resources>

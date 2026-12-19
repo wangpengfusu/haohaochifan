@@ -3068,4 +3068,7 @@
     <string name="coverage_complete">Complete</string>
     <string name="coverage_fasted">Fasted</string>
     <string name="coverage_error">Diary changed. Check the day and try again.</string>
+    <string name="fitness_review_days_this_week">Training days this week: %1$d</string>
+    <string name="fitness_review_days_past_week">Training days that week: %1$d</string>
+    <string name="fitness_review_total_minutes">%1$s, %2$d min in total</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -157,7 +158,7 @@ internal fun WeeklyReviewSheet(
                         }
                         page == ReviewPage.Week -> {
                             val recovery = currentWeek && history.training(today).scheduled == false && editable
-                            val note = trainingNote(sessions, currentWeek, recovery)
+                            val note = trainingNote(LocalResources.current, sessions, currentWeek, recovery)
                             Surface(color = Color(0xFFFFF9E9), contentColor = Color(0xFF424C35), shape = RoundedCornerShape(18.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {

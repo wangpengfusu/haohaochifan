@@ -1,5 +1,7 @@
 package app.chompass.data
 
+import android.content.res.Resources
+import app.chompass.R
 import java.time.LocalDate
 
 internal data class Workout(val title: String, val body: String, val sections: Map<String, String>)
@@ -54,7 +56,7 @@ internal fun PlanHistory.reviewSessions(monday: LocalDate, today: LocalDate): Li
 internal data class TrainingNote(val title: String, val message: String)
 
 internal fun trainingNote(
-    sessions: List<ReviewSession>, currentWeek: Boolean, recoveryToday: Boolean,
+    resources: Resources, sessions: List<ReviewSession>, currentWeek: Boolean, recoveryToday: Boolean,
 ): TrainingNote {
     val week = if (currentWeek) "这周" else "那周"
     val active = sessions.filter { it.trained }
@@ -74,8 +76,13 @@ internal fun trainingNote(
 
     // A prescription is not evidence of time spent. Omit the total if any duration is missing.
     val minutes = active.mapNotNull { it.feedback?.minutes }
-    val title = "${week}练了 ${active.size} 天" +
-        if (minutes.size == active.size) "，共 ${minutes.sum()} 分钟" else ""
+    val days = resources.getString(
+        if (currentWeek) R.string.fitness_review_days_this_week else R.string.fitness_review_days_past_week,
+        active.size,
+    )
+    val title = if (minutes.size == active.size) {
+        resources.getString(R.string.fitness_review_total_minutes, days, minutes.sum())
+    } else days
     val tired = active.lastOrNull { it.feedback?.fit == "太累" }
     val partial = active.lastOrNull { it.status == "部分完成" }
     val fit = active.lastOrNull { !it.feedback?.fit.isNullOrEmpty() }

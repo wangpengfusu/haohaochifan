@@ -4406,4 +4406,7 @@
     <string name="coverage_complete">Vollständig</string>
     <string name="coverage_fasted">Gefastet</string>
     <string name="coverage_error">Das Tagebuch wurde geändert. Tag prüfen und erneut versuchen.</string>
+    <string name="fitness_review_days_this_week">Trainingstage diese Woche: %1$d</string>
+    <string name="fitness_review_days_past_week">Trainingstage in jener Woche: %1$d</string>
+    <string name="fitness_review_total_minutes">%1$s, insgesamt %2$d Min.</string>
 </resources>

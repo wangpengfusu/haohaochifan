@@ -2739,4 +2739,7 @@
     <string name="progress_sync_scale_reading">%1$s から読み込み中…</string>
     <string name="progress_sync_scale_done">%1$d 件の新しい計測を取り込みました</string>
     <string name="progress_sync_scale_failed">スケール同期に失敗しました: %1$s</string>
+    <string name="fitness_review_days_this_week">今週のトレーニング日数は%1$d日</string>
+    <string name="fitness_review_days_past_week">その週のトレーニング日数は%1$d日</string>
+    <string name="fitness_review_total_minutes">%1$s、合計%2$d分</string>
     </resources>

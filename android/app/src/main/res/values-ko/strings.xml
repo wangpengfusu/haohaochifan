@@ -2740,4 +2740,7 @@
     <string name="progress_sync_scale_reading">%1$s에서 읽는 중…</string>
     <string name="progress_sync_scale_done">새 측정 %1$d개를 가져왔습니다</string>
     <string name="progress_sync_scale_failed">저울 동기화 실패: %1$s</string>
+    <string name="fitness_review_days_this_week">이번 주 운동 일수: %1$d일</string>
+    <string name="fitness_review_days_past_week">해당 주 운동 일수: %1$d일</string>
+    <string name="fitness_review_total_minutes">%1$s, 총 %2$d분</string>
     </resources>

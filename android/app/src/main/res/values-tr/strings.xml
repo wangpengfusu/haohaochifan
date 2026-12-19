@@ -2760,4 +2760,7 @@ makrolar yeni kalori toplamına göre yeniden dengelenir</string>
     <string name="progress_sync_scale_reading">%1$s cihazından okunuyor…</string>
     <string name="progress_sync_scale_done">%1$d yeni tartım içe aktarıldı</string>
     <string name="progress_sync_scale_failed">Tartı senkronizasyonu başarısız: %1$s</string>
+    <string name="fitness_review_days_this_week">Bu haftaki antrenman günleri: %1$d</string>
+    <string name="fitness_review_days_past_week">O haftaki antrenman günleri: %1$d</string>
+    <string name="fitness_review_total_minutes">%1$s, toplam %2$d dakika</string>
     </resources>

@@ -235,6 +235,7 @@ class PlanMigrationTest {
         plans.export().snapshot.validate(prefs.json)
     }
 
+    @Config(qualifiers = "zh-rCN")
     @Test fun weeklyReviewEditsCheckInAndFeedbackTogether() = runBlocking {
         val today = LocalDate.now()
         val date = today.toString()
@@ -258,14 +259,15 @@ class PlanMigrationTest {
         assertEquals(0, review.finished)
         assertEquals(1, review.outcomes["部分完成"])
         val sessions = partial.reviewSessions(monday, today)
-        val note = trainingNote(sessions, currentWeek = true, recoveryToday = false)
+        val note = trainingNote(app.resources, sessions, currentWeek = true, recoveryToday = false)
         assertTrue(note.message.contains("有点累"))
         assertTrue(note.title.contains("15 分钟"))
         val entry = sessions.single()
         val noTime = entry.copy(status = "完成", feedback = null)
-        assertFalse(trainingNote(listOf(entry, noTime), true, false).title.contains("分钟"))
+        assertEquals("这周练了 2 天", trainingNote(app.resources, listOf(entry, noTime), true, false).title)
+        assertEquals("那周练了 1 天，共 15 分钟", trainingNote(app.resources, sessions, false, false).title)
         assertEquals("这周练了 1 天，共 15 分钟",
-            trainingNote(listOf(entry, entry.copy(status = "主动休息")), true, false).title)
+            trainingNote(app.resources, listOf(entry, entry.copy(status = "主动休息")), true, false).title)
         prefs.recordFeedback(partial, today, "", "", "", null, completed = true)
         val restored = prefs.planHistory.first()
         assertEquals("", restored.feedback.getValue(date).outcome)

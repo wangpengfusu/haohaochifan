@@ -2745,4 +2745,7 @@ macros reequilibradas ao novo total calórico</string>
     <string name="progress_sync_scale_reading">Lendo de %1$s…</string>
     <string name="progress_sync_scale_done">%1$d novas pesagens importadas</string>
     <string name="progress_sync_scale_failed">Falha na sincronização da balança: %1$s</string>
+    <string name="fitness_review_days_this_week">Dias de treino nesta semana: %1$d</string>
+    <string name="fitness_review_days_past_week">Dias de treino naquela semana: %1$d</string>
+    <string name="fitness_review_total_minutes">%1$s, %2$d min no total</string>
     </resources>
