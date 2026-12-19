@@ -69,6 +69,8 @@ import app.chompass.data.PlanHistory
 import app.chompass.data.planHistory
 import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
+import app.chompass.data.Workout
+import app.chompass.data.workout
 import app.chompass.models.FitnessPlan
 import app.chompass.ui.coach.CoachRequests
 import app.chompass.ui.navigation.BottomNavScrollPadding
@@ -84,21 +86,6 @@ private val planCream = Color(0xFFFFFCF0)
 private val sectionKeys = listOf("热身", "力量", "放松")
 private val sectionLabels = listOf(R.string.fitness_warmup, R.string.fitness_strength, R.string.fitness_cooldown)
 
-private data class Workout(val title: String, val body: String, val sections: Map<String, String>)
-
-private fun String.workout(order: Int): Workout? {
-    val headings = Regex("""(?m)^[ \t]*第[ \t]*(\d+)[ \t]*次[ \t]*[｜|][ \t]*(.+)$""").findAll(this).toList()
-    val index = headings.indexOfFirst { it.groupValues[1].toIntOrNull() == order }
-    if (index < 0) return null
-    val heading = headings[index]
-    val body = substring(heading.range.last + 1, headings.getOrNull(index + 1)?.range?.first ?: length).trim()
-    val fields = Regex("""(?m)^[ \t]*(热身|力量|放松|提示)[：:][ \t]*""").findAll(body).toList()
-    val values = fields.mapIndexed { i, field ->
-        field.groupValues[1] to body.substring(field.range.last + 1, fields.getOrNull(i + 1)?.range?.first ?: body.length).trim()
-    }.toMap()
-    return Workout(heading.groupValues[2].trim(), body, values)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FitnessPlanScreen(
@@ -107,6 +94,7 @@ fun FitnessPlanScreen(
     onSettings: () -> Unit = {},
     onProgress: () -> Unit = {},
     onWatchSettings: () -> Unit = {},
+    onIntake: () -> Unit = {},
 ) {
     val history by container.prefs.planHistory.collectAsState(initial = PlanHistory())
     val savedPlan = history.versions.lastOrNull { it.version.validTo == null }?.plan
@@ -120,6 +108,7 @@ fun FitnessPlanScreen(
     val monday = selected.minusDays((selected.dayOfWeek.value - 1).toLong())
     var editorPlan by remember { mutableStateOf<FitnessPlan?>(null) }
     var editorToken by remember { mutableStateOf("") }
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
     var actionsOpen by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -173,7 +162,7 @@ fun FitnessPlanScreen(
                 if (plan != null) OutlinedButton(onClick = ::showEditor) { Text(stringResource(R.string.fitness_plan_edit)) }
             }
             if (plan == null) {
-                EmptyFitnessPlanCard { discuss("请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。") }
+                EmptyFitnessPlanCard(onReview = { reviewOpen = true }) { discuss("请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。") }
             } else {
                 PlanOverview(plan, onCalendar = { scope.launch { calendar.bringIntoView() } }, onDuration = ::showEditor)
                 if (temporaryEnd != null) Text(stringResource(R.string.fitness_temp_until, temporaryEnd))
@@ -181,6 +170,7 @@ fun FitnessPlanScreen(
                     plan = plan, history = history, monday = monday, thisMonday = thisMonday, today = today, selected = selected,
                     completed = completed, workout = workout, onSelect = { selectedKey = it.toString() },
                     onPrevious = { selectWeek(-1) }, onNext = { selectWeek(1) },
+                    onReview = { reviewOpen = true },
                     onOpen = { error = false; actionsOpen = true },
                     onPause = {
                         discuss(if (plan.paused) "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。"
@@ -189,7 +179,6 @@ fun FitnessPlanScreen(
                     modifier = Modifier.bringIntoViewRequester(calendar),
                 )
             }
-            WeeklyReviewCard(container.prefs, history, monday, today, selected)
             FitnessProfileCard(
                 container, today, thisMonday,
                 onUpdate = { discuss("我想补充或更新个人信息，请用资料卡引导我。") },
@@ -198,6 +187,11 @@ fun FitnessPlanScreen(
         }
     }
 
+    if (reviewOpen) {
+        WeeklyReviewSheet(container.prefs, history, monday, today,
+            onDismiss = { reviewOpen = false },
+            onIntake = { reviewOpen = false; onIntake() })
+    }
     editorPlan?.let { expected ->
         ModalBottomSheet(onDismissRequest = { if (!saving) editorPlan = null }) {
             FitnessRhythmEditor(
@@ -207,6 +201,17 @@ fun FitnessPlanScreen(
                         { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions, through, editorToken) },
                         { editorPlan = null },
                     )
+                },
+                quickChanges = {
+                    if (!expected.paused && history.versions.lastOrNull { it.version.validTo == null }?.version?.source != "welcome") {
+                        QuickTrainingChanges(history, today, saving) { days, minutes, title, instructions, through, from, sessionId ->
+                            save(
+                                { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions, through,
+                                    editorToken, from, sessionId) },
+                                { editorPlan = null },
+                            )
+                        }
+                    }
                 },
                 onEditContent = {
                     editorPlan = null
@@ -291,6 +296,7 @@ private fun TrainingWeek(
     onSelect: (LocalDate) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onReview: () -> Unit,
     onOpen: () -> Unit,
     onPause: () -> Unit,
     modifier: Modifier = Modifier,
@@ -307,18 +313,24 @@ private fun TrainingWeek(
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(19.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(if (monday != thisMonday) R.string.fitness_history else if (plan.paused) R.string.fitness_paused else R.string.fitness_plan_this_week),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                    )
-                    Text("${monday.format(dateFormat)} – ${dates.last().format(dateFormat)}", style = MaterialTheme.typography.labelSmall)
-                }
+                Text(
+                    stringResource(when {
+                        monday != thisMonday -> R.string.fitness_history
+                        plan.paused -> R.string.fitness_paused
+                        else -> R.string.fitness_plan_this_week
+                    }),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                )
+                ReviewEntry(onReview)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val previous = stringResource(R.string.fitness_previous_week)
                 val next = stringResource(R.string.fitness_next_week)
                 IconButton(onClick = onPrevious, modifier = Modifier.size(34.dp).semantics { contentDescription = previous }) { Text("‹") }
+                Text("${monday.format(dateFormat)} – ${dates.last().format(dateFormat)}", style = MaterialTheme.typography.labelSmall)
                 IconButton(onClick = onNext, enabled = monday < thisMonday, modifier = Modifier.size(34.dp).semantics { contentDescription = next }) { Text("›") }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(if (schedule.values.all { it.scheduled == null }) stringResource(R.string.fitness_unknown)
                         else stringResource(R.string.fitness_week_progress, done, total), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat() / total }, modifier = Modifier.size(45.dp, 4.dp))
@@ -412,6 +424,7 @@ private fun FitnessRhythmEditor(
     error: Boolean,
     temporaryEnd: LocalDate?,
     onSave: (List<Int>, Int, String, String, LocalDate?) -> Unit,
+    quickChanges: @Composable () -> Unit,
     onEditContent: () -> Unit,
 ) {
     var days by remember(plan) { mutableStateOf(plan.trainingDays.toSet()) }
@@ -425,6 +438,7 @@ private fun FitnessRhythmEditor(
         verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Text(stringResource(R.string.fitness_plan_editor_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        quickChanges()
         Text(stringResource(R.string.fitness_plan_days_label))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             weekdays.forEach { day ->
@@ -550,7 +564,7 @@ private fun SaveError() {
 }
 
 @Composable
-private fun EmptyFitnessPlanCard(onCreate: () -> Unit) {
+private fun EmptyFitnessPlanCard(onReview: () -> Unit, onCreate: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(19.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -558,6 +572,7 @@ private fun EmptyFitnessPlanCard(onCreate: () -> Unit) {
         ) {
             Icon(Icons.Outlined.FitnessCenter, contentDescription = null)
             Text(stringResource(R.string.fitness_plan_empty_title), style = MaterialTheme.typography.titleMedium)
+            ReviewEntry(onReview)
             Button(onClick = onCreate) { Text(stringResource(R.string.fitness_plan_create)) }
         }
     }

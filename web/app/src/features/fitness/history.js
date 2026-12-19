@@ -70,6 +70,16 @@ export function planOn(versions, day, completed) {
   return { ...(override ?? base), nutrition, paused: base.paused };
 }
 
+// A changed plan can have more than one feedback row for a date. Session IDs sort lexically.
+export function feedbackByDate(rows) {
+  const byDate = new Map();
+  for (const row of rows) {
+    const previous = byDate.get(row.localDate);
+    if (!previous || row.updatedAt >= previous.updatedAt) byDate.set(row.localDate, row);
+  }
+  return byDate;
+}
+
 /** @param {IDBDatabase} db */
 export function readSchedule(db) {
   const tx = db.transaction(["prefs", "planRevisions", "sessionCompletions", "trainingFeedback"], "readonly");
@@ -78,7 +88,7 @@ export function readSchedule(db) {
     tx.objectStore("planRevisions").getAll(),
     tx.objectStore("sessionCompletions").index("activeDay").getAll(), tx.objectStore("trainingFeedback").getAll(),
   ], (/** @type {Preferences} */ state, /** @type {Version[]} */ versions, /** @type {Completion[]} */ done, reports) => ({
-    feedback: new Map(reports.map(row => [row.localDate, row])),
+    feedback: feedbackByDate(reports),
     plan: state?.fitnessPlan ?? null, revision: state?.planRevision ?? 0, versions,
     completed: new Map(done.map(entry => [entry.localDate, entry])),
   }));
@@ -99,22 +109,32 @@ export function setCompleted(db, day, completed, expectedRevision) {
     if (expectedRevision !== undefined && (state?.planRevision ?? 0) !== expectedRevision) {
       throw new Error("Training plan changed");
     }
-    const now = new Date().toISOString();
-    if (completed) {
-      const report = reports.find(row => row.localDate === day && row.outcome);
-      const { prescription, current } = trainingDay(versions, day, report);
-      if (report) tx.objectStore("trainingFeedback").put({ ...report, outcome: "" });
-      const planRevision = prescription?.content ? prescription.revision : null;
-      events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision, sessionId: current?.id ?? null,
-        recordedAt: now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, evidenceType: "manual", revokedAt: null });
-      dates.add(day);
-    } else {
-      delete active.activeDay;
-      events.put({ ...active, revokedAt: now });
-      dates.delete(day);
-    }
+    const latest = feedbackByDate(reports).get(day);
+    const report = latest?.outcome ? latest : null;
+    if (completed && report) tx.objectStore("trainingFeedback").put({ ...report, outcome: "" });
+    const updated = writeCheckIn(tx, state, day, completed, active, trainingDay(versions, day, report));
     tx.objectStore("collectionEpochs").put({ ...context, scope: "context", epoch: (context?.epoch ?? 0) + 1 });
-    prefs.put({ ...state, id: "singleton", fitnessCompletedDates: [...dates] });
-    return [...dates];
+    return updated;
   });
+}
+
+// Keep the active-day index and the compatibility list in the same transaction.
+export function writeCheckIn(tx, state, day, completed, active, schedule) {
+  const events = tx.objectStore("sessionCompletions");
+  const dates = new Set(state?.fitnessCompletedDates ?? []);
+  const now = new Date().toISOString();
+  if (completed) {
+    const { prescription, current } = schedule;
+    const planRevision = prescription?.content ? prescription.revision : null;
+    events.add({ id: crypto.randomUUID(), localDate: day, activeDay: day, planRevision, sessionId: current?.id ?? null,
+      recordedAt: now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, evidenceType: "manual", revokedAt: null });
+    dates.add(day);
+  } else {
+    delete active.activeDay;
+    events.put({ ...active, revokedAt: now });
+    dates.delete(day);
+  }
+  const updated = [...dates];
+  tx.objectStore("prefs").put({ ...state, id: "singleton", fitnessCompletedDates: updated });
+  return updated;
 }
