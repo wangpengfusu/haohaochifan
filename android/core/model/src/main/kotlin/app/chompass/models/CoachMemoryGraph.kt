@@ -16,6 +16,7 @@ data class MemoryAssertion(
     val relation: String = "add",
     val targets: List<String> = emptyList(),
     val policyVersion: Int = 1,
+    val aliases: List<String> = emptyList(),
 )
 
 data class MemoryGraphDraft(
@@ -23,6 +24,7 @@ data class MemoryGraphDraft(
     val evidenceId: String,
     val openedAt: Long,
     val zone: String,
+    val ingredient: IngredientPreference? = null,
 )
 
 data class MemoryGraphDecision(
@@ -57,9 +59,23 @@ object CoachMemoryGraph {
         if (risk.containsMatchIn(text) && (directive || text.startsWith("我"))) {
             return MemoryGraphDecision("safety", "这可能涉及健康限制。Luli 不会把它当作普通偏好保存，也不会用一次想吃的说法撤销已有约束。")
         }
+        draft.ingredient?.let { choice ->
+            if (!choice.valid()) return unclear()
+            if (choice.until != null || IngredientPreference.temporary(text)) {
+                return MemoryGraphDecision("turn", "这项要求只用于本餐。")
+            }
+            val ingredient = ingredientAssertion(state, choice, draft.evidenceId, draft.openedAt) ?: return unclear()
+            return decide(state, draft, now, ingredient, null, false, false, true)
+        }
         val match = expression.matchEntire(text) ?: return if (directive) unclear() else null
         val (time, scopeText, action, target) = match.destructured
         val food = foods.firstOrNull { target in it.aliases }
+        if (food == null && target !in legacyLabels("spice") && !directive && scopeText.isEmpty() && time !in setOf("今晚", "今天")) {
+            IngredientPreference.local(text)?.let { choice ->
+                val fact = ingredientAssertion(state, choice, draft.evidenceId, draft.openedAt) ?: return unclear()
+                return decide(state, draft, now, fact, null, false, false, permanent = time.isNotEmpty())
+            }
+        }
         val allowedLevel = when (target) {
             "辣" -> "none"
             "微辣" -> "mild"
@@ -95,6 +111,37 @@ object CoachMemoryGraph {
         }
         val concept = food?.id ?: "spice"
         val candidate = MemoryAssertion(concept, predicate, value, scope, draft.evidenceId, draft.openedAt, zone.id.takeIf { short })
+        return decide(state, draft, now, candidate, until, unclearTime, intention, permanent)
+    }
+
+    fun ingredientAssertion(
+        state: CoachMemoryState, choice: IngredientPreference, source: String, at: Long,
+    ): MemoryAssertion? {
+        if (!choice.valid()) return null
+        val known = foods.filter { food -> choice.names.any { it in food.aliases } }
+        if (known.any { it.id == "soup_noodles" } || choice.names.any { it in legacyLabels("spice") }) return null
+        val matches = state.records.filter { it.status == "active" && (it.until == null || it.until > at) }
+            .mapNotNull { it.assertion }.filter { existing ->
+                existing.predicate == "ingredient_choice" && names(existing).any { it in choice.names }
+            }
+        val ids = (known.map { it.id } + matches.map { it.concept }).distinct()
+        if (ids.size > 1) return null
+        val id = ids.singleOrNull() ?: "ingredient:" + choice.name
+        val aliases = (matches.flatMap(::names) + choice.names).distinct() - legacyLabels(id).toSet()
+        if (aliases.size > 6) return null
+        return MemoryAssertion(id, "ingredient_choice", if (choice.avoid) "avoid" else "accept",
+            if (choice.scene.isBlank()) "any" else "scene:" + choice.scene, source, at, aliases = aliases)
+    }
+
+    fun names(assertion: MemoryAssertion) = (legacyLabels(assertion.concept) + assertion.aliases).distinct()
+
+    private fun decide(
+        state: CoachMemoryState, draft: MemoryGraphDraft, now: Long, candidate: MemoryAssertion,
+        until: Long?, unclearTime: Boolean, intention: Boolean, permanent: Boolean,
+    ): MemoryGraphDecision {
+        val (concept, predicate, value, scope) = candidate
+        val zone = runCatching { ZoneId.of(draft.zone) }.getOrNull() ?: return unclear()
+        val short = until != null
         if (!state.enabled || now < draft.openedAt || (until != null && until <= now)) {
             return MemoryGraphDecision("unavailable", "记忆引用已关闭或这条安排已过期，没有保存。")
         }
@@ -105,12 +152,15 @@ object CoachMemoryGraph {
         }
         if (state.records.any { row ->
             row.status == "active" && row.assertion == null && (row.until == null || row.until > now) &&
-                legacyOverlap(concept, row.key, row.value, row.domain)
+                legacyOverlap(candidate, row.key, row.value, row.domain)
         }) return MemoryGraphDecision("clarify", "已有同主题的旧版手动记忆。请先到「设置 → 记忆管理」核对。")
         val overlapping = related.mapNotNull { row ->
             row.assertion?.takeIf { overlaps(it.scope, scope) }?.let { row to it }
         }
-        val conflicting = overlapping.filter { (_, assertion) -> assertion.value != value }
+        val conflicting = overlapping.filter { (_, assertion) ->
+            (assertion.value != value || (assertion.scope == scope && !names(assertion).containsAll(names(candidate)))) &&
+                !(scope.startsWith("scene:") && assertion.scope == "any" && assertion.zone == null)
+        }
         val differentScope = conflicting.any { (_, assertion) -> assertion.scope != scope }
         val blocked = overlapping.any { (row, _) -> row.paused }
         val matchingPhase = overlapping.any { (row, _) -> row.kind == "phase" }
@@ -123,7 +173,7 @@ object CoachMemoryGraph {
         }
         val sameKind = if (short) "phase" else "preference"
         if (overlapping.any { (row, assertion) -> row.kind == sameKind && assertion.scope == scope &&
-                assertion.value == value && row.until == until }) {
+                assertion.value == value && row.until == until && names(assertion).containsAll(names(candidate)) }) {
             return MemoryGraphDecision("duplicate", "这条偏好已存在，不重复保存。")
         }
         val relation = when {
@@ -151,13 +201,13 @@ object CoachMemoryGraph {
         rows.any { row ->
             val assertion = row.assertion
             row.status == "active" && (row.until == null || row.until > now) &&
-                assertion != null && legacyOverlap(assertion.concept, key, value, domain)
+                assertion != null && legacyOverlap(assertion, key, value, domain)
         }
 
-    private fun legacyOverlap(concept: String, key: String, value: String, domain: String): Boolean {
+    private fun legacyOverlap(assertion: MemoryAssertion, key: String, value: String, domain: String): Boolean {
         if (domain !in setOf("food", "general")) return false
-        if (concept == "spice" && containsHealthLanguage("$key $value") && "辣" in "$key $value") return true
-        val labels = legacyLabels(concept)
+        if (assertion.concept == "spice" && containsHealthLanguage("$key $value") && "辣" in "$key $value") return true
+        val labels = names(assertion)
         return labels.any { label ->
             val oneCharacter = label.length == 1
             key.trim() == label || (!oneCharacter && (label in key || label in value)) ||
@@ -174,7 +224,7 @@ object CoachMemoryGraph {
             "breakfast" -> "早餐"
             "lunch" -> "午餐"
             "dinner" -> "晚餐"
-            else -> ""
+            else -> if (assertion.scope.startsWith("scene:")) assertion.scope.removePrefix("scene:") + "时" else ""
         }
         val body = when (assertion.value) {
             "prefer" -> "喜欢"
@@ -184,13 +234,15 @@ object CoachMemoryGraph {
             "hot" -> "接受重辣"
             else -> if (assertion.value == "avoid") "避免" else "接受"
         }
-        return prefix + body + (foods.firstOrNull { it.id == assertion.concept }?.label ?: "")
+        val target = if (assertion.concept == "spice") "" else key(assertion)
+        val alias = assertion.aliases.takeIf { it.isNotEmpty() }?.joinToString("、", "（含别名 ", "）").orEmpty()
+        return prefix + body + target + alias
     }
 
     fun key(assertion: MemoryAssertion) = if (assertion.concept == "spice") "辣度"
-        else foods.firstOrNull { it.id == assertion.concept }?.label.orEmpty()
+        else foods.firstOrNull { it.id == assertion.concept }?.label ?: assertion.concept.removePrefix("ingredient:")
 
-    fun applicable(rows: List<CoachMemory>, query: String, now: Long): List<CoachMemory> {
+    fun applicable(rows: List<CoachMemory>, query: String, now: Long, scene: String? = null): List<CoachMemory> {
         val queryScopes = listOf("工作日", "周末", "早餐", "早饭", "午餐", "午饭", "晚餐", "晚饭", "今晚")
             .filter { it in query }.map { if (it == "今晚") "dinner" else scopeId(it) }.toMutableSet()
         if (queryScopes.count { it in setOf("breakfast", "lunch", "dinner") } > 1 ||
@@ -199,14 +251,17 @@ object CoachMemoryGraph {
         if (Regex("(?:点面|汤面|面条|牛肉面|鸡蛋面|拌面|炒面|拉面)(?!包|粉|团)").containsMatchIn(query)) queryScopes += "noodles"
         val applicable = rows.filter { row ->
             val assertion = row.assertion ?: return@filter false
-            assertion.validFrom <= now && foodQuery.containsMatchIn(query) &&
-                (assertion.scope == "any" || assertion.scope in queryScopes) &&
+            assertion.validFrom <= now && (foodQuery.containsMatchIn(query) || names(assertion).any { it in query }) &&
+                (assertion.scope == "any" || assertion.scope in queryScopes ||
+                    (assertion.scope.startsWith("scene:") && if (scene == null) assertion.scope.removePrefix("scene:") in query else assertion.scope == "scene:$scene")) &&
                 (row.kind != "phase" || (("今天" in query || "今晚" in query) &&
                     !futureQuery.containsMatchIn(query) && assertion.zone == ZoneId.systemDefault().id))
         }
         return applicable.filterNot { row ->
             row.kind == "preference" && applicable.any { phase ->
-                phase.kind == "phase" && phase.assertion?.targets?.contains(row.id) == true
+                (phase.kind == "phase" && phase.assertion?.targets?.contains(row.id) == true) ||
+                    (row.assertion?.scope == "any" && phase.assertion?.scope?.startsWith("scene:") == true &&
+                        phase.assertion.concept == row.assertion.concept)
             }
         }.sortedWith(compareByDescending<CoachMemory> { it.kind == "phase" }.thenBy { it.id })
     }
@@ -230,6 +285,9 @@ object CoachMemoryGraph {
             else -> (left in setOf("weekdays", "weekends")) != (right in setOf("weekdays", "weekends"))
         }
 
-    private fun legacyLabels(concept: String) = if (concept == "spice") listOf("辣度", "辣", "微辣", "中辣", "重辣") else
-        foods.firstOrNull { it.id == concept }?.aliases.orEmpty()
+    private fun legacyLabels(concept: String) = when {
+        concept.startsWith("ingredient:") -> listOf(concept.removePrefix("ingredient:"))
+        concept == "spice" -> listOf("辣度", "辣", "微辣", "中辣", "重辣")
+        else -> foods.firstOrNull { it.id == concept }?.aliases.orEmpty()
+    }
 }

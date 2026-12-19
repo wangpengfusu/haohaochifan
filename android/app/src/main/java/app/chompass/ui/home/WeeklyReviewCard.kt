@@ -59,6 +59,7 @@ internal fun WeeklyReviewCard(
                 if (r.recommendations > 0) Text("推荐后实吃 ${r.executed}/${r.recommendations} · 营养待补 ${r.pendingNutrition}")
                 else Text("推荐后实吃 · 暂无数据")
                 if (r.legacy > 0) Text("含 ${r.legacy} 次旧版菜名匹配")
+                if (state?.enabled == true && state?.mealLearning != null) r.orderSummary?.let { Text(it) }
                 val current = state
                 val comparison = r.comparison
                 if (current != null && today >= monday && today < monday.plusDays(7) && current.enabled) {
@@ -70,7 +71,7 @@ internal fun WeeklyReviewCard(
                     }
                     if (current.mealLearning == null) {
                         TextButton(enabled = !saving, onClick = { decide("meal_learning") }) {
-                            Text("开启本机学习 · 比较今后加班晚餐的点单方式")
+                            Text("开启本机选餐反馈与点单比较")
                         }
                     } else if (comparison != null) {
                         var details by remember(comparison) { mutableStateOf(false) }

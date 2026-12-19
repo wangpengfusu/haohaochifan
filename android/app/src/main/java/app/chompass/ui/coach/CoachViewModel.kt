@@ -30,6 +30,7 @@ import app.chompass.models.CoachMemoryCommand
 import app.chompass.models.CoachMemoryGraph
 import app.chompass.models.MemoryGraphDecision
 import app.chompass.models.MemoryGraphDraft
+import app.chompass.models.IngredientPreference
 import app.chompass.models.memoryHistoryKey
 import app.chompass.models.isPlanConfirmation
 import app.chompass.models.planConfirmationReceipt
@@ -276,11 +277,25 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 attachmentImageBase64 = thumbnailBytes?.let { Base64.getEncoder().encodeToString(it) }
             )
             val draft = MemoryGraphDraft(trimmed, userMsg.id.toString(), memoryContextAt, ZoneId.systemDefault().id)
-            val decision = if (imageBytes == null) CoachMemoryGraph.resolve(memory, draft, memoryContextAt) else null
+            val local = if (imageBytes == null) CoachMemoryGraph.resolve(memory, draft, memoryContextAt) else null
+            val plain = IngredientPreference.local(trimmed)
+            val dynamic = plain?.let { CoachMemoryGraph.ingredientAssertion(memory, it, draft.evidenceId, memoryContextAt) }
+            val tryIngredient = local == null || trimmed.startsWith("记住我的口味") || dynamic?.concept?.startsWith("ingredient:") == true
+            val suggestion = if (imageBytes == null && memory.enabled && tryIngredient && IngredientPreference.canExtract(trimmed)) {
+                val extracted = try {
+                    kotlinx.coroutines.withTimeoutOrNull(6000) { container.foodAnalysis.extractIngredient(trimmed) }
+                } catch (_: Exception) {
+                    ensureActive()
+                    null
+                }
+                extracted ?: plain ?: IngredientPreference("")
+            } else null
+            val proposed = draft.copy(ingredient = suggestion)
+            val decision = if (suggestion == null) local else CoachMemoryGraph.resolve(memory, proposed, memoryContextAt)
             if (decision != null) {
                 container.chatRepository.append(userMsg.copy(localOnly = true))
                 val command = CoachMemoryCommand(UUID.randomUUID().toString(), memory.revision, "confirm_graph",
-                    draft = draft, graphOutcome = decision.outcome, graphTargets = decision.assertion?.targets.orEmpty(),
+                    draft = proposed, graphOutcome = decision.outcome, graphTargets = decision.assertion?.targets.orEmpty(),
                     graphUntil = decision.until)
                 _ui.value = _ui.value.copy(sending = false, memorySources = emptyList(),
                     memoryProposal = CoachMemoryProposal(command, decision), pendingDetails = null,
@@ -389,13 +404,14 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun confirmMemoryProposal() {
+    fun confirmMemoryProposal(edited: CoachMemoryCommand? = null) {
         if (_ui.value.sending) return
-        val proposal = _ui.value.memoryProposal?.takeIf { it.decision.saveable } ?: return
+        val proposal = _ui.value.memoryProposal ?: return
+        if (edited == null && !proposal.decision.saveable) return
         _ui.value = _ui.value.copy(sending = true, memoryProposal = null, error = null)
         viewModelScope.launch {
             try {
-                container.coachMemoryRepository.commit(proposal.command)
+                container.coachMemoryRepository.commit(edited ?: proposal.command)
                 _ui.value = _ui.value.copy(memorySaved = true)
             } catch (_: Exception) {
                 ensureActive()

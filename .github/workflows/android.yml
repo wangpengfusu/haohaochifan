@@ -1,0 +1,66 @@
+name: Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TZ: UTC
+      JAVA_TOOL_OPTIONS: -Duser.timezone=UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install Android SDK
+        id: sdk
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
+      - name: Chinese meal scoring tests
+        id: scoring
+        shell: bash
+        run: |
+          python3 -B -m unittest discover -s docs/benchmarks/food_accuracy -p 'test_chinese_meals.py' -v 2>&1 | tee scoring.log
+      - name: Android unit tests and debug build
+        if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
+        id: build
+        working-directory: android
+        run: ./gradlew --continue :app:testDebugUnitTest --rerun :app:assembleDebug
+      - name: Android lint
+        if: ${{ !cancelled() && steps.sdk.outcome == 'success' }}
+        id: lint
+        working-directory: android
+        run: ./gradlew :app:lintDebug
+      - name: Check coverage and summarize results
+        if: ${{ !cancelled() }}
+        env:
+          SCORING_STATUS: ${{ steps.scoring.outcome }}
+          BUILD_STATUS: ${{ steps.build.outcome }}
+          LINT_STATUS: ${{ steps.lint.outcome }}
+        run: python3 -B scripts/report_android_ci.py
+      - name: Keep test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-reports-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            scoring.log
+            android/build/ci/
+            android/app/build/test-results/testDebugUnitTest/TEST-*.xml
+            android/app/build/reports/tests/testDebugUnitTest/
+            android/app/build/reports/lint-results-debug.*

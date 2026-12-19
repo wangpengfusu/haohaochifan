@@ -352,13 +352,27 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
     }
 
     ui.memoryProposal?.let { proposal ->
-        ChompassDialog(onDismissRequest = vm::dismissMemoryProposal) {
+        ChompassDialog(onDismissRequest = vm::dismissMemoryProposal, scrollable = true) {
+            val source = proposal.command.draft
+            if (source?.ingredient != null) {
+                val state by container.coachMemoryRepository.state.collectAsState(initial = null)
+                state?.let { current ->
+                    if (current.revision == proposal.command.expectedRevision) {
+                        IngredientEditor(current, source, vm::confirmMemoryProposal) { choice ->
+                            mealRequest = MealRequest(source.text, null, menu = true, ingredient = choice)
+                            vm.dismissMemoryProposal()
+                        }
+                    } else Text("已有记忆发生变化，请重新提出。")
+                }
+                TextButton(onClick = vm::dismissMemoryProposal) { Text("取消") }
+                return@ChompassDialog
+            }
             Text("记忆裁决", style = MaterialTheme.typography.titleMedium)
             Text(proposal.decision.message)
             if (proposal.decision.saveable) {
                 ChompassDialogActions(
                     primaryText = "确认保存",
-                    onPrimary = vm::confirmMemoryProposal,
+                    onPrimary = { vm.confirmMemoryProposal() },
                     dismissText = "不保存",
                     onDismiss = vm::dismissMemoryProposal,
                 )

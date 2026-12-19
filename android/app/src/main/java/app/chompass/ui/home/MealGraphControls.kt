@@ -8,6 +8,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.chompass.data.*
+import app.chompass.models.CoachMemoryGraph
+import app.chompass.models.CoachMemoryState
+import app.chompass.models.IngredientPreference
+import java.time.Instant
 import java.util.UUID
 
 @Composable
@@ -22,10 +26,25 @@ private fun Choices(title: String, choices: Map<String, String>, selected: Strin
 
 @Composable
 internal fun MenuFacts(
-    task: MealTask, busy: Boolean, currentKey: String?, update: (MealDraft) -> Unit,
+    task: MealTask, busy: Boolean, memory: CoachMemoryState?, update: (MealDraft) -> Unit,
     notify: (String) -> Unit, rank: () -> Unit,
 ) {
     val d = task.draft
+    val now = Instant.now()
+    val currentKey = memory?.menuKey(now.toEpochMilli())
+    val state = memory?.takeIf { it.enabled } ?: CoachMemoryState(enabled = false)
+    var avoid by remember { mutableStateOf("") }
+    if (d.thisMeal != null) {
+        Text("仅这餐 · " + (if (d.thisMeal.avoid) "避开" else "喜欢") + d.thisMeal.names.joinToString(" / "))
+        TextButton({ update(d.copy(thisMeal = null, pick = null)) }) { Text("撤销本餐要求") }
+    } else {
+        OutlinedTextField(avoid, { avoid = it.take(20) }, label = { Text("仅这餐避开的食材，可选") }, singleLine = true)
+        if (avoid.isNotBlank()) {
+            val choice = IngredientPreference(avoid.trim())
+            TextButton(enabled = CoachMemoryGraph.ingredientAssertion(state, choice, task.id, now.toEpochMilli()) != null,
+                onClick = { update(d.copy(thisMeal = choice, pick = null)); avoid = "" }) { Text("仅这餐生效") }
+        }
+    }
     val item = d.menu.getOrNull(d.selected)
     var name by remember { mutableStateOf("") }
     OutlinedTextField(name, { name = it.take(100) }, label = { Text("手填菜单 · 菜名与规格") },
@@ -53,14 +72,27 @@ internal fun MenuFacts(
                 Checkbox(item.hot == true, { edit(item.copy(hot = it)) })
                 Text("确认为热食")
             }
-            Choices("香菜 / 芫荽", mapOf("unknown" to "未知", "none" to "不含", "remove" to "可去", "contains" to "含有"),
-                item.coriander) { edit(item.copy(coriander = it)) }
+            val rules = try {
+                task.menuRules(state, now, item.kind in listOf("noodles", "soup"))
+            } catch (_: java.time.DateTimeException) {
+                emptyList()
+            } catch (_: MenuProblem) {
+                emptyList()
+            }
+            rules.filter { it.predicate == "ingredient_choice" }.forEach { rule ->
+                val names = CoachMemoryGraph.names(rule).joinToString(" / ")
+                val intent = if (rule.value == "avoid") "避开" else "偏好"
+                Choices("$intent · $names", mapOf("unknown" to "未知", "none" to "不含",
+                    "remove" to "可去", "contains" to "含有"), item.fact(rule.concept)) { fact ->
+                    edit(item.copy(ingredients = item.ingredients + (rule.concept to fact)))
+                }
+            }
             OutlinedButton(enabled = !busy, onClick = {
                 when {
                     d.name != item.label -> notify("菜名已变化，请重新选取或添加。")
                     item.kind == "unknown" -> notify("请先选择菜类。")
                     d.price.isNotBlank() && (!d.priceConfirmed || moneyMinor(d.price) == null) -> notify("请先核对标价，或清空价格。")
-                    else -> replace(item.copy(verified = true, checkedPrice = d.price.takeIf { it.isNotBlank() },
+                    else -> replace(item.copy(verified = true, verifiedAt = System.currentTimeMillis(), checkedPrice = d.price.takeIf { it.isNotBlank() },
                         checkedAt = d.verifiedAt, priceSource = d.priceSource,
                         id = item.id.ifBlank { UUID.randomUUID().toString() }))
                 }
@@ -95,15 +127,25 @@ internal fun MealResponse(task: MealTask, learning: String?, update: (MealDraft)
             update(d.copy(identity = it, pick = offer.id.takeIf { _ -> it == "same" }, response = ""))
         }
     }
-    if (learning == null || learning != offer.learning) return
+    if (learning == null || learning != offer.learning) {
+        Text("在设置 → 记忆管理开启本机选餐反馈后，可记录点单结果。")
+        return
+    }
     if (d.identity == "changed") {
         Choices("换菜原因（可跳过）", mapOf("sold" to "卖完了", "cost" to "太贵", "hard" to "备注麻烦", "" to "跳过"),
             d.response) { update(d.copy(response = it)) }
     } else if (offer.remove && d.identity == "same") {
-        Choices("去香菜这一步顺利吗？", mapOf("ok" to "顺利", "forgot" to "忘了选", "kitchen" to "选了但没改", "" to "跳过"),
-            d.response) { update(d.copy(response = it)) }
+        Choices("去掉${offer.removals.joinToString("、").ifEmpty { "香菜" }}顺利吗？", mapOf("ok" to "顺利", "forgot" to "忘了选", "kitchen" to "选了但没改", "" to "跳过"),
+            d.response) { update(d.copy(response = it, remindOnce = false)) }
+        if (d.response == "forgot" && offer.removals.isNotEmpty()) {
+            Row {
+                Checkbox(d.remindOnce, { update(d.copy(remindOnce = it)) })
+                Text("下次需要去掉同一食材时，提醒我一次")
+            }
+        }
+        if (d.response == "kitchen" && offer.restaurant.isNotEmpty()) Text("下次会请你重新核对这家店的这道菜。")
     } else if (d.identity == "same") {
-        Choices("直接点方便吗？", mapOf("ok" to "方便", "inconvenient" to "不方便", "" to "跳过"),
+        Choices("直接点方便吗？", mapOf("ok" to "方便", "inconvenient" to "不方便", "kitchen" to "配料不符", "" to "跳过"),
             d.response) { update(d.copy(response = it)) }
     }
 }

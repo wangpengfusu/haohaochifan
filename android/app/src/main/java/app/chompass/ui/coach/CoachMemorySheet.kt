@@ -36,6 +36,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
     var endDay by remember { mutableStateOf("") }
     var editRevision by remember { mutableStateOf(0) }
     var pending by remember { mutableStateOf<CoachMemoryCommand?>(null) }
+    var ingredient by remember { mutableStateOf<MemoryGraphDraft?>(null) }
     var preview by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val repo = container.coachMemoryRepository
@@ -57,6 +58,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
                 state = next
                 editing = null; topic = ""; value = ""; phase = false; domain = "food"; endDay = ""; editRevision = next.revision
                 error = "已保存，后续对话将使用最新信息。"
+                ingredient = null
                 pending = null
             } catch (e: Exception) { error = e.message ?: "保存失败，请重试。"; pending = null }
             finally { busy = false }
@@ -76,6 +78,17 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
                     Text("此开关仅控制这里的记忆；个人档案、原有背景与业务数据仍按原教练功能引用。", style = MaterialTheme.typography.bodySmall)
                     if (current.enabled) {
                         Text("选餐偏好", style = MaterialTheme.typography.titleMedium)
+                        Text("也可以在 Luli 对话中说“记住我的口味”，再描述食材和场景。", style = MaterialTheme.typography.bodySmall)
+                        if (ingredient == null) {
+                            OutlinedButton(enabled = !busy, onClick = {
+                                ingredient = MemoryGraphDraft("", "settings-" + UUID.randomUUID(),
+                                    System.currentTimeMillis(), ZoneId.systemDefault().id)
+                            }) { Text("添加食材偏好或别名") }
+                        }
+                        ingredient?.let { draft ->
+                            IngredientEditor(current, draft, ::submit)
+                            TextButton({ ingredient = null }) { Text("取消添加") }
+                        }
                         listOf("工作日晚餐喜欢汤面", "点面时别放香菜").forEach { text ->
                             OutlinedButton(enabled = !busy, onClick = {
                                 val now = System.currentTimeMillis()
@@ -95,7 +108,7 @@ fun CoachMemorySheet(container: AppContainer, onDismiss: () -> Unit) {
                         Checkbox(current.mealLearning != null, enabled = current.enabled && !busy, onCheckedChange = {
                             submit(CoachMemoryCommand(UUID.randomUUID().toString(), current.revision, "meal_learning", enabled = it))
                         })
-                        Text("在本机比较加班晚餐的点单方式")
+                        Text("在本机记录选餐反馈和比较点单方式")
                     }
                     Text("仅使用开启后确认的选餐和反馈。关闭后停止比较，再次开启重新积累。", style = MaterialTheme.typography.bodySmall)
                     current.mealDecision?.let { decision ->

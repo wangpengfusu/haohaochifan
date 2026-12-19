@@ -30,12 +30,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class MealRequest(val text: String, val image: ByteArray?, val menu: Boolean)
+internal data class MealRequest(val text: String, val image: ByteArray?, val menu: Boolean, val ingredient: IngredientPreference? = null)
 
 private fun MealTask.editEntry(food: FoodEntry): MealTask {
     val time = food.timestamp.atZone(ZoneId.systemDefault())
     return copy(day = time.toLocalDate().toString(), entryDigest = food.mealDigest(),
-        draft = draft.withFood(food).copy(mealType = food.mealType,
+        draft = draft.withFood(food).copy(mealType = food.mealType, portionReviewed = true,
             identity = if (selectedOffer != null && food.name != confirmedName) "" else draft.identity,
             time = time.toLocalTime().withNano(0).withSecond(0).toString()))
 }
@@ -73,6 +73,7 @@ internal fun MealPanel(
                 val budget = Regex("([0-9]+(?:[.][0-9]+)?)\\s*元").find(incoming.text)?.groupValues?.get(1).orEmpty()
                 val photo = incoming.image?.let { bytes -> MealPhoto(bytes, container.imageStore) }
                 val input = MealTask(day = day.toString(), draft = MealDraft(menuMode = incoming.menu,
+                    thisMeal = incoming.ingredient, scene = incoming.ingredient?.scene.orEmpty(),
                     name = if (incoming.menu) "" else incoming.text, budget = budget, hotOnly = incoming.text.contains("热"), overtime = incoming.text.contains("加班"),
                     mealType = if (incoming.text.contains("晚") || incoming.text.contains("加班")) "dinner" else MealType.currentMealId))
                 listOf(prefs.commitMeal(input, MealAction.SAVE, photo = photo))
@@ -299,7 +300,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                 }
                 if (menu) {
                     MenuOptions(d, ::update) { message = it }
-                    MenuFacts(task, busy, memory?.menuKey(System.currentTimeMillis()), ::update, { message = it }) {
+                    MenuFacts(task, busy, memory, ::update, { message = it }) {
                         act {
                             val snapshot = task
                             val ranked = prefs.commitMeal(snapshot, MealAction.RANK)
@@ -369,7 +370,7 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                     update(d.withFood(food).copy(name = d.name.ifBlank { food.name }))
                     if (!eaten) persist()
                 } }) { Text("估算热量和配料") }
-                Portions(d, record, ::update)
+                Portions(d, record, menu || eaten, ::update)
                 if (!menu && message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.primary)
                 if (conflict) TextButton(onClick = { act {
                     val latest = prefs.chatStore.database.meals().get(task.id)?.task()
@@ -388,6 +389,9 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
                 }
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 val ready = !busy && !conflict && d.name.isNotBlank()
+                if (!menu && !eaten && record != null && task.stage != MealStage.NOTE) {
+                    TextButton(enabled = ready, onClick = { submit(MealAction.NOTE) }) { Text("先记描述 · 营养待补") }
+                }
                 if (!menu && (eaten || record != null)) Button(enabled = ready && record != null, modifier = Modifier.fillMaxWidth(),
                     onClick = { submit(MealAction.CONFIRM) }) { Text(if (eaten) "确认修改" else "确认已吃") }
                 if (!eaten && task.stage != MealStage.NOTE) {
@@ -420,6 +424,13 @@ private fun MealEditor(container: AppContainer, start: MealTask, onClose: () -> 
 
 @Composable
 private fun MenuOptions(d: MealDraft, update: (MealDraft) -> Unit, notify: (String) -> Unit) {
+    Field(d.scene, "菜系或菜类，如贵州菜、盖饭") { update(d.copy(scene = it.trim().take(20), pick = null)) }
+    Field(d.restaurant, "门店，可选 · 用于核对上次反馈") { shop ->
+        update(d.copy(restaurant = shop.take(50), pick = null, priceConfirmed = false, verifiedAt = null, priceSource = null, menu = d.menu.map { item ->
+            item.copy(verified = false, ingredients = emptyMap(), coriander = "unknown", checkedPrice = null,
+                verifiedAt = null, hot = null, evidence = "", checkedAt = null, priceSource = null)
+        }))
+    }
     Field(d.budget, "预算（元，可跳过）") { update(d.copy(budget = it)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(d.hotOnly, { update(d.copy(hotOnly = it)) })
@@ -471,9 +482,25 @@ private fun NutritionFields(d: MealDraft, update: (MealDraft) -> Unit) {
 }
 
 @Composable
-private fun Portions(d: MealDraft, record: FoodEntry?, update: (MealDraft) -> Unit) {
+private fun Portions(d: MealDraft, record: FoodEntry?, skipQuestion: Boolean, update: (MealDraft) -> Unit) {
     var adding by remember { mutableStateOf(false) }
     var newLine by remember { mutableStateOf(MealDraft()) }
+    val question = if (skipQuestion) null else d.portionQuestion()
+    if (question != null && record != null) {
+        val name = record.constituents[question].name
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("$name 吃了多少？", style = MaterialTheme.typography.titleMedium)
+                Text("仅调整这一项。用油和酱料按估算计入。", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf("一份" to 1.0, "半份" to 0.5, "没吃" to 0.0).forEach { (label, factor) ->
+                        TextButton({ update(d.scale(question, factor)) }) { Text(label) }
+                    }
+                    TextButton({ update(d.copy(portionReviewed = true)) }) { Text("按估算") }
+                }
+            }
+        }
+    }
     if (record?.constituents.isNullOrEmpty()) NutritionFields(d, update)
     record?.constituents?.forEachIndexed { index, line ->
         Text("${line.name} · ${line.servingSizeGrams} g · ${line.calories} kcal")
@@ -482,7 +509,7 @@ private fun Portions(d: MealDraft, record: FoodEntry?, update: (MealDraft) -> Un
             TextButton(onClick = { update(d.scale(index, 1.0)) }) { Text("一份") }
             TextButton(onClick = {
                 val lines = record.constituents.filterIndexed { i, _ -> i != index }
-                if (lines.isNotEmpty()) update(d.withFood(record.withLines(lines)))
+                if (lines.isNotEmpty()) update(d.withFood(record.withLines(lines)).copy(portionReviewed = true))
                 else update(d.copy(base = null, estimate = null, kcal = "", protein = "", carbs = "", fat = ""))
             }) { Text("移除") }
         }
@@ -507,7 +534,7 @@ private fun Portions(d: MealDraft, record: FoodEntry?, update: (MealDraft) -> Un
             val other = record?.constituents?.ifEmpty { listOf(FoodConstituent(record.name, record.calories,
                 record.protein, record.carbs, record.fat, record.servingSizeGrams ?: 0.0)) }.orEmpty()
             val lines = other + FoodConstituent(food.name, food.calories, food.protein, food.carbs, food.fat, mass)
-            update(d.withFood((record ?: food).withLines(lines)).copy(name = d.name.ifBlank { food.name }))
+            update(d.withFood((record ?: food).withLines(lines)).copy(name = d.name.ifBlank { food.name }, portionReviewed = true))
             newLine = MealDraft()
             adding = false
         }) { Text("加入配料") }

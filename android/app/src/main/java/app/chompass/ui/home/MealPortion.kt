@@ -8,7 +8,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 internal fun MealDraft.withFood(food: FoodEntry) = copy(
-    name = food.name, estimate = food, base = food,
+    name = food.name, estimate = food, base = food, portionReviewed = false,
     kcal = food.calories.toString(), protein = food.protein.toString(),
     carbs = food.carbs.toString(), fat = food.fat.toString(),
 )
@@ -48,6 +48,16 @@ internal fun FoodEntry.portion(factor: Double): FoodEntry {
         selectedServingQuantity = selectedServingQuantity?.times(factor)))
 }
 
+internal fun MealDraft.portionQuestion(): Int? {
+    val original = base ?: return null
+    if (portionReviewed || original.source == FoodSource.MANUAL ||
+        Regex("半碗|一半|半份|没吃|[0-9]+ *(克|g)").containsMatchIn(name)) return null
+    return original.constituents.indices.filter { index ->
+        val line = original.constituents[index]
+        line.calories >= 160 && !Regex("油|酱料|汤底|调料").containsMatchIn(line.name)
+    }.maxByOrNull { original.constituents[it].calories }
+}
+
 internal fun MealDraft.scale(index: Int?, factor: Double): MealDraft {
     val original = base ?: record() ?: return this
     val food = if (index == null) original.portion(factor) else {
@@ -55,7 +65,7 @@ internal fun MealDraft.scale(index: Int?, factor: Double): MealDraft {
         rows[index] = original.constituents[index].scaled(factor)
         original.withLines(rows)
     }
-    return withFood(food).copy(base = original, name = name)
+    return withFood(food).copy(base = original, name = name, portionReviewed = true)
 }
 
 internal fun legacyMeal(entry: FoodEntry): MealTask {

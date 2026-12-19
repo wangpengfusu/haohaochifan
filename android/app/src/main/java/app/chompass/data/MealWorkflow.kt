@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
 import app.chompass.models.FoodEntry
+import app.chompass.models.IngredientPreference
 import app.chompass.models.MealType
 import app.chompass.services.FoodImageStore
 import java.time.Instant
@@ -34,6 +35,8 @@ internal data class MenuItem(
     val checkedAt: Long? = null,
     val priceSource: String? = null,
     val verified: Boolean = false,
+    val ingredients: Map<String, String> = emptyMap(),
+    val verifiedAt: Long? = null,
 ) {
     val label get() = listOf(name, spec).filter(String::isNotBlank).joinToString(" ")
 }
@@ -70,6 +73,11 @@ internal data class MealDraft(
     val sourceEpoch: Long? = null,
     val zone: String = ZoneId.systemDefault().id,
     val opened: String = LocalDate.now().toString(),
+    val thisMeal: IngredientPreference? = null,
+    val scene: String = "",
+    val restaurant: String = "",
+    val remindOnce: Boolean = false,
+    val portionReviewed: Boolean = false,
 )
 
 @Serializable
@@ -191,7 +199,7 @@ internal suspend fun PreferencesStore.commitMeal(
         val draft = if (input.draft.response.isBlank()) input.draft else {
             val state = CoachMemoryRepository(this).current()
             val allowed = state.enabled && state.mealLearning != null && old.offer()?.learning == state.mealLearning
-            if (!allowed || action == MealAction.CANCEL && input.draft.response != "miss") input.draft.copy(response = "")
+            if (!allowed || action == MealAction.CANCEL && input.draft.response != "miss") input.draft.copy(response = "", remindOnce = false)
             else input.draft
         }
         val touchEntry = action == MealAction.CONFIRM || action == MealAction.UNDO
@@ -213,7 +221,7 @@ internal suspend fun PreferencesStore.commitMeal(
         } else null
         if (old.stage == MealStage.NOTE && action != MealAction.SAVE) changed += old.day
         if (draft.menu.isNotEmpty() && draft.selected !in draft.menu.indices) throw MealConflict()
-        val clean = draft.copy(editDay = null, preference = null, base = draft.estimate, reference = null, sourceEpoch = null, memoryKey = null, menu = emptyList(),
+        val clean = draft.copy(thisMeal = null, scene = "", restaurant = "", editDay = null, preference = null, base = draft.estimate, reference = null, sourceEpoch = null, memoryKey = null, menu = emptyList(),
             budget = "", hotOnly = false, overtime = false, price = draft.price.takeIf { draft.priceConfirmed }.orEmpty(),
             verifiedAt = draft.verifiedAt.takeIf { draft.priceConfirmed },
             priceSource = draft.priceSource.takeIf { draft.priceConfirmed })
@@ -234,11 +242,13 @@ internal suspend fun PreferencesStore.commitMeal(
             MealAction.RANK -> {
                 require(old.stage == MealStage.DRAFT && draft.menuMode)
                 val state = CoachMemoryRepository(this).current()
+                val tasks = if (state.enabled && state.mealLearning != null) dao.all().map { it.task() } else emptyList()
+                val linked = linkedMeals(tasks.filter { it.stage == MealStage.EATEN && it.offer()?.learning == state.mealLearning })
                 val history = if (state.mealTrial != null && draft.overtime) {
-                    val tasks = dao.all().map { it.task() }
-                    mealComparison(tasks, linkedMeals(tasks), state, LocalDate.now())
+                    mealComparison(tasks, linked, state, LocalDate.now())
                 } else null
-                input.copy(offers = old.offers).rankMenu(state, history, now)
+                val past = state.mealLearning?.let { pastOrders(tasks, it, linked) } ?: PastOrders()
+                input.copy(offers = old.offers).rankMenu(state, history, now, past)
             }
             MealAction.SAVE -> {
                 require(old.stage != MealStage.CLOSED)
@@ -266,7 +276,10 @@ internal suspend fun PreferencesStore.commitMeal(
                 val local = day.atTime(LocalTime.parse(draft.time))
                 require(zone.rules.getValidOffsets(local).isNotEmpty()) { "该时间不存在，请重选" }
                 val id = original?.id ?: legacy?.id ?: UUID.randomUUID()
-                val record = details.copy(id = id, name = draft.name.trim(), mealType = draft.mealType,
+                val eaten = details.constituents.filterNot {
+                    it.servingSizeGrams == 0.0 && it.calories == 0 && it.protein == 0.0 && it.fat == 0.0 && it.carbs == 0.0
+                }
+                val record = details.copy(id = id, name = draft.name.trim(), mealType = draft.mealType, constituents = eaten,
                     timestamp = local.atZone(zone).toInstant(), planned = false, imageFilename = original?.imageFilename ?: legacy?.imageFilename ?: input.photo?.takeIf { draft.keepPhoto && !draft.menuMode })
                 saved = record
                 input.copy(stage = MealStage.EATEN, note = null, draft = clean.copy(estimate = null, base = null),

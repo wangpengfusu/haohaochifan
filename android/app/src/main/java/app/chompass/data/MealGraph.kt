@@ -3,6 +3,7 @@ package app.chompass.data
 import app.chompass.models.CoachMemoryGraph
 import app.chompass.models.CoachMemoryState
 import app.chompass.models.FoodEntry
+import app.chompass.models.MemoryAssertion
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -43,10 +44,19 @@ internal data class MenuOffer(
     val learning: String?,
     val trial: String?,
     val shownAt: Long,
+    val removals: List<String> = emptyList(),
+    val verifiedAbsent: List<String> = emptyList(),
+    val restaurant: String = "",
+    val dish: String = "",
+    val reminderSource: String? = null,
+    val classicTrial: Boolean = true,
 ) {
     fun explanation() = listOfNotNull(
         if (preferSoup) "符合你喜欢的汤面" else null,
-        if (!avoid) null else if (remove) "点单请选去香菜（芫荽）" else "已核对默认不放香菜",
+        if (reminderSource != null) "上次你希望提醒一次，记得写备注" else null,
+        if (removals.isNotEmpty()) "请备注不要" + removals.joinToString("、") else null,
+        if (verifiedAbsent.isNotEmpty()) "已核对不含" + verifiedAbsent.joinToString("、") else null,
+        if (!avoid || removals.isNotEmpty() || verifiedAbsent.isNotEmpty()) null else if (remove) "点单请选去香菜（芫荽）" else "已核对默认不放香菜",
         if (trial != null) "加班试一次，优先免备注" else "同等条件按已核价、菜单顺序选",
     ).joinToString(" · ")
 }
@@ -93,6 +103,7 @@ internal fun mealComparison(
     val rows = tasks.mapNotNull { task ->
         val offer = task.offer() ?: return@mapNotNull null
         if (!state.enabled || state.mealLearning == null || offer.learning != state.mealLearning) return@mapNotNull null
+        if (!offer.classicTrial) return@mapNotNull null
         val date = LocalDate.parse(offer.day)
         if (date < today.minusDays(27) || date > today) return@mapNotNull null
         val logged = task.note ?: task.draft
@@ -118,25 +129,87 @@ internal suspend fun PreferencesStore.linkedMeals(tasks: List<MealTask>) =
     tasks.mapNotNull { it.entryId }.distinct().chunked(500)
         .flatMap { diary.dao.entries(it) }.associate { it.id to diary.decode(it) }
 
-private data class Option(val index: Int, val price: Int?, val preferred: Boolean, val avoid: Boolean, val remove: Boolean)
+internal fun MealTask.menuRules(state: CoachMemoryState, now: Instant, noodles: Boolean): List<MemoryAssertion> {
+    val date = LocalDate.parse(day)
+    val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
+    val at = now.toEpochMilli()
+    val active = state.active(at).filter { it.until == null || date == today }
+    val meal = mapOf("breakfast" to "早餐", "lunch" to "午餐", "dinner" to "晚餐")[draft.mealType].orEmpty()
+    val period = if (date.dayOfWeek.value <= 5) "工作日" else "周末"
+    val query = (if (date == today) "今天" else "") + period + meal + "选餐" + if (noodles) "点面" else ""
+    val rules = CoachMemoryGraph.applicable(active, query, at, draft.scene).mapNotNull { it.assertion }.toMutableList()
+    if (noodles && active.any { it.key == "点面时的香菜" && it.value == "点面时不加香菜" && it.domain == "food" }) {
+        rules.add(0, MemoryAssertion("coriander_leaf", "ingredient_choice", "avoid", "noodles", "legacy", at))
+    }
+    draft.thisMeal?.let { choice ->
+        val until = choice.until
+        if (until != null && (at >= until || date != today)) {
+            throw MenuProblem("本餐要求仅限当天，请撤销后重新核对。")
+        }
+        if (choice.scene.isNotBlank() && choice.scene != draft.scene) throw MenuProblem("本餐要求与菜系不一致，请核对场景或撤销本餐要求。")
+        val visible = if (state.enabled) state else CoachMemoryState(enabled = false)
+        val temporary = CoachMemoryGraph.ingredientAssertion(visible, choice, id, at)
+            ?: throw MenuProblem("本餐食材或别名有冲突，请重新核对。")
+        rules.add(0, temporary)
+    }
+    if (rules.any { it.policyVersion != 1 || it.predicate !in setOf("ingredient_choice", "dish_choice", "spice_choice") ||
+            it.predicate == "ingredient_choice" && (CoachMemoryGraph.names(it).isEmpty() || it.value !in setOf("avoid", "accept")) ||
+            it.predicate == "dish_choice" && it.concept != "soup_noodles" ||
+            it.predicate == "spice_choice" && it.concept != "spice" }) {
+        throw MenuProblem("有尚未支持的偏好，请手选或更新版本。")
+    }
+    return rules.distinctBy { it.concept }
+}
 
-internal fun MealTask.rankMenu(state: CoachMemoryState, history: MealComparison?, now: Instant): MealTask {
+internal fun MenuItem.fact(concept: String): String =
+    ingredients[concept] ?: if (concept == "coriander_leaf") coriander else "unknown"
+
+private data class Option(
+    val index: Int, val price: Int?, val preferred: Boolean, val score: Int,
+    val removeNames: List<String>, val absent: List<String>, val classic: Boolean,
+) {
+    val remove get() = removeNames.isNotEmpty()
+    val avoid get() = remove || absent.isNotEmpty()
+}
+
+internal data class PastOrders(
+    val checkAgain: Map<Pair<String, String>, Long> = emptyMap(),
+    val reminders: Map<String, List<String>> = emptyMap(),
+)
+
+internal fun pastOrders(tasks: List<MealTask>, learning: String, linked: Map<String, FoodEntry>): PastOrders {
+    val used = tasks.flatMap { it.offers }.mapNotNull { it.reminderSource }.toSet()
+    val failures = mutableMapOf<Pair<String, String>, Long>()
+    val reminders = mutableMapOf<String, List<String>>()
+    for (task in tasks) {
+        val offer = task.offer() ?: continue
+        if (offer.learning != learning || task.stage !in listOf(MealStage.NOTE, MealStage.EATEN)) continue
+        val actual = task.note ?: task.draft
+        if (!task.ateRecommendation(linked[task.entryId])) continue
+        if (actual.response == "kitchen" && offer.restaurant.isNotEmpty()) {
+            val key = offer.restaurant to offer.dish
+            failures[key] = maxOf(failures[key] ?: 0, task.updatedAt)
+        }
+        if (actual.response == "forgot" && actual.remindOnce && offer.id !in used) reminders[offer.id] = offer.removals
+    }
+    return PastOrders(failures, reminders)
+}
+
+internal fun MealTask.rankMenu(
+    state: CoachMemoryState, history: MealComparison?, now: Instant, past: PastOrders = PastOrders(),
+): MealTask {
     val date = LocalDate.parse(day)
     val today = now.atZone(ZoneId.systemDefault()).toLocalDate()
     val budget = moneyMinor(draft.budget)
     if (draft.budget.isNotBlank() && budget == null) throw MenuProblem("请先核对预算。")
-    val meal = mapOf("breakfast" to "早餐", "lunch" to "午餐", "dinner" to "晚餐")[draft.mealType].orEmpty()
-    val period = if (date.dayOfWeek.value <= 5) "工作日" else "周末"
     val at = now.toEpochMilli()
-    val active = state.active(at).filter { it.until == null || date == today }
-    val query = (if (date == today) "今天" else "") + period + meal + "选餐"
-    val general = CoachMemoryGraph.applicable(active, query, at)
-    val noodles = CoachMemoryGraph.applicable(active, query + "点面", at)
-    val legacy = active.any { it.key == "点面时的香菜" && it.value == "点面时不加香菜" && it.domain == "food" }
-    val soup = noodles.firstOrNull { it.assertion?.concept == "soup_noodles" }?.assertion?.value
+    val general = menuRules(state, now, false)
+    val noodles = menuRules(state, now, true)
+    val soup = noodles.firstOrNull { it.concept == "soup_noodles" }?.value
     val key = state.menuKey(at)
     val previous = offers.firstOrNull { it.id == draft.pick && it.memoryKey == key }
-    var needsEvidence = false
+    val unknown = linkedSetOf<String>()
+    var recheck = false
     val choices = draft.menu.mapIndexedNotNull { index, item ->
         val price = item.checkedPrice?.let(::moneyMinor)
         if (!item.verified || item.id.isBlank() || item.id == previous?.candidateId ||
@@ -145,27 +218,44 @@ internal fun MealTask.rankMenu(state: CoachMemoryState, history: MealComparison?
         val isNoodle = item.kind == "soup" || item.kind == "noodles"
         if (item.kind == "soup" && soup == "avoid") return@mapIndexedNotNull null
         val rules = if (isNoodle) noodles else general
-        val avoid = (isNoodle && legacy) || rules.any { it.assertion?.concept == "coriander_leaf" && it.assertion?.value == "avoid" }
-        if (avoid && item.coriander !in setOf("none", "remove")) {
-            if (item.coriander == "unknown") needsEvidence = true
+        val failure = past.checkAgain[draft.restaurant.trim() to item.label]
+        if (failure != null && (item.verifiedAt ?: 0L) <= failure) {
+            recheck = true
             return@mapIndexedNotNull null
         }
-        Option(index, price, item.kind == "soup" && soup == "prefer", avoid, avoid && item.coriander == "remove")
+        val ingredients = rules.filter { it.predicate == "ingredient_choice" }
+        val avoid = ingredients.filter { it.value == "avoid" }
+        if (avoid.any { item.fact(it.concept) == "contains" }) return@mapIndexedNotNull null
+        val missing = avoid.filter { item.fact(it.concept) !in setOf("none", "remove") }
+        if (missing.isNotEmpty()) {
+            missing.mapTo(unknown, CoachMemoryGraph::key)
+            return@mapIndexedNotNull null
+        }
+        val (remove, absent) = avoid.partition { item.fact(it.concept) == "remove" }
+        val liked = ingredients.count { it.value == "accept" && item.fact(it.concept) in setOf("contains", "remove") }
+        val classic = avoid.singleOrNull()?.concept == "coriander_leaf" && item.kind == "soup" &&
+            draft.overtime && draft.mealType == "dinner" && state.mealLearning != null
+        Option(index, price, item.kind == "soup" && soup == "prefer", liked,
+            remove.map(CoachMemoryGraph::key), absent.map(CoachMemoryGraph::key), classic)
     }
-    if (choices.isEmpty() && needsEvidence) throw MenuProblem("请核对这家店是否放香菜，能否去掉。")
+    if (choices.isEmpty() && unknown.isNotEmpty()) throw MenuProblem("请核对是否放${unknown.first()}，能否去掉。")
+    if (choices.isEmpty() && recheck) throw MenuProblem("这家店上次没有按要求做，请重新核对这道菜。")
     if (choices.isEmpty() && previous != null) throw MenuProblem("暂无其他已核对的匹配项，可改条件或手选。")
     if (choices.isEmpty()) throw MenuProblem("没有已核对的匹配项。请核对菜类、配料、冷热和预算，也可手选。")
-    val peers = if (choices.any { it.preferred }) choices.filter { it.preferred } else choices
-    val overtime = draft.overtime && draft.mealType == "dinner"
+    val classic = choices.filter { it.preferred }.ifEmpty { choices }.all { it.classic }
+    val peers = if (classic && choices.any { it.preferred }) choices.filter { it.preferred } else choices
     val trial = state.mealTrial.takeIf {
-        overtime && date == today && history?.available(state) == true &&
-            peers.all { it.avoid && draft.menu[it.index].kind == "soup" } && peers.any { it.remove } && peers.any { !it.remove }
+        classic && date == today && history?.available(state) == true &&
+            peers.any { it.remove } && peers.any { !it.remove }
     }
-    val best = peers.minWith(compareBy<Option> { trial != null && it.remove }.thenBy { it.price ?: Int.MAX_VALUE }.thenBy { it.index })
+    val best = peers.minWith(compareBy<Option> { (!classic || trial != null) && it.remove }
+        .thenByDescending { it.score + if (it.preferred) 1 else 0 }
+        .thenBy { it.price ?: Int.MAX_VALUE }.thenBy { it.index })
     val item = draft.menu[best.index]
-    val learning = state.mealLearning.takeIf { state.enabled && overtime && item.kind == "soup" && best.avoid }
+    val reminder = past.reminders.entries.firstOrNull { (_, names) -> names.any { it in best.removeNames } }
     val offer = MenuOffer(UUID.randomUUID().toString(), item.id, day, draft.mealType, key,
-        best.preferred, best.avoid, best.remove, learning, trial, at)
+        best.preferred, best.avoid, best.remove, state.mealLearning.takeIf { state.enabled }, trial, at,
+        best.removeNames, best.absent, draft.restaurant.trim(), item.label, reminder?.key, best.classic)
     val chosen = if (draft.selected == best.index && draft.name == item.label) draft else draft.choose(best.index)
     return copy(draft = chosen.copy(pick = offer.id, identity = "same", response = ""),
         offers = offers + offer, shownAt = shownAt ?: at)

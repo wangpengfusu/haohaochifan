@@ -33,7 +33,30 @@ internal data class WeeklyReview(
     val average: Int?, val finished: Int, val due: Int, val outcomes: Map<String, Int>,
     val missingPlan: Int, val recommendations: Int, val executed: Int, val pendingNutrition: Int,
     val feedback: Int, val comparison: MealComparison? = null, val legacy: Int = 0,
+    val orderSummary: String? = null,
 )
+
+internal fun orderSummary(
+    tasks: List<MealTask>, linked: Map<String, app.chompass.models.FoodEntry>, learning: String,
+    days: List<LocalDate>, zone: ZoneId,
+): String? {
+    val shown = tasks.flatMap { task -> task.offers.filter {
+        it.learning == learning && Instant.ofEpochMilli(it.shownAt).atZone(zone).toLocalDate() in days
+    } }.distinctBy { it.id }
+    if (shown.isEmpty()) return null
+    val selectedIds = shown.mapTo(mutableSetOf()) { it.id }
+    val selected = tasks.filter { it.selectedOffer in selectedIds && it.stage != MealStage.CLOSED }
+        .distinctBy { it.selectedOffer }
+    val responses = selected.filter { it.offer()?.remove == true && it.ateRecommendation(linked[it.entryId]) }
+        .map { (it.note ?: it.draft).response }
+    val done = responses.count { it == "ok" }
+    val noted = done + responses.count { it == "kitchen" }
+    val known = noted + responses.count { it == "forgot" }
+    val changed = selected.count { (it.note ?: it.draft).identity == "changed" }
+    fun ratio(n: Int, d: Int) = if (d == 0) "暂无" else "$n/$d"
+    return "选中建议 ${selected.size}/${shown.size} · 换菜 $changed\n" +
+        "写了备注 ${ratio(noted, known)} · 店家照做 ${ratio(done, noted)} · 结果未知 ${responses.size - known}"
+}
 
 internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday: LocalDate, today: LocalDate) = withFoodRead {
     val zone = ZoneId.systemDefault()
@@ -78,7 +101,8 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
     WeeklyReview(recorded.size, totals.size, partial, days.size - totals.size - partial - fasted, fasted,
         totals.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), results["完成"] ?: 0, results.values.sum(),
         results, missing, shown.size, eaten.size, eaten.count { it.stage == MealStage.NOTE }, feedback, comparison,
-        shown.count { it.offers.isEmpty() })
+        shown.count { it.offers.isEmpty() },
+        state.mealLearning?.takeIf { state.enabled }?.let { orderSummary(tasks, linked, it, days, zone) })
 }
 
 internal suspend fun PreferencesStore.adoptWelcome(history: PlanHistory) = plans.write("adopt") { state ->

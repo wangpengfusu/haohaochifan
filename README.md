@@ -1,5 +1,7 @@
 # 好好吃饭
 
+[![Android 自动检查](https://github.com/wangpengfusu/haohaochifan/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/wangpengfusu/haohaochifan/actions/workflows/android.yml)
+
 <img src="web/app/icons/luli.png" alt="好好吃饭的 AI 伙伴 Luli" width="120" />
 
 好好吃饭是一款本地优先的饮食与健身应用。你可以用照片记下一餐，和 AI 伙伴 Luli 商量一周怎么吃、怎么练，再到「今日摄入」和「健身计划」查看自己确认的目标和安排。
@@ -30,7 +32,7 @@
 
 模型通过结构化工具调用提出记餐、档案或计划修改。客户端校验参数并展示可编辑草案，用户确认后再写入本地的数据模块。含饮食目标的综合计划在同一事务内保存训练安排和营养目标，并清除待确认草案。若确认时草案已更新，客户端会要求重新确认。两个页面从同一份已确认计划取得各自需要的数据。[计划确认流程与双端回归](docs/PLAN_SYNC_REVIEW_2026-12-07.md)
 
-仓库提供营养估算评测入口，可以用标注样本比较不同模型和提示词在文字、照片及图文任务上的热量、蛋白质、碳水和脂肪误差。[营养估算评测框架](docs/FOOD_ACCURACY_BENCHMARK.md)
+Android 提供配对中餐评分器。照片和文字按上桌量评分，确认结果按实吃量评分。五类中餐共预留 20 份调试和 80 份盲测，仓库只提供空白采集模板与合成测试。真实达标率待采集、复核和实测。另有营养估算评测入口，可以用标注样本比较不同模型和提示词在文字、照片及图文任务上的热量、蛋白质、碳水和脂肪误差。[营养估算评测框架](docs/FOOD_ACCURACY_BENCHMARK.md)
 
 ### Luli 的六层记忆
 
@@ -46,8 +48,9 @@
 | **派生上下文** | 每轮按问题选择相关条目。客户端在上下文变化后隔离旧上下文的消息，并拦截基于旧上下文返回的回复。 |
 
 - **按问题检索。** 自由文本记忆先按分类、状态和有效期筛选，再按主题、中文相邻双字、英文词和预设别名匹配。单轮最多选 6 条，主题与正文合计最多 2,400 字符。用户可以查看最近一次成功请求送入模型的记忆条目。[检索规则与测试样例](docs/COACH_MEMORY_RETRIEVAL_V2.md)
-- **用本地知识图谱裁决冲突。** 对汤面、香菜、葱、姜和辣度的明确中文表达，客户端通过本地规则生成待确认提议。断言记录概念、取值、适用范围、来源编号和有效时间。规则处理重复、并存、临时覆盖和永久替代。确认时校验预期版本，以操作 ID 防止重复写入，并在同一事务保存断言与关系。[图谱实现与裁决规则](docs/COACH_MEMORY_GRAPH.md) · [共享评测样例](testdata/parity/coach_memory/graph-evaluation.json)
-- **由用户管理引用。** 在「设置 → 记忆管理」查看、修改、暂停或忘记记忆。更改会影响后续上下文，聊天和业务记录由各自入口管理。记忆保存在各端本机。开放语义提取、向量检索、跨场景经验复用和跨设备记忆同步处于规划阶段。[记忆存储与版本约定](docs/COACH_MEMORY_IMPLEMENTATION.md)
+- **在 Android 上添加任意食材。** 到「设置 → 记忆管理 → 添加食材偏好或别名」填写折耳根、别名鱼腥草和适用菜系贵州菜。也可在 Luli 中说「记住我的口味，吃贵州菜时我会避开折耳根」，核对模型提议，选仅这餐或长期保存。手填菜单的菜系需要与偏好一致。逐项核对不含、可去、含有或未知，任何需要避开且情况不明的食材都会让这道菜等待核对。开启选餐反馈后可记录忘写备注或店家未改，周回顾分开统计。
+- **用本地知识图谱裁决冲突。** 汤面、香菜、葱、姜和辣度保留本地快捷识别。断言记录概念、取值、适用范围、来源编号和有效时间。规则处理重复、并存、临时覆盖和永久替代。确认时校验预期版本，以操作 ID 防止重复写入，并在同一事务保存断言与关系。[图谱实现与裁决规则](docs/COACH_MEMORY_GRAPH.md) · [共享评测样例](testdata/parity/coach_memory/graph-evaluation.json)
+- **由用户管理引用。** 在「设置 → 记忆管理」查看、修改、暂停或忘记记忆。更改会影响后续上下文，聊天和业务记录由各自入口管理。记忆保存在各端本机。食材以外的开放语义提取、向量检索、跨场景经验复用和跨设备记忆同步处于规划阶段。[记忆存储与版本约定](docs/COACH_MEMORY_IMPLEMENTATION.md)
 
 ### Luli 的上下文设计
 
@@ -141,6 +144,21 @@ flowchart TD
 Android 原生客户端使用 **Kotlin、Jetpack Compose、Room 和 DataStore**。浏览器版使用 **Web Components、ES 模块和 IndexedDB**。两端分别在本机保存餐食任务、日记与计划，确认时核对记录版本，避免过期页面重复写入。浏览器版通过版本化离线资产清单加载应用，草稿可在离线重启后继续编辑。两端通过 JSON Schema 与共享样例验证可交换数据、记忆裁决和周回顾口径。[数据契约](contracts/README.md) · [项目架构](docs/PROJECT_MEMORY.md) · [客户端功能对照](docs/PARITY.md)
 
 ## 体验与开发
+
+### Android 验收
+
+推送代码或提交合并请求时，GitHub Actions 在 UTC 环境运行中餐评分器测试、Android JVM 单测、通用调试包构建和 Lint。按提交打开任务摘要可核对结果及本次 CI 调试包的 SHA-256。测试数量为零、出现跳过或缺少调试包时验收失败。运行附件包含评分器日志、按测试类统计的 JSON、JUnit 明细和 Lint 报告。真实模型准确度、称重盲测和真机体验单独报告。[Android 运行记录](https://github.com/wangpengfusu/haohaochifan/actions/workflows/android.yml)
+
+用 JDK 25、Python 3.11 以上及 Android SDK 36.1、Build Tools 36.0.0，在仓库根目录复现自动检查。
+
+```sh
+python3 -B -m unittest discover -s docs/benchmarks/food_accuracy -p 'test_chinese_meals.py' -v
+cd android
+TZ=UTC JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./gradlew --continue :app:testDebugUnitTest --rerun :app:assembleDebug
+TZ=UTC JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./gradlew :app:lintDebug
+```
+
+### 体验入口
 
 - **Android** 要求 Android 8.0 或更高版本。GitHub Releases 提供调试签名 APK 和校验文件 `SHA256SUMS`。[Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases)
 - **浏览器版** 在仓库根目录运行 `node web/serve.mjs`，访问 `http://localhost:8787/`。[浏览器版开发指南](web/README.md#dev-commands)
