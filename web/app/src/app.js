@@ -6,7 +6,6 @@ import "./components/coach-view.js";
 import "./components/barcode-scanner.js";
 import "./components/progress-view.js";
 import "./components/analyze-view.js";
-import "./components/onboarding-view.js";
 import "./components/welcome-view.js";
 import "./components/fitness-plan-view.js";
 import "./components/measurements-view.js";

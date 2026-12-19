@@ -3,7 +3,6 @@ import { openSheet } from "./ui/sheet.js";
 import { t } from "./i18n/index.js";
 
 const BANNER_DISMISSED_KEY = "chompass-install-banner-dismissed";
-const SHEET_SHOWN_KEY = "chompass-install-sheet-shown";
 
 /**
  * @typedef {{
@@ -276,56 +275,4 @@ export async function promptInstall() {
     showInstallHelpSheet();
     return false;
   }
-}
-
-/**
- * One-shot sheet after onboarding. Safe to call when already standalone or previously shown.
- */
-export function maybeShowPostOnboardingInstallSheet() {
-  if (isStandalone()) return;
-  if (localStorage.getItem(SHEET_SHOWN_KEY) === "1") return;
-  localStorage.setItem(SHEET_SHOWN_KEY, "1");
-
-  window.setTimeout(() => {
-    if (isStandalone()) return;
-
-    const { tip, stepsHtml, note } = installHelpContent();
-    const body = document.createElement("div");
-    body.className = "install-sheet-body";
-
-    let lead = tip;
-    if (deferredPrompt) {
-      lead = t("install.post_lead");
-    }
-
-    body.innerHTML = `
-      <p style="margin:0;">${lead}</p>
-      ${deferredPrompt ? "" : stepsHtml}
-      ${!deferredPrompt && note ? `<p class="install-note">${note}</p>` : ""}
-      <div class="btn-row" style="margin-top:0.4rem;">
-        ${
-          deferredPrompt
-            ? `<button type="button" class="btn btn--primary" data-install>${t("install.install")}</button>`
-            : ""
-        }
-        <a class="btn btn--ghost" href="#/settings?section=install" data-howto>${t("install.howto_link")}</a>
-        <button type="button" class="btn btn--ghost" data-skip>${deferredPrompt ? t("install.not_now") : t("install.got_it")}</button>
-      </div>
-    `;
-
-    const sheet = openSheet({ title: t("install.sheet_post_title"), body });
-
-    body.querySelector("[data-install]")?.addEventListener("click", async () => {
-      const ok = await promptInstall();
-      if (ok) sheet.close();
-    });
-
-    body.querySelector("[data-howto]")?.addEventListener("click", () => {
-      sheet.close();
-    });
-
-    body.querySelector("[data-skip]")?.addEventListener("click", () => {
-      sheet.close();
-    });
-  }, 450);
 }
