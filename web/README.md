@@ -1,5 +1,7 @@
 # 好好吃饭 PWA (dev notes)
 
+[在线体验好好吃饭 H5](https://wangpengfusu.github.io/haohaochifan/) · [查看 GitHub Pages 发布记录](https://github.com/wangpengfusu/haohaochifan/actions/workflows/pages.yml)
+
 Companion web app for 好好吃饭: diary logging, manual/photo/barcode food entry,
 Luli AI companion, progress, onboarding and settings. The PWA shares the Android
 diary and body-metrics export formats and runs on native Web Components.
@@ -16,6 +18,8 @@ as plain ES modules (`<script type="module">`). TypeScript provides
 inventory. The browser loads the source files directly.
 
 ## Dev commands
+
+在本机安装 Node.js 后，从本仓库根目录运行 `node web/serve.mjs`，再访问 `http://localhost:8787/`。点「打个招呼」后，底栏依次显示「Luli」「今日摄入」「健身计划」。
 
 Inside `devenv shell` (adds `node`/`tsc` to PATH):
 
@@ -56,7 +60,7 @@ Canonical matrix: [`docs/PARITY.md`](../docs/PARITY.md). Summary below for quick
 
 | Area | Notes |
 |------|--------|
-| Shell | Home / Progress / Coach / Settings nav, SVG icons, Compose-like tokens; **desktop (≥900px): left nav rail + `56rem` column** |
+| Shell | Centered floating bottom tabs for Luli, Daily intake and Fitness plan on mobile and desktop |
 | Home | Semicircle gauge, pref-driven nutrient tubes (default P/C/F/**Fiber**, count 4), meal glass cards, **week snap pager** (past + 8 weeks ahead), day swipe + **prev/next day buttons**, water **off by default** (goal 2000 ml), Add Food sheet (Photo/Note/Recents heroes), tap gauge → nutrition detail |
 | Food rows | Overflow sheet (edit / meal / favorite / share / duplicate / delete), swipe-left delete + undo, swipe-right **favorite**; pref-driven macro chips |
 | Entry | Manual, barcode (OFF + live reticle on Chromium), **in-app camera** + multi-photo review (≤10, all images to model), text/voice AI with phased wait overlay + single-flight lock → Review food / **Log**; **progressive meal draft**; expandable micros; Recents/Frequent/Favorites/Recipes; **manual active burn** |
@@ -66,16 +70,14 @@ Canonical matrix: [`docs/PARITY.md`](../docs/PARITY.md). Summary below for quick
 | Settings | Profile/goals (custom kcal + P/C/F)/optional nutrients/units+meal times/home tubes/speech language/data/AI/about; Install (pwa-only); Android-only note for HC/notifications/widgets/on-device LLM |
 | Coach | Broader read tools, persistent chat, glass proposals, SVG camera + Web Speech voice; propose_log_food micros; uses `primaryAiProvider` |
 | UI polish | Bottom sheets (drag-dismiss; **desktop: centered ≤32rem**) + glass dialogs; Manrope; reduced-motion; home date persisted across tabs; calorie hero eaten/goal/remaining; colored meal P/C/F chips (fiber when selected) |
-| Onboarding | Branded welcome, birthday/age, selection cards, optional body fat + goal BF, AI key step, building-plan animation, **editable** plan-ready targets |
-| Deploy | `deploy_pages.sh` rsyncs `web/app/` → `website/public/app/` |
+| Onboarding | Say hello to Luli to open the chat. Profile details are optional. |
+| Web build | Run `node web/build-release.mjs <output-directory>` from the repository root to generate a versioned static site. |
 
 **Defaults note:** New IndexedDB installs match Android (`showWater: false`, water 2000 ml, home tubes include fiber@30g, `aiFallbackEnabled: true`, Gemini fallback `gemini-3.5-flash-lite`, accent `system`, primary AI `gemini`, serving-unit inference `gramsOnly`). Existing installs keep stored prefs; optional nutrient goals deep-merge with Android defaults for missing keys.
 
 **Not ported (by design):** grounded entry WIP, on-device LLM, Health Connect measured burn,
 notifications, widgets. Localization: core UI surfaces via `lib/i18n/` (15 locales;
 see [`docs/LOCALIZATION.md`](../docs/LOCALIZATION.md)).
-
-Landing URL: `fitguy.codeberg.page/Chompass/app/` (linked from site nav + Download).
 
 After changing app resources, run `npm run offline --prefix web`, then
 `npm run offline:check --prefix web`. The generated `app/offline-manifest.js`
@@ -92,9 +94,8 @@ the Chrome executable for the shared data/offline and memory harness.
 
 ### Desktop layout
 
-At `min-width: 900px` the bottom tab bar becomes a **left nav rail**, `main.view`
-widens to `56rem`, and fixed chrome (FAB, coach composer, install banner, toasts)
-pins to the content column. Bottom sheets stay phone-height but cap at `32rem`
+At `min-width: 900px` the content column widens to `56rem` and the floating
+navigation stays at the bottom. Bottom sheets stay phone-height but cap at `32rem`
 wide and center. Camera/webcam UX still uses pointer/hover detection (not this
 breakpoint). Chromium (Chrome/Edge) is preferred for install + standalone windows;
 manifest `orientation` is `any` so desktop landscape works.

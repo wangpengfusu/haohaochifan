@@ -6,7 +6,7 @@
 
 好好吃饭是一款本地优先的饮食与健身应用。你可以用照片记下一餐，和 AI 伙伴 Luli 商量一周怎么吃、怎么练，再到「今日摄入」和「健身计划」查看自己确认的目标和安排。
 
-[下载 Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases) · [运行浏览器版](web/README.md#dev-commands) · [隐私说明](docs/PRIVACY.md)
+[在线体验 H5](https://wangpengfusu.github.io/haohaochifan/) · [下载 Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases) · [隐私说明](docs/PRIVACY.md)
 
 ## 作者与合作
 
@@ -161,5 +161,5 @@ TZ=UTC JAVA_TOOL_OPTIONS=-Duser.timezone=UTC ./gradlew :app:lintDebug
 ### 体验入口
 
 - **Android** 要求 Android 8.0 或更高版本。GitHub Releases 提供调试签名 APK 和校验文件 `SHA256SUMS`。[Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases)
-- **浏览器版** 在仓库根目录运行 `node web/serve.mjs`，访问 `http://localhost:8787/`。[浏览器版开发指南](web/README.md#dev-commands)
+- **浏览器版** [直接打开好好吃饭 H5](https://wangpengfusu.github.io/haohaochifan/)，点「打个招呼」进入 Luli。记录保存在当前浏览器中，在线版与本机预览各自保存数据。[本机运行说明](web/README.md#dev-commands)
 - **AI 功能** 使用你在客户端配置的阿里云百炼北京地域 API Key，调用量计入自己的账号。日记、计划和记忆默认保存在本机，调用云模型时会向百炼发送当次请求使用的输入和上下文。[百炼接入说明](docs/BAILIAN_MIGRATION.md) · [隐私说明](docs/PRIVACY.md)
