@@ -46,8 +46,6 @@ import java.time.LocalDate
 internal fun WelcomeStep() {
     // Welcome step per the brand study: mark, two-line headline with the second
     // line in the accent ("Track meals, / Stay balanced"), then the subtitle.
-    // This is the only surface that plays the mark's full intro
-    // (ring draw → needle turns → chomp → sway).
     Column(
         Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,

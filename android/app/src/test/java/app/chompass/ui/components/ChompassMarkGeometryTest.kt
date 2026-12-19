@@ -1,69 +1,45 @@
 package app.chompass.ui.components
 
 import android.app.Application
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.vector.PathParser
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import app.chompass.R
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/**
- * Guards the hard-coded mark geometry transcribed from `docs/brand/logo-system.html`.
- *
- * A malformed path constant is the only silent failure mode here: the Canvas would draw
- * nothing (or draw off-canvas) without any error, and the welcome intro would look like a
- * blank screen. Robolectric supplies the Android `Path` implementation the parser needs.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
 class ChompassMarkGeometryTest {
-    private fun bounds(d: String): Rect = PathParser().parsePathString(d).toPath().getBounds()
-
-    private fun Rect.isInsideBox() =
-        left >= 0f && top >= 0f && right <= ChompassMarkGeometry.Box && bottom <= ChompassMarkGeometry.Box
+    private val resources = RuntimeEnvironment.getApplication().resources
 
     @Test
-    fun ring_isNonEmptyAndFitsTheMarkBox() {
-        val ring = bounds(ChompassMarkGeometry.Ring)
-
-        assertTrue("ring is empty", ring.width > 0f && ring.height > 0f)
-        assertTrue("ring too small: $ring", ring.width > 100f && ring.height > 100f)
-        assertTrue("ring escapes the 200 box: $ring", ring.isInsideBox())
+    fun mascotPreservesTheWideLuliDrawing() {
+        val mascot = BitmapFactory.decodeResource(resources, R.drawable.luli_mascot)
+        assertTrue(mascot.width > 0)
+        assertEquals(300 * mascot.height, 260 * mascot.width)
     }
 
     @Test
-    fun needles_areNonEmptyAndInsideTheRing() {
-        val ring = bounds(ChompassMarkGeometry.Ring)
-
-        listOf(
-            "needleA" to ChompassMarkGeometry.NeedleA,
-            "needleB" to ChompassMarkGeometry.NeedleB,
-        ).forEach { (name, path) ->
-            val needle = bounds(path)
-            assertTrue("$name is empty", needle.width > 0f && needle.height > 0f)
-            assertTrue("$name escapes the 200 box: $needle", needle.isInsideBox())
-            assertTrue(
-                "$name reaches outside the ring: $needle vs $ring",
-                needle.left >= ring.left && needle.right <= ring.right &&
-                    needle.top >= ring.top && needle.bottom <= ring.bottom,
-            )
-        }
-    }
-
-    @Test
-    fun pivots_sitInsideTheRing() {
-        val ring = bounds(ChompassMarkGeometry.Ring)
-        listOf(
-            "needle pivot" to ChompassMarkGeometry.NeedlePivot,
-            "dial pivot" to ChompassMarkGeometry.DialPivot,
-        ).forEach { (name, pivot) ->
-            assertTrue(
-                "$name outside the ring: $pivot vs $ring",
-                pivot.x > ring.left && pivot.x < ring.right &&
-                    pivot.y > ring.top && pivot.y < ring.bottom,
-            )
+    fun launcherLayersFitTheAdaptiveSafeCircle() {
+        for (id in listOf(R.drawable.luli_splash, R.drawable.ic_launcher_monochrome)) {
+            val layer = BitmapFactory.decodeResource(resources, id)
+            assertEquals(layer.width, layer.height)
+            val center = layer.width / 2
+            val radius = layer.width * 33 / 108
+            assertTrue(Color.alpha(layer.getPixel(center, center)) > 0)
+            val pixels = IntArray(layer.width * layer.height)
+            layer.getPixels(pixels, 0, layer.width, 0, 0, layer.width, layer.height)
+            for ((index, pixel) in pixels.withIndex()) {
+                if (Color.alpha(pixel) == 0) continue
+                val dx = index % layer.width - center
+                val dy = index / layer.width - center
+                assertTrue(dx * dx + dy * dy <= radius * radius)
+            }
         }
     }
 }

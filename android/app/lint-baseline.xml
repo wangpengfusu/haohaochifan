@@ -10701,15 +10701,6 @@
     </issue>
 
     <issue
-        id="IconDuplicates"
-        message="The following unrelated icon files have identical contents: ic_launcher_foreground.png, ic_launcher_monochrome.png">
-        <location
-            file="src/main/res/drawable-nodpi/ic_launcher_monochrome.png"/>
-        <location
-            file="src/main/res/drawable-nodpi/ic_launcher_foreground.png"/>
-    </issue>
-
-    <issue
         id="ReportShortcutUsage"
         message="Calling this method indicates use of dynamic shortcuts, but there are no calls to methods that track shortcut usage, such as `pushDynamicShortcut` or `reportShortcutUsed`. Calling these methods is recommended, as they track shortcut usage and allow launchers to adjust which shortcuts appear based on activation history. Please see https://developer.android.com/develop/ui/views/launch/shortcuts/managing-shortcuts#track-usage"
         errorLine1="        ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)"

@@ -1,26 +1,19 @@
 #!/usr/bin/env python3
-"""Guard the brand tokens that are duplicated across surfaces.
-
-`docs/brand/logo-system.html` is the source of truth. `BrandPalette.kt` is its
-Kotlin transcription; the PWA CSS, the PWA mark gradients and the site CSS each
-carry a subset by hand. That duplication already drifted once (the PWA kept the
-pre-brand teal values and the site ambient kept a teal-green field), so this
-check pins the pairs that must stay byte-identical.
-
-Run from the repo root; stdlib only.
-"""
+"""Check shared palette tokens and Luli artwork across clients (stdlib only)."""
 
 from __future__ import annotations
 
 import re
 import sys
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 
 PALETTE = ROOT / "android/app/src/main/java/app/chompass/ui/theme/BrandPalette.kt"
 PWA_CSS = ROOT / "web/app/css/main.css"
-PWA_INDEX = ROOT / "web/app/index.html"
+PWA = ROOT / "web/app"
+RES = ROOT / "android/app/src/main/res"
 SITE_CSS = ROOT / "website/assets/css/main.css"
 SITE_MARK = ROOT / "website/layouts/partials/mark.html"
 
@@ -44,26 +37,6 @@ def hex6(value: str) -> str:
 def kotlin_val(source: str, name: str) -> str | None:
     match = re.search(rf"val {re.escape(name)} = Color\(0xFF([0-9A-Fa-f]{{6}})\)", source)
     return hex6(match.group(1)) if match else None
-
-
-def kotlin_ramp(source: str, name: str, palette: dict[str, str]) -> list[str] | None:
-    """Stops of a `listOf(offset to Colour, ...)` gradient, in order."""
-    block = re.search(rf"val {name}: List<Pair<Float, Color>> = listOf\((.*?)\n    \)", source, re.S)
-    if not block:
-        return None
-    body = block.group(1)
-    stops: list[str] = []
-    for offset, token in re.findall(r"([0-9.]+f) to (.+?)(?:,|\n|$)", body):
-        token = token.strip()
-        literal = re.fullmatch(r"Color\(0xFF([0-9A-Fa-f]{6})\)", token)
-        if literal:
-            stops.append(hex6(literal.group(1)))
-        elif token in palette:
-            stops.append(palette[token])
-        else:
-            failures.append(f"BrandPalette.{name}: unknown colour token {token!r} at {offset}")
-            return None
-    return stops
 
 
 def css_blocks(source: str, selector: str) -> list[str]:
@@ -101,27 +74,8 @@ def css_root_value(source: str, selector: str, prop: str) -> str | None:
     return css_value(blocks[0], prop) if blocks else None
 
 
-def css_decl(source: str, selector: str, prop: str) -> str | None:
-    blocks = css_blocks(source, selector)
-    if not blocks:
-        return None
-    value = re.search(rf"(?m)^\s*{re.escape(prop)}:\s*([^;]+);", blocks[0])
-    return value.group(1).strip() if value else None
-
-
 def css_accent_value(source: str, accent: str, prop: str) -> str | None:
     return css_root_value(source, f':root[data-accent="{accent}"]', prop)
-
-
-def gradient_stops(source: str, gradient_id: str) -> list[str] | None:
-    block = re.search(
-        rf'<linearGradient id="{re.escape(gradient_id)}"(.*?)</linearGradient>',
-        source,
-        re.S,
-    )
-    if not block:
-        return None
-    return [hex6(stop) for stop in re.findall(r'stop-color="(#[0-9A-Fa-f]{6})"', block.group(1))]
 
 
 def expect(label: str, actual: str | None, expected: str) -> None:
@@ -131,20 +85,37 @@ def expect(label: str, actual: str | None, expected: str) -> None:
         failures.append(f"{label}: {actual} != {expected}")
 
 
-def expect_token(label: str, actual: str | None, expected: str) -> None:
-    """Compare a token reference (e.g. `var(--bg)`), not a colour literal."""
-    if actual is None:
-        failures.append(f"{label}: not found")
-    elif re.sub(r"\s+", "", actual).lower() != re.sub(r"\s+", "", expected).lower():
-        failures.append(f"{label}: {actual} != {expected}")
+def check_icons() -> None:
+    for page in ("index.html", "demo.html", "companion-review.html"):
+        if 'href="./icons/luli-favicon.png"' not in read(PWA / page):
+            failures.append(f"{page}: expected the Luli favicon")
+    if "img/logo.png" not in read(SITE_MARK):
+        failures.append("Website header must use the Luli logo")
+
+    for app_file, other in (
+        ("icons/luli.png", RES / "drawable-nodpi/luli_mascot.png"),
+        ("icons/luli-favicon.png", ROOT / "website/static/img/favicon.png"),
+        ("favicon.ico", ROOT / "website/static/favicon.ico"),
+        ("icons/icon-512.png", ROOT / "metadata/en-US/images/icon.png"),
+    ):
+        app_asset = PWA / app_file
+        if not app_asset.is_file() or not other.is_file() or app_asset.read_bytes() != other.read_bytes():
+            failures.append(f"{app_file}: missing or different from {other.relative_to(ROOT)}")
+
+    drawable = "{http://schemas.android.com/apk/res/android}drawable"
+    for icon in (RES / "mipmap-anydpi-v26").glob("ic_launcher*.xml"):
+        adaptive = ET.parse(icon)
+        for layer, name in (("foreground", "luli_splash"), ("monochrome", "ic_launcher_monochrome")):
+            node = adaptive.find(layer)
+            if node is None or node.get(drawable) != f"@drawable/{name}":
+                failures.append(f"{icon.name}: expected {name} on {layer}")
 
 
 def main() -> int:
     palette_src = read(PALETTE)
     pwa_css = read(PWA_CSS)
-    pwa_index = read(PWA_INDEX)
     site_css = read(SITE_CSS)
-    site_mark = read(SITE_MARK)
+    check_icons()
 
     palette = {
         name: value
@@ -157,7 +128,6 @@ def main() -> int:
             "Fig300",
             "Fig500",
             "Fig600",
-        "Fig900",
             "Fig900",
             "Ink",
             "Cream",
@@ -185,13 +155,6 @@ def main() -> int:
     missing = required - palette.keys()
     for name in sorted(missing):
         failures.append(f"BrandPalette.{name}: missing from {PALETTE.relative_to(ROOT)}")
-
-    ripened = kotlin_ramp(palette_src, "Ripened", palette)
-    ripened_glow = kotlin_ramp(palette_src, "RipenedGlow", palette)
-    if ripened is None:
-        failures.append("BrandPalette.Ripened: could not parse stops")
-    if ripened_glow is None:
-        failures.append("BrandPalette.RipenedGlow: could not parse stops")
 
     # --- PWA accent roles ---------------------------------------------------
     if palette:
@@ -233,40 +196,10 @@ def main() -> int:
                 palette["Peach700"],
             )
             expect(f"PWA light block {index} --focus", css_value(body, "focus"), "316B52")
-            expect(f"PWA light block {index} --mark-needle-a", css_value(body, "mark-needle-a"), palette["Ink"])
-            expect_token(f"PWA light block {index} --mark-hub", css_value(body, "mark-hub"), "var(--bg)")
-            expect(f"PWA light block {index} --mark-pin", css_value(body, "mark-pin"), palette["Ink"])
-
-    # --- PWA mark gradients + palette (root = plum ground) -----------------
-    expect("PWA --mark-needle-a (dark)", css_root_value(pwa_css, ":root", "mark-needle-a"), palette["Cream"])
-    expect("PWA --mark-needle-b (dark)", css_root_value(pwa_css, ":root", "mark-needle-b"), "FFC9A8")
-    expect("PWA --mark-pin (dark)", css_root_value(pwa_css, ":root", "mark-pin"), palette["Cream"])
-    expect_token("PWA --mark-hub (dark)", css_root_value(pwa_css, ":root", "mark-hub"), "var(--bg)")
-    if ripened:
-        expect_gradient = gradient_stops(pwa_index, "cp-mark-ripened-light")
-        if expect_gradient is None:
-            failures.append("PWA cp-mark-ripened-light: gradient not found")
-        elif [hex6(c) for c in expect_gradient] != ripened:
-            failures.append(f"PWA cp-mark-ripened-light: {expect_gradient} != {ripened}")
-    if ripened_glow:
-        expect_gradient = gradient_stops(pwa_index, "cp-mark-ripened-glow")
-        if expect_gradient is None:
-            failures.append("PWA cp-mark-ripened-glow: gradient not found")
-        elif [hex6(c) for c in expect_gradient] != ripened_glow:
-            failures.append(f"PWA cp-mark-ripened-glow: {expect_gradient} != {ripened_glow}")
-
     # --- site --------------------------------------------------------------
     if palette:
         expect("site --brand-peach", css_root_value(site_css, ":root", "brand-peach"), palette["Peach300"])
         expect("site --teal", css_root_value(site_css, ":root", "teal"), palette["Fig300"])
-        expect("site mark needle A", css_decl(site_css, ".chompass-mark__needle-a", "fill"), palette["Cream"])
-        if ripened_glow:
-            site_stops = gradient_stops(site_mark, "chompass-mark-glow")
-            if site_stops is None:
-                failures.append("site chompass-mark-glow: gradient not found")
-            elif [hex6(c) for c in site_stops] != ripened_glow:
-                failures.append(f"site chompass-mark-glow: {site_stops} != {ripened_glow}")
-
     if failures:
         print("Brand token check FAILED:", file=sys.stderr)
         for failure in failures:

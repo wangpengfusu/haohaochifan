@@ -87,7 +87,7 @@ export function buildRelease(output, previous, source = sourceRoot) {
   writeFileSync(join(output, "offline-manifest.js"), "self.offlineManifest = " + manifest + ";\n");
   writeFileSync(join(output, "sw.js"), worker.replace('importScripts("./offline-manifest.js");', "self.offlineManifest = " + manifest + ";"));
   // The website demo is a separate page with its own module entry and throwaway database.
-  for (const path of ["demo.html", "companion-review.html", "src", "css", "icons", "fonts", "vendor"]) {
+  for (const path of ["demo.html", "companion-review.html", "favicon.ico", "src", "css", "icons", "fonts", "vendor"]) {
     cpSync(join(source, path), join(output, path), { recursive: true, filter: path => !path.endsWith("__tests__") });
   }
   return metadata;

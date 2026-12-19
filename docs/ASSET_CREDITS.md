@@ -24,29 +24,18 @@ The optional packs in Settings → Food & Entry → Offline product data are sep
 
 ## App icon
 
-The 好好吃饭 mark — a bitten compass ring with a two-facet needle pointing into the bite — is original artwork by fitguy, distinct from upstream Fud AI artwork (which was provided by the original project owner). Geometry, palette, and motion are transcribed from the design study [`brand/logo-system.html`](brand/logo-system.html), which is the reference for the mark.
+The current icon uses the mint-green Luli artwork selected on 2026-12-14. The [vector drawing](../scripts/assets/chompass_icon_mark.svg) matches the [in-app character](../web/app/icons/luli.png). The earlier compass artwork was created by fitguy for Chompass.
 
-`scripts/assets/build_icon_mark.py` emits the three mark SVGs (light, noir, mask) plus the BIMI logo `website/static/bimi/logo.svg`; `scripts/generate_icons.py` then emits the launcher density set, adaptive layers, splash marks, and the PWA/website/store-listing icons (via `resvg`). The script also writes a generated brand preview (`scripts/好好吃饭_icon_master.png`); edit the SVG, not the PNG. The default brand is a cream `#FFF6EC` tile carrying the Ripened ring `#FFD9C2 → #FF9A6C → #E0685E → #8C2E4A` with the ink needle. Plum (the default accent) and Peach share that icon, so changing the default accent needs no asset regeneration.
+Run these commands from the repository root with Pillow, resvg, a CJK font and the web development dependencies installed.
 
-On API 31+ the splash icon is an `AnimatedVectorDrawable` that follows the study's intro: the ring
-trims in over 900 ms, the needle spins three turns (1.45 s) and the dial chomps at 1.08 s. Pre-31
-keeps the static PNG, so an old device can never show an empty ring. The animation is decorative
-only — it is never a gate on the first frame, so a fast launch may dismiss the splash mid-spin.
+```sh
+python3 scripts/generate_icons.py
+python3 scripts/generate_og_image.py
+npm run offline --prefix web
+python3 scripts/check_brand_tokens.py
+```
 
-The noir (glow) variant is the dark-ground asset: app dark scheme, night splash, and the site
-header/OG mark. Tiles come as a pair on Android: the launcher light tiles (brand, themed accents,
-favicon, PWA, BIMI) carry the light mark on cream, and the Android night launcher
-(`LauncherBrandDark`, `ic_launcher_brand_dark`) carries the RipenedGlow mark on the plum tile
-(`#170E16`), enabled by `AndroidAppIconManager` when the system is in night mode and a brand-tile
-alias owns the launcher. Accent tiles have no dark variants. The tab
-icon (`favicon.svg` served first, plus `favicon.ico` / `img/favicon.png`) is the mark on the
-cream tile with one tab-size simplification: the needle's two facets collapse into a solid ink
-silhouette, because below ~32px the slivers just anti-alias into a smudge. The tile is opaque,
-so one asset serves light and dark tab bars. The needleless ring glyph lives at `img/ring.svg`
-(single Ripened mid tone `#E0685E`, t=0.68) for the repo README, where the transparent ring
-floats on the host's light/dark theme.
-
-On Android API 26+, home-screen icons use adaptive XML (`mipmap-anydpi-v26`) with a cream or theme-gradient background, a safe-zone foreground logo, and a monochrome layer so the system icon-shape mask and Material You themed icons apply. PWA and store listing icons remain pre-shaped squircles.
+The icon generator builds the website vectors, small browser mark, PWA and store tiles and Android launcher layers. Android launcher backgrounds come from the adaptive XML files. The monochrome layer uses alpha cutouts for the facial details. See the [icon previews](brand/logo-system.html).
 
 ## Display numerals
 

@@ -90,7 +90,7 @@ import { applyPhase, removePhase, validatePhase, phaseAdherence, MAX_SPAN_DAYS }
 import { applyingAiGoalsToPlan } from "../lib/chompass-core/macro-plan-edit.js";
 import { refreshGoalJournal } from "../lib/goal-journal-store.js";
 import { escapeHtml, escapeAttr } from "../lib/ui/html.js";
-import { brandMarkSvg, brandWordmark } from "../lib/brand-mark.js";
+import { brandMark, brandWordmark } from "../lib/brand-mark.js";
 import { todayIso, shiftDate } from "../lib/date.js";
 import { chevronRight } from "../lib/icons.js";
 
@@ -2157,7 +2157,7 @@ export class SettingsView extends HTMLElement {
     this.innerHTML = `
       ${subpageBar(t("settings.hub.about"), { backHref: SETTINGS_PARENT.about })}
       <div class="brand-lockup">
-        ${brandMarkSvg({ idle: true })}
+        ${brandMark({ idle: true })}
         ${brandWordmark()}
         <p class="brand-lockup__tagline">${t("settings.about.brand_tagline")}</p>
         <p class="brand-lockup__version">${t("settings.about.author")}</p>

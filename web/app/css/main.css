@@ -29,12 +29,6 @@
   --line: rgba(251, 240, 244, 0.12);
   --focus: #dceee2;
   --danger: #e08585;
-  /* Brand mark on the plum ground: the study's Ripened *glow* variant. */
-  --mark-ring: url(#cp-mark-ripened-glow);
-  --mark-needle-a: #fff6ec;
-  --mark-needle-b: #ffc9a8;
-  --mark-hub: var(--bg);
-  --mark-pin: #fff6ec;
   --nav-pill: #316b52;
   --nav-icon-active: #f8faf6;
   --nav-bar: #1c2922;
@@ -98,12 +92,6 @@
     --accent-text: var(--accent-light);
     --brand-peach: #c44428;
     --focus: #316b52;
-    /* Brand mark on cream: the study's Ripened light variant. */
-    --mark-ring: url(#cp-mark-ripened-light);
-    --mark-needle-a: #1c131a;
-    --mark-needle-b: #4a3346;
-    --mark-hub: var(--bg);
-    --mark-pin: #1c131a;
     --nav-pill: #dceee2;
     --nav-icon-active: #233f38;
     --nav-bar: #fffefb;
@@ -123,12 +111,6 @@
   --accent-text: var(--accent-light);
   --brand-peach: #c44428;
   --focus: #316b52;
-  /* Brand mark on cream: the study's Ripened light variant. */
-  --mark-ring: url(#cp-mark-ripened-light);
-  --mark-needle-a: #1c131a;
-  --mark-needle-b: #4a3346;
-  --mark-hub: var(--bg);
-  --mark-pin: #1c131a;
   --nav-pill: #dceee2;
   --nav-icon-active: #233f38;
   --nav-bar: #fffefb;
@@ -5381,82 +5363,31 @@ body.camera-open {
   }
 }
 
-/* —— Brand mark ————————————————————————————————————————————————
-   The study's mark, motion and wordmark (docs/brand/logo-system.html). The
-   palette lives in the theme tokens above: Ripened on cream, RipenedGlow on
-   plum, so `stroke`/`fill` follow the ground without a second markup path. */
+/* Luli */
 .brand-mark {
   display: block;
   width: var(--mark-size, 120px);
   height: var(--mark-size, 120px);
-  overflow: visible;
+  object-fit: contain;
 }
 
-.brand-mark__ring {
-  fill: none;
-  stroke: var(--mark-ring);
-  stroke-width: 16;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.brand-mark__needle-a { fill: var(--mark-needle-a); }
-.brand-mark__needle-b { fill: var(--mark-needle-b); }
-.brand-mark__hub { fill: var(--mark-hub); }
-.brand-mark__pin { fill: var(--mark-pin); }
-
-.brand-mark__dial,
-.brand-mark__sway,
-.brand-mark__needle { transform-box: view-box; }
-.brand-mark__dial { transform-origin: 142px 56px; }
-.brand-mark__sway,
-.brand-mark__needle { transform-origin: 100px 100px; }
-
-/* The study's 1.6 s intro, then the idle loop. */
-@keyframes cp-mark-draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
-@keyframes cp-mark-needle {
-  0% { transform: rotate(-1080deg) } 55% { transform: rotate(26deg) }
-  70% { transform: rotate(-11deg) } 82% { transform: rotate(5deg) }
-  92% { transform: rotate(-2deg) } 100% { transform: rotate(0deg) }
-}
-@keyframes cp-mark-chomp {
-  0% { transform: scale(1, 1) } 22% { transform: scale(.955, 1.042) }
-  50% { transform: scale(1.028, .976) } 74% { transform: scale(.993, 1.006) }
-  100% { transform: scale(1, 1) }
-}
-@keyframes cp-mark-ring-pulse {
-  0% { stroke-width: 16 } 30% { stroke-width: 18.4 }
-  62% { stroke-width: 15.2 } 100% { stroke-width: 16 }
-}
-@keyframes cp-mark-sway {
-  0%, 100% { transform: rotate(0deg) } 28% { transform: rotate(2.4deg) }
-  62% { transform: rotate(-2.1deg) }
-}
 @keyframes cp-mark-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes cp-mark-float {
   0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) }
 }
 
-.brand-mark--intro .brand-mark__ring {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation:
-    cp-mark-draw .9s cubic-bezier(.65, 0, .35, 1) .12s both,
-    cp-mark-ring-pulse .55s cubic-bezier(.34, 1.56, .64, 1) 1.08s both;
-}
-.brand-mark--intro .brand-mark__needle { animation: cp-mark-needle 1.45s cubic-bezier(.22, 1, .36, 1) .18s both; }
-.brand-mark--intro .brand-mark__dial { animation: cp-mark-chomp .55s cubic-bezier(.34, 1.56, .64, 1) 1.08s both; }
-.brand-mark--intro .brand-mark__sway { animation: cp-mark-sway 7s ease-in-out 2.1s infinite; }
-.brand-mark--intro { animation: cp-mark-in .45s ease both, cp-mark-float 7s ease-in-out infinite; }
-.brand-mark--idle .brand-mark__sway { animation: cp-mark-sway 7s ease-in-out infinite; }
+.brand-mark--intro { animation: cp-mark-in .45s ease both; }
 .brand-mark--idle { animation: cp-mark-float 7s ease-in-out infinite; }
+.brand-mark--intro.brand-mark--idle {
+  animation: cp-mark-in .45s ease both, cp-mark-float 7s ease-in-out infinite;
+}
 
 .wordmark {
   font-weight: 600;
   white-space: nowrap;
 }
 
-/* About: mark above wordmark, standing sway (no intro). */
+/* About */
 .brand-lockup {
   display: flex;
   flex-direction: column;
@@ -5502,15 +5433,7 @@ body.camera-open {
     transition: none !important;
   }
 
-  /* The mark starts at rest: full ring, needle on the bite, no float/sway. */
-  .brand-mark,
-  .brand-mark__dial,
-  .brand-mark__needle,
-  .brand-mark__sway,
-  .brand-mark__ring {
-    animation: none !important;
-  }
-  .brand-mark__ring { stroke-dashoffset: 0 !important; }
+  .brand-mark { animation: none !important; }
 }
 
 

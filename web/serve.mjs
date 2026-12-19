@@ -12,7 +12,7 @@ const MIME = {
   ".html": "text/html", ".js": "application/javascript", ".css": "text/css",
   ".json": "application/json",
   ".webmanifest": "application/manifest+json",
-  ".png": "image/png", ".svg": "image/svg+xml",
+  ".ico": "image/x-icon", ".png": "image/png", ".svg": "image/svg+xml",
   ".wasm": "application/wasm",
 };
 

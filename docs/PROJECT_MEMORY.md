@@ -180,6 +180,8 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 
 用户选用交互设计稿中浅绿皮毛、浅黄耳朵、额头带星星的大耳朵原图。Android 的欢迎、对话、餐卡和健身计划共用 [Luli 资源](../android/app/src/main/res/drawable-nodpi/luli_mascot.png)，默认绿色桌面图标使用带透明边距的同款图。PWA 和 GitHub README 共用 [同一张 PNG](../web/app/icons/luli.png)，PWA 离线清单随图片更新。现有食物头套继续叠加在角色图上。
 
+2026-12-19，浏览器标签、安装图标、官网、分享图、应用商店和 Android 各启动器主题统一使用薄荷绿 Luli。[图标脚本](../scripts/generate_icons.py) 从[矢量原图](../scripts/assets/chompass_icon_mark.svg)生成素材，浏览器小图标使用加粗的头像。更新命令见[素材说明](ASSET_CREDITS.md#app-icon)。
+
 ## Luli 形象与启动欢迎页（2026-12-07）
 
 用户体验整合包后要求恢复启动欢迎页，将舟舟改名 Luli，并使用本次提供的浅棕色、蓝色爱心耳朵手绘原图。Android 和 PWA 使用同一裁切去纸底的 PNG 资产，Android 原生启动图也使用 Luli。普通冷启动再次展示欢迎页，打招呼后进入聊天，已完成的连接及聊天历史继续保留；已有用户的系统快捷入口和直接业务链接按原目标进入。Web 在普通页面重新加载时重新展示欢迎页，当前页面内切换 Tab 不触发欢迎。
