@@ -36,6 +36,13 @@ internal data class WeeklyReview(
     val orderSummary: String? = null,
 )
 
+internal fun MealTask.shownInWeek(days: List<LocalDate>, zone: ZoneId, learning: String?): Boolean {
+    fun inWeek(time: Long) = Instant.ofEpochMilli(time).atZone(zone).toLocalDate() in days
+    if (shownAt?.let(::inWeek) == true) return true
+    val selected = offer() ?: return false
+    return learning != null && selected.learning == learning && inWeek(selected.shownAt)
+}
+
 internal fun orderSummary(
     tasks: List<MealTask>, linked: Map<String, app.chompass.models.FoodEntry>, learning: String,
     days: List<LocalDate>, zone: ZoneId,
@@ -95,14 +102,15 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
     }
     val state = CoachMemoryRepository(this).current()
     val compare = state.enabled && state.mealLearning != null && today in days
-    val linked = linkedMeals(if (compare) tasks else shown)
+    val learning = state.mealLearning.takeIf { state.enabled }
+    val linked = linkedMeals(if (compare) tasks else tasks.filter { it.shownInWeek(days, zone, learning) })
     val eaten = shown.filter { it.ateRecommendation(linked[it.entryId]) }
     val comparison = if (compare) mealComparison(tasks, linked, state, today) else null
     WeeklyReview(recorded.size, totals.size, partial, days.size - totals.size - partial - fasted, fasted,
         totals.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), results["完成"] ?: 0, results.values.sum(),
         results, missing, shown.size, eaten.size, eaten.count { it.stage == MealStage.NOTE }, feedback, comparison,
         shown.count { it.offers.isEmpty() },
-        state.mealLearning?.takeIf { state.enabled }?.let { orderSummary(tasks, linked, it, days, zone) })
+        learning?.let { orderSummary(tasks, linked, it, days, zone) })
 }
 
 internal suspend fun PreferencesStore.adoptWelcome(history: PlanHistory) = plans.write("adopt") { state ->

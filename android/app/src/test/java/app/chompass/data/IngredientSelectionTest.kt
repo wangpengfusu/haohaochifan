@@ -193,6 +193,9 @@ class IngredientSelectionTest {
         val result = requireNotNull(orderSummary(tasks, emptyMap(), "batch", days, ZoneId.systemDefault()))
         assertTrue(result.contains("写了备注 2/3 · 店家照做 1/2 · 结果未知 1"))
         assertNull(orderSummary(tasks, emptyMap(), "changed", days, ZoneId.systemDefault()))
+        val firstSeenLastWeek = order("ok").copy(shownAt = now.minusSeconds(7 * 86400L).toEpochMilli())
+        assertTrue(firstSeenLastWeek.shownInWeek(days, ZoneId.systemDefault(), "batch"))
+        assertFalse(firstSeenLastWeek.shownInWeek(days, ZoneId.systemDefault(), "expired"))
         val removed = order("kitchen").copy(stage = MealStage.EATEN, entryId = "deleted", note = null)
         assertTrue(pastOrders(listOf(removed), "batch", emptyMap()).checkAgain.isEmpty())
     }
