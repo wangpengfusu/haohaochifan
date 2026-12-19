@@ -312,13 +312,12 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
 
             MealPanel(container, java.time.LocalDate.now(), mealRequest,
                 onOpened = { composer.sent(); mealRequest = null }, onDiary = onDiary) { pending, record, menu, notice ->
-                val prompt = if (ui.connected && guide?.stage == CoachGuide.Stage.DONE) {
+                val prompt = if (ui.connected && guide?.stage == CoachGuide.Stage.DONE &&
+                    composer.text.isBlank() && composer.image == null) {
                     ui.suggestions.firstOrNull {
                         it !is CoachPromptChip.Builtin || it.id != "doing_this_week" || plan != null
-                    }
+                    }?.asInputTag { sendCurrentDraft(it) }
                 } else null
-                val tags = if (pending != null) listOf(pending, record)
-                    else listOf(record, prompt?.asInputTag { sendCurrentDraft(it) } ?: menu)
                 InputBar(
                     value = composer.text,
                     onValueChange = { composer.text = it },
@@ -327,14 +326,17 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
                     imageLoading = composer.loading,
                     imageError = composer.error,
                     onPickImage = {
+                        hideKeyboard()
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    onCaptureImage = { openCamera() },
+                    onCaptureImage = { hideKeyboard(); openCamera() },
+                    onRecommend = { sendCurrentDraft("下一餐不知道吃什么，Luli 能根据我的口味推荐一下吗？") },
                     onRemoveImage = { composer.removeImage() },
                     onSend = { sendCurrentDraft() },
                     connected = ui.connected,
-                    tags = tags.map { tag -> tag.copy(action = { hideKeyboard(); tag.action() }) },
-                    onMenuMeal = { hideKeyboard(); menu.action() },
+                    menuItems = listOfNotNull(record, menu, pending, prompt).map { item ->
+                        item.copy(action = { hideKeyboard(); item.action() })
+                    },
                     notice = notice,
                 )
             }

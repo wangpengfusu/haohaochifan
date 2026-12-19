@@ -30,7 +30,7 @@ const CONVERSATION_REQUESTS = {
   "pause-plan": "我想暂停训练，请保留已有饮食目标和训练内容，生成待确认草案。",
   "resume-plan": "我想恢复当前训练计划，请保留饮食目标和安排，生成待确认草案。",
 };
-const CAMERA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM4 5h3.2l1.4-1.8c.2-.3.5-.4.8-.4h5.2c.3 0 .6.1.8.4L16.8 5H20c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2zm8 13c2.8 0 5-2.2 5-5s-2.2-5-5-5-5 2.2-5 5 2.2 5 5 5z"/></svg>`;
+const CAMERA_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM4 5h3.2l1.4-1.8c.2-.3.5-.4.8-.4h5.2c.3 0 .6.1.8.4L16.8 5H20c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V7c0-1.1.9-2 2-2zm8 13c2.8 0 5-2.2 5-5s-2.2-5-5-5-5 2.2-5 5 2.2 5 5 5z"/></svg>`;
 
 // Session-only draft. Never save credentials or unsubmitted photos to local storage.
 let retainedDraft = null;
@@ -78,6 +78,10 @@ export class CoachView extends HTMLElement {
     if (appPrefs.aiFeaturesEnabled === false) this.activeProvider = null;
     if (!this.isConnected) return;
     this.connection = new AbortController();
+    window.addEventListener("click", event => {
+      const menu = this.querySelector(".coach-attach-menu[open]");
+      if (menu && event.target instanceof Node && !menu.contains(event.target)) menu.removeAttribute("open");
+    }, { signal: this.connection.signal });
     this._memoryChanged = () => { this.memorySources = []; this.pendingProposals = []; this.memoryProposal = null; if (!this.sending) this.render(); };
     window.addEventListener("coach-memory-changed", this._memoryChanged);
     this.render();
@@ -109,28 +113,20 @@ export class CoachView extends HTMLElement {
     window.removeEventListener("coach-memory-changed", this._memoryChanged);
   }
 
-  bindMealTags() {
+  bindComposerMenu() {
     const composer = this.querySelector("#coach-form");
-    const editor = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (composer.querySelector("#coach-text"));
-    const tags = composer.querySelector("meal-panel[coach]");
-    editor.addEventListener("input", () => {
-      tags.toggleAttribute("hidden", this.sending || this.photoLoading || !!this.photo || editor.value.trim() !== "");
+    const menu = composer.querySelector("details");
+    menu.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        menu.removeAttribute("open");
+        menu.querySelector("summary").focus();
+      }
     });
-    tags.addEventListener("click", event => {
+    menu.addEventListener("click", event => {
       const button = event.target instanceof Element && event.target.closest("button");
       if (!button) return;
-      editor.blur();
+      menu.removeAttribute("open");
       if (button.matches('[data-act="week"]')) void this.onSend(event, "我这周表现如何？");
-    });
-    composer.querySelector("[data-menu-meal]").addEventListener("click", async () => {
-      if (this.sending || this.photoLoading) return;
-      composer.querySelector(".coach-attach-menu").removeAttribute("open");
-      editor.blur();
-      try {
-        await fromCoach("拍菜单选餐", null);
-      } catch {
-        if (composer.isConnected) composer.querySelector("#coach-status").textContent = "餐食读取失败，请重试。";
-      }
     });
   }
 
@@ -149,21 +145,29 @@ export class CoachView extends HTMLElement {
     const stage = this.guide.stage === "profile" && this.fullProfile ? "plan" : this.guide.stage;
     const askDetails = this.activeProvider && stage === "profile" && !this.pendingProposals.some(p => p.name === "propose_profile_details");
     const askPlan = this.activeProvider && stage === "plan" && !this.hasPlan && !this.planDraft;
+    const busy = this.sending || this.photoLoading;
+    const menu = `<details class="coach-attach-menu" ${busy ? "inert" : ""}>
+      <summary class="coach-icon-button" aria-label="${this.activeProvider ? "添加图片或打开餐食操作" : "更多餐食操作"}">＋</summary>
+      <div>
+        ${this.activeProvider ? `<button type="button" data-pick-photo>相册选图</button>
+          <button type="button" data-take-photo hidden>拍照</button>` : ""}
+        <meal-panel coach></meal-panel>
+        ${this.activeProvider && this.hasPlan && stage === "done" ? '<button type="button" data-act="week">周回顾</button>' : ""}
+      </div>
+    </details>`;
     if (!this.activeProvider) {
       this.innerHTML = `<food-companion></food-companion>
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input coach-composer" id="coach-form">
-          <meal-panel coach ${this.sending ? "hidden" : ""}></meal-panel>
           <div class="coach-composer-row">
-            <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="更多餐食操作">＋</summary>
-              <div><button type="button" data-menu-meal>拍菜单选餐</button></div></details>
+            ${menu}
             <input id="coach-text" type="password" aria-label="百炼 Key" placeholder="百炼 Key" autocomplete="off" spellcheck="false" ${this.sending?"disabled":""}>
             <button class="coach-send" type="submit" aria-label="发送" ${this.sending?"disabled":""}>↑</button>
           </div>
           <p id="coach-status" role="status">${escapeHtml(this.notice ?? "")}</p>
         </form>`;
-      this.bindMealTags();
+      this.bindComposerMenu();
       this.querySelector("#coach-form").addEventListener("submit", ev => this.onSend(ev));
       return;
     }
@@ -191,36 +195,49 @@ export class CoachView extends HTMLElement {
         ${this.memorySources.length ? `<details class="card"><summary>最近一次请求提供给Luli的记忆（${this.memorySources.length}）</summary><p>这表示已加入模型上下文，不代表模型逐条引用。</p><ul>${this.memorySources.map(row=>`<li><strong>${escapeHtml(row.key)}</strong>：${escapeHtml(row.value)}</li>`).join("")}</ul></details>` : ""}
       </div>
       <form class="coach-input coach-composer" id="coach-form">
-        <meal-panel coach ${this.hasPlan && stage === "done" ? "weekly" : ""}
-          ${this.sending || this.photoLoading || this.photo || this.draftText.trim() ? "hidden" : ""}></meal-panel>
         ${this.photo || this.photoLoading ? `<div class="coach-attachment" data-attachment>
           ${this.photoLoading ? `<span class="coach-photo-loading" role="status">读取中</span>` : `<img src="data:image/jpeg;base64,${this.photo.base64}" alt="已选择的图片">`}
           <div><b>${this.photoLoading ? "正在读取图片…" : "已选 1 张图片"}</b><span>${this.sending ? "Luli正在看图…" : "直接发送，或补充一句"}</span></div>
-          <button type="button" class="coach-icon-button" data-remove-photo aria-label="移除图片" ${this.sending || this.photoLoading ? "disabled" : ""}>×</button>
+          <button type="button" class="coach-icon-button" data-remove-photo aria-label="移除图片" ${busy ? "disabled" : ""}>×</button>
         </div>` : ""}
         <div class="coach-composer-row">
-          <details class="coach-attach-menu"><summary class="coach-icon-button" aria-label="添加图片或打开餐食操作">＋</summary><div>
-            <button type="button" data-pick-photo ${this.sending || this.photoLoading ? "disabled" : ""}>相册选图</button>
-            <button type="button" data-take-photo ${this.sending || this.photoLoading ? "disabled" : ""}>拍照</button>
-            <button type="button" data-menu-meal ${this.sending || this.photoLoading ? "disabled" : ""}>拍菜单选餐</button>
-          </div></details>
+          ${menu}
           <input type="file" accept="image/*" id="coach-photo" hidden>
           <input type="file" accept="image/*" capture="environment" id="coach-camera" hidden>
-          <textarea id="coach-text" rows="1" aria-label="跟Luli说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "跟Luli说说话…"}" ${this.sending || this.photoLoading ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
-          <button type="submit" class="coach-send" aria-label="发送" ${this.sending || this.photoLoading || (!this.photo && !this.draftText.trim()) ? "disabled" : ""}>${this.sending || this.photoLoading ? `<span class="coach-spinner"></span>` : "↑"}</button>
+          <textarea id="coach-text" rows="1" aria-label="和Luli说说话" placeholder="${this.photo ? "想问点什么？（可不填）" : "和Luli说说话…"}" ${busy ? "disabled" : ""}>${escapeHtml(this.draftText)}</textarea>
+          <button type="submit" class="coach-send" aria-label="发送" ${busy || (!this.photo && !this.draftText.trim()) ? "disabled" : ""}>${busy ? `<span class="coach-spinner"></span>` : "↑"}</button>
+        </div>
+        <div class="coach-shortcuts">
+          <button type="button" data-recommend-meal><span>不知道吃什么，Luli推荐</span></button>
+          <button type="button" data-take-photo><span>${CAMERA_ICON}吃完拍照</span></button>
         </div>
         <p id="coach-status" role="status" aria-live="polite">${escapeHtml(this.composerError || (this.sending ? "Luli正在想…" : ""))}</p>
       </form>
     `;
 
     const editor = /** @type {HTMLTextAreaElement} */ (this.querySelector("#coach-text"));
-    this.bindMealTags();
+    this.bindComposerMenu();
+    const shortcuts = this.querySelector(".coach-shortcuts");
+    const menuCamera = this.querySelector(".coach-attach-menu [data-take-photo]");
+    const weekly = this.querySelector('[data-act="week"]');
+    const updateShortcuts = () => {
+      const empty = !busy && !this.photo && !editor.value.trim();
+      shortcuts.toggleAttribute("hidden", !empty);
+      menuCamera.toggleAttribute("hidden", empty);
+      weekly?.toggleAttribute("hidden", !empty);
+    };
+    updateShortcuts();
+    this.querySelector("[data-recommend-meal]").addEventListener("click", event => {
+      editor.blur();
+      void this.onSend(event, "下一餐不知道吃什么，Luli 能根据我的口味推荐一下吗？");
+    });
     this.querySelector("[data-memory-save]")?.addEventListener("click", () => void this.confirmMemory());
     this.querySelector("[data-memory-dismiss]")?.addEventListener("click", () => {
       this.memoryProposal = null;
       this.render();
     });
     const updateSend = () => {
+      updateShortcuts();
       this.draftText = editor.value;
       editor.style.height = "auto";
       editor.style.height = Math.min(editor.scrollHeight, 104) + "px";
@@ -232,10 +249,10 @@ export class CoachView extends HTMLElement {
       if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); this.onSend(ev); }
     });
     for (const [trigger, input] of [["[data-pick-photo]", "#coach-photo"], ["[data-take-photo]", "#coach-camera"]]) {
-      this.querySelector(trigger)?.addEventListener("click", () => {
-        this.querySelector(".coach-attach-menu").removeAttribute("open");
+      this.querySelectorAll(trigger).forEach(button => button.addEventListener("click", () => {
+        editor.blur();
         /** @type {HTMLInputElement} */ (this.querySelector(input)).click();
-      });
+      }));
       this.querySelector(input)?.addEventListener("change", ev => {
         const picker = /** @type {HTMLInputElement} */ (ev.target);
         const file = picker.files?.[0];

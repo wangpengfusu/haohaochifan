@@ -117,32 +117,21 @@ try {
  })()`), true);
  assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '12px');
  assert.ok(await js('document.querySelector("food-companion").getBoundingClientRect().height < 82'));
- const inputTags = '#coach-form meal-panel[coach]';
+ const inputTags = '#coach-form .coach-shortcuts';
+ const more = '#coach-form .coach-attach-menu';
  const tagLabels = () => js(`[...document.querySelectorAll('${inputTags} button')].map(button => button.textContent)`);
- await wait(`document.querySelectorAll('${inputTags} button').length === 2`);
- assert.deepEqual(await tagLabels(), ['记一餐', '拍菜单选餐']);
+ const fixedLabels = ['不知道吃什么，Luli推荐', '吃完拍照'];
+ const visibleMenu = () => js(`[...document.querySelectorAll('${more}[open] button')].filter(b => b.checkVisibility()).map(b => b.textContent)`);
+ assert.deepEqual(await tagLabels(), []);
  assert.equal(await js("document.querySelectorAll('coach-view meal-panel').length"), 1);
- for (const width of [320, 390]) {
-   await cmd('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
-   assert.equal(await js(`(() => {
-     const card = document.querySelector('#coach-form').getBoundingClientRect();
-     return [...document.querySelectorAll('${inputTags} button')].every(button => {
-       const bounds = button.getBoundingClientRect();
-       return bounds.left >= card.left && bounds.right <= card.right && bounds.right <= innerWidth
-         && bounds.top >= card.top && bounds.bottom <= card.bottom && getComputedStyle(button).fontSize === '11px';
-     });
-   })()`), true);
- }
- await click(`${inputTags} [data-act="new"]`);
+ await click(`${more} summary`);
+ await wait(`!!document.querySelector('${more} [data-act="new"]')`);
+ assert.deepEqual(await visibleMenu(), ['记一餐', '拍菜单选餐']);
+ await click(`${more} [data-act="new"]`);
  await wait('!!document.querySelector(".meal-dialog[open] input[name=name]")');
  await click('.meal-dialog [data-act="close"]');
  await wait('!document.querySelector(".meal-dialog[open]")');
- await js(`(() => {
-   const editor = document.querySelector("#coach-text");
-   editor.value = "输入中";
-   editor.dispatchEvent(new Event("input"));
- })()`);
- assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
+ assert.equal(await js(`document.querySelector('${more}').open`), false);
  const installMock = () => js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
@@ -160,6 +149,40 @@ try {
  assert.equal(await js('document.querySelector(".coach-send").disabled'),true);
  await click('[data-skip]');await wait('!document.querySelector("[data-body]")');
  assert.equal(await js('!!document.querySelector("[data-plan]")'),false);
+ assert.deepEqual(await tagLabels(), fixedLabels);
+ assert.deepEqual(await visibleMenu(), []);
+ for (const width of [320, 390]) {
+   await cmd('Emulation.setDeviceMetricsOverride',{width,height:844,deviceScaleFactor:1,mobile:true});
+   assert.equal(await js(`(() => {
+     const card = document.querySelector('#coach-form').getBoundingClientRect();
+     const row = document.querySelector('.coach-composer-row').getBoundingClientRect();
+     const buttons = [...document.querySelectorAll('${inputTags} button')];
+     return buttons[0].offsetTop === buttons[1].offsetTop && buttons.every(button => {
+       const bounds = button.getBoundingClientRect();
+       return bounds.left >= card.left && bounds.right <= card.right && bounds.right <= innerWidth
+         && bounds.top >= row.bottom && bounds.bottom <= card.bottom && getComputedStyle(button).fontSize === '11px'
+         && button.querySelector('span').getBoundingClientRect().height < 28;
+     });
+   })()`), true);
+ }
+ await writeFile('/tmp/luli-shortcuts-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await js(`document.querySelector('#coach-camera').addEventListener('click', event => {
+   event.preventDefault();
+   window.cameraOpened = true;
+ }, {once:true})`);
+ await click(`${inputTags} [data-take-photo]`);
+ assert.equal(await js("window.cameraOpened"), true);
+ const beforeRecommendation = await js('window.calls.length');
+ await click('[data-recommend-meal]');
+ await wait(`window.calls.length > ${beforeRecommendation} && !document.querySelector("coach-view").sending`);
+ assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /下一餐.*推荐/);
+ await js(`document.querySelector('#coach-text').value='输入中';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
+ assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
+ await click(`${more} summary`);
+ assert.ok((await visibleMenu()).includes('拍照'));
+ await click('#coach-text');
+ assert.equal(await js(`document.querySelector('${more}').open`), false);
+ await js(`document.querySelector('#coach-text').value='';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  const choose=async(invalid=false)=>js(`(async()=>{const canvas=document.createElement('canvas');canvas.width=240;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7edd9';ctx.fillRect(0,0,240,160);ctx.fillStyle='#8fa66a';ctx.beginPath();ctx.arc(120,80,50,0,7);ctx.fill();const blob=await new Promise(r=>canvas.toBlob(r));const file=${invalid?"new File(['bad image'],'bad.png',{type:'image/png'})":"new File([blob],'meal.png',{type:'image/png'})"};const dt=new DataTransfer();dt.items.add(file);const input=document.querySelector('#coach-photo');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()`);
  await choose();await wait('!!document.querySelector("[data-attachment] img")');
  assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
@@ -337,10 +360,11 @@ try {
  await wait('!!document.querySelector("#coach-photo")');
  assert.equal(await js('document.querySelectorAll(".coach-bubble--user").length'),beforeReload);
  await installMock();
- await wait(`!!document.querySelector('${inputTags} [data-act="week"]')`);
- assert.deepEqual(await tagLabels(), ['记一餐', '周回顾']);
+ await wait(`!!document.querySelector('${more} [data-act="week"]')`);
+ assert.deepEqual(await tagLabels(), fixedLabels);
  const beforeWeekly = await js('window.calls.length');
- await click(`${inputTags} [data-act="week"]`);
+ await click(`${more} summary`);
+ await click(`${more} [data-act="week"]`);
  await wait(`window.calls.length > ${beforeWeekly} && !document.querySelector('coach-view').sending`);
  assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /我这周表现如何/);
  await js(`(async () => {
@@ -352,14 +376,17 @@ try {
    }
    window.dispatchEvent(new Event('meal-update'));
  })()`);
- await wait(`document.querySelector('${inputTags} [data-act="resume"]')?.textContent === '补营养'`);
- assert.deepEqual(await tagLabels(), ['补营养', '记一餐']);
- await click(`${inputTags} [data-act="resume"]`);
+ await wait(`document.querySelector('${more} [data-act="resume"]')?.textContent === '补营养'`);
+ assert.deepEqual(await tagLabels(), fixedLabels);
+ await click(`${more} summary`);
+ assert.deepEqual(await visibleMenu(), ['相册选图', '记一餐', '拍菜单选餐', '补营养', '周回顾']);
+ await writeFile('/tmp/luli-more-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await click(`${more} [data-act="resume"]`);
  await wait('document.querySelector(".meal-dialog[open] input[name=name]")?.value === "营养待补测试"');
  await click('.meal-dialog [data-act="close"]');
  await click('.coach-attach-menu summary');
- await click('[data-menu-meal]');
+ await click(`${more} [data-act="menu"]`);
  await wait('document.querySelector(".meal-dialog[open] header strong")?.textContent === "菜单选餐"');
- console.log('PASS compact composer tags: two inside the input, state priority, action targets, draft and photo visibility, 320/390px.');
+ console.log('PASS fixed shortcuts below input, recommendation and camera, plus menu, pending task priority, draft and photo visibility, 320/390px.');
  console.log('PASS welcome character timing, reduced motion, returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
 } finally {socket?.close();chrome.kill();server.kill()}

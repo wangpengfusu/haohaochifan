@@ -5761,20 +5761,26 @@ fitness-plan-view { display: block; }
 .meal-timing-hint summary { cursor: pointer; min-height: 32px; padding-block: 8px; }
 .meal-timing-hint p { line-height: 1.6; }
 
-/* Zhouzhou composer: bounded corners keep every control inside the card. */
+/* Luli composer */
 .coach-composer { display: block; border-radius: 20px; padding: 6px; background: var(--bg-elevated); box-shadow: 0 3px 18px #274a3910; }
-.coach-composer meal-panel[coach] {
-  display: flex; gap: .375rem; margin: 0; padding: .125rem .625rem 0;
-  border: 0; border-radius: 0; background: transparent;
+.coach-shortcuts {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px;
 }
-.coach-composer meal-panel[coach][hidden] { display: none; }
-.coach-composer meal-panel[coach] button {
-  min-width: 0; min-height: 2rem; padding: .25rem .625rem;
-  border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--accent-text);
-  font-size: .6875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.coach-shortcuts button {
+  min-height: 36px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: var(--accent-text); cursor: pointer;
+  font-size: .6875rem; font-weight: 500; line-height: 1.36;
 }
-coach-view:has(.coach-composer meal-panel[coach]:not([hidden])) .coach-log { margin-bottom: 7.75rem; }
+.coach-shortcuts span {
+  display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-text) 9%, var(--bg-elevated));
+}
+.coach-shortcuts [data-recommend-meal] span::before { content: "✦" / ""; font-size: 13px; line-height: 1; }
+.coach-shortcuts svg { width: 13px; height: 13px; flex: none; }
+.coach-shortcuts button:is(:hover, :active) span, .coach-attach-menu button:is(:hover, :active) {
+  background: color-mix(in srgb, var(--accent-text) 15%, var(--bg-elevated));
+}
+coach-view:has(.coach-shortcuts:not([hidden])) .coach-log { margin-bottom: 7.75rem; }
 .coach-composer-row { display: flex; align-items: center; gap: 4px; min-height: 48px; }
 .coach-composer textarea { flex: 1; min-width: 0; width: 0; resize: none; border: 0; background: transparent; box-shadow: none; padding: 10px 4px; line-height: 1.5; min-height: 44px; max-height: 104px; font: inherit; font-size: 15px; color: var(--text); }
 .coach-composer textarea:focus { outline: none; }
@@ -5793,8 +5799,17 @@ coach-view:has(.coach-composer meal-panel[coach]:not([hidden])) .coach-log { mar
 .coach-attach-menu { position: relative; flex: 0 0 44px; }
 .coach-attach-menu summary { list-style: none; }
 .coach-attach-menu summary::-webkit-details-marker { display: none; }
-.coach-attach-menu > div { position: absolute; bottom: 52px; left: 0; width: 128px; background: var(--bg-elevated); border: 1px solid var(--line); box-shadow: 0 6px 22px #274a3920; border-radius: 14px; padding: 4px; }
-.coach-attach-menu button { display: block; min-height: 44px; width: 100%; border: 0; background: transparent; color: var(--text); border-radius: 10px; }
+.coach-attach-menu > div {
+  position: absolute; bottom: 52px; left: 0; width: 144px; max-height: 45dvh; overflow-y: auto;
+  background: var(--bg-elevated); border: 1px solid var(--line); box-shadow: 0 6px 22px #274a3920;
+  border-radius: 14px; padding: 4px;
+}
+.coach-attach-menu meal-panel[coach] { display: contents; }
+.coach-attach-menu button {
+  display: block; min-height: 44px; width: 100%; padding: 6px 14px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--text); font-size: .9375rem; font-weight: 500; text-align: start; cursor: pointer;
+}
+.coach-shortcuts[hidden], .coach-attach-menu button[hidden] { display: none; }
 .coach-sent-photo { display: block; max-width: 180px; max-height: 160px; object-fit: cover; border-radius: 12px; margin: 6px 0; }
 coach-view:has([data-attachment]) .coach-log { margin-bottom: 11rem; }
 .coach-spinner { width: 17px; height: 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: coach-spin 1s linear infinite; }

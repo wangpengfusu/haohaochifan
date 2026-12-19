@@ -8,6 +8,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,14 +110,16 @@ internal fun MealPanel(
                 else -> "继续草稿"
             }
             val name = (task.note ?: task.planned ?: task.draft).name
-            CoachInputTag(label, if (name.isBlank()) label else "$label：$name") {
+            CoachInputTag(label, if (name.isBlank()) label else "$label：$name", Icons.Outlined.History) {
                 editing = task.copy(day = task.draft.editDay ?: task.day)
             }
         }
         coachComposer(
             pendingTag,
-            CoachInputTag("记一餐") { editing = MealTask(day = day.toString()) },
-            CoachInputTag("拍菜单选餐") { editing = MealTask(day = day.toString(), draft = MealDraft(menuMode = true)) },
+            CoachInputTag("记一餐", icon = Icons.Outlined.EditNote) { editing = MealTask(day = day.toString()) },
+            CoachInputTag("拍菜单选餐", icon = Icons.Outlined.RestaurantMenu) {
+                editing = MealTask(day = day.toString(), draft = MealDraft(menuMode = true))
+            },
             notice,
         )
     } else {

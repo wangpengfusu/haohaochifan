@@ -153,6 +153,10 @@ Android 图片读取和 JPEG 压缩移到 IO 线程，输入最大 20 MB，传�
 
 同日补充复查：Android 草稿与图片准备状态由 CoachViewModel 持有，离开再进入界面或重建 Compose 不再清空未发送内容；照片读取协程使用 ViewModel 生命周期。Web 未发送草稿仅保存在当前页面会话内存，切 Tab 返回恢复，关闭/刷新页面不保证恢复；已发送图片以 480px 缩略图保存到本地聊天历史。Web 离开舟舟页会中止模型请求，并在接收回复后再次检查取消状态，防止旧回复覆盖新页面历史；返回后可以重试同一条消息而不重复追加。其他页面发起计划对话不携带、不清除当前未发送图片。上述流程已做自动化复查，仍无 Android 真机连接。
 
+## Luli 对话框快捷入口（2026-12-19）
+
+连接后，空白输入行下方固定显示「不知道吃什么，Luli推荐」和「吃完拍照」。前者直接询问下一餐，后者打开相机，拍完可补充文字再发送。相册、记一餐、拍菜单选餐、待办和可用的快捷提问放在「＋」中。编辑草稿时两个小入口收起，拍照可从「＋」打开。见 [Android 输入区](../android/app/src/main/java/app/chompass/ui/coach/CoachInputBar.kt) 和 [PWA 对话页](../web/app/src/components/coach-view.js)。
+
 ## Zhouzhou food companion (2026-12-07, feature branch)
 
 The approved big-ear/star character supersedes the pear mascot. Android welcome,

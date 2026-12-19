@@ -66,12 +66,13 @@ class CoachComposerTest {
                     Box(Modifier.width(320.dp)) {
                         InputBar(value = "", onValueChange = {}, attachedImageBytes = image, sending = false,
                             imageError = error, onPickImage = {}, onCaptureImage = {}, onRemoveImage = {},
-                            onSend = { sends++; error = "发送失败，图片已保留，点箭头重试。" })
+                            onRecommend = {}, onSend = { sends++; error = "发送失败，图片已保留，点箭头重试。" })
                     }
                 }
             }
         }
         val card = compose.onNodeWithTag("coach-composer").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithTag("coach-tags").assertDoesNotExist()
         val send = compose.onNodeWithTag("coach-send").assertIsEnabled().assertIsDisplayed()
         val bounds = send.fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.left >= card.left && bounds.right <= card.right && bounds.bottom <= card.bottom)
@@ -82,54 +83,67 @@ class CoachComposerTest {
         send.performClick()
         assertEquals(2, sends)
     }
-    @Test fun loadingBlocksSendingAndMediaMenuProvidesBothSources() {
+    @Test fun loadingBlocksSendingAndTypingKeepsBothImageSourcesInMenu() {
         var loading by mutableStateOf(true)
         var picked = false
         compose.setContent {
             MaterialTheme {
-                InputBar("", {}, null, false, imageLoading = loading, onPickImage = { picked = true },
-                    onCaptureImage = {}, onRemoveImage = {}, onSend = { fail("must not send") })
+                var input by remember { mutableStateOf("") }
+                InputBar(input, { input = it }, null, false, imageLoading = loading, onPickImage = { picked = true },
+                    onCaptureImage = {}, onRecommend = {}, onRemoveImage = {}, onSend = { fail("must not send") })
             }
         }
         compose.onNodeWithText("正在读取图片…").assertExists()
         compose.onNodeWithTag("coach-send").assertDoesNotExist()
+        compose.onNodeWithTag("coach-tags").assertDoesNotExist()
         compose.runOnIdle { loading = false }
         compose.onNodeWithTag("coach-send").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("添加图片或拍照").performClick()
+        compose.onNodeWithTag("coach-text").performTextInput("今天")
+        compose.onNodeWithTag("coach-tags").assertDoesNotExist()
+        compose.onNodeWithContentDescription("添加图片或打开餐食操作").performClick()
         compose.onNodeWithText("拍照").assertExists()
         compose.onNodeWithText("相册选图").performClick()
         assertTrue(picked)
     }
-    @Test fun composerShowsAtMostTwoTagsAndHidesThemWhileTypingOrLoading() {
-        var input by mutableStateOf("")
-        var loading by mutableStateOf(false)
+    @Test fun fixedShortcutsSitBelowEditorAndOtherActionsStayInPlusMenu() {
+        var recommended = false
+        var captured = false
         var selected = false
         compose.setContent {
-            MaterialTheme {
-                InputBar(input, { input = it }, null, false, imageLoading = loading,
-                    onPickImage = {}, onCaptureImage = {}, onRemoveImage = {}, onSend = {},
-                    tags = listOf(
-                        CoachInputTag("补营养") { selected = true },
-                        CoachInputTag("记一餐") {},
-                        CoachInputTag("多余标签") {},
-                    ))
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.3f)) {
+                Box(Modifier.width(320.dp)) {
+                    InputBar("", {}, null, false, onPickImage = {}, onCaptureImage = { captured = true },
+                        onRecommend = { recommended = true }, onRemoveImage = {}, onSend = { fail("empty draft") },
+                        menuItems = listOf(
+                            CoachInputTag("记一餐") {},
+                            CoachInputTag("拍菜单选餐") {},
+                            CoachInputTag("补营养", "补营养：饺子") { selected = true },
+                            CoachInputTag("周回顾") {},
+                        ))
+                }
             }
         }
         val tags = compose.onNodeWithTag("coach-tags")
         val composer = compose.onNodeWithTag("coach-composer").fetchSemanticsNode().boundsInRoot
+        val editor = compose.onNodeWithTag("coach-text").fetchSemanticsNode().boundsInRoot
         val bounds = tags.fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.left >= composer.left && bounds.right <= composer.right &&
-            bounds.top >= composer.top && bounds.bottom <= composer.bottom)
-        compose.onNodeWithText("补营养").performClick()
+            bounds.top >= editor.bottom && bounds.bottom <= composer.bottom)
+        compose.onAllNodes(hasAnyAncestor(hasTestTag("coach-tags")) and hasClickAction()).assertCountEquals(2)
+        compose.onNodeWithText("不知道吃什么，Luli推荐").assertIsDisplayed().performClick()
+        assertTrue(recommended)
+        assertFalse(captured)
+        compose.onNodeWithText("吃完拍照").assertIsDisplayed().performClick()
+        assertTrue(captured)
+        val menu = listOf("相册选图", "记一餐", "拍菜单选餐", "补营养", "周回顾")
+        menu.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+        compose.onNodeWithContentDescription("添加图片或打开餐食操作").performClick()
+        menu.forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("拍照").assertDoesNotExist()
+        compose.onNodeWithContentDescription("补营养：饺子").performClick()
         assertTrue(selected)
-        compose.onNodeWithText("记一餐").assertIsDisplayed()
-        compose.onNodeWithText("多余标签").assertDoesNotExist()
-        compose.onNodeWithTag("coach-text").performTextInput("今天")
-        tags.assertDoesNotExist()
-        compose.runOnIdle { input = "" }
+        compose.onNodeWithText("补营养").assertDoesNotExist()
         tags.assertIsDisplayed()
-        compose.runOnIdle { loading = true }
-        tags.assertDoesNotExist()
     }
 
     @Test fun draftSurvivesScreenRemovalAndClearsOnlyAfterSuccess() {
@@ -138,7 +152,7 @@ class CoachComposerTest {
         compose.setContent {
             MaterialTheme {
                 if (visible) InputBar(draft.text, { draft.text = it }, draft.image, false,
-                    imageError = draft.error, onPickImage = {}, onCaptureImage = {},
+                    imageError = draft.error, onPickImage = {}, onCaptureImage = {}, onRecommend = {},
                     onRemoveImage = { draft.removeImage() }, onSend = { draft.sent() })
             }
         }

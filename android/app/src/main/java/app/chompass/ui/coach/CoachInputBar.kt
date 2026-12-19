@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +40,9 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,9 +54,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,7 +64,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +72,12 @@ import app.chompass.services.decodeSampledBitmap
 import app.chompass.ui.navigation.BottomNavDockedControlPadding
 import app.chompass.ui.theme.CapsuleShape
 
-internal data class CoachInputTag(val label: String, val detail: String = label, val action: () -> Unit)
+internal data class CoachInputTag(
+    val label: String,
+    val detail: String = label,
+    val icon: ImageVector = Icons.Outlined.ChatBubbleOutline,
+    val action: () -> Unit,
+)
 
 @Composable
 internal fun CoachPromptChip.asInputTag(send: (String) -> Unit): CoachInputTag {
@@ -82,23 +90,36 @@ internal fun CoachPromptChip.asInputTag(send: (String) -> Unit): CoachInputTag {
     return CoachInputTag(compactLabel, label) { send(prompt) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ComposerTags(tags: List<CoachInputTag>) {
-    if (tags.isEmpty()) return
-    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 2.dp).testTag("coach-tags"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        tags.take(2).forEach { tag ->
-            Box(
-                Modifier.weight(1f, fill = false).heightIn(min = 40.dp).clip(CapsuleShape)
-                    .semantics { if (tag.label != tag.detail) contentDescription = tag.detail }
-                    .clickable(role = Role.Button, onClick = tag.action),
-                contentAlignment = Alignment.Center) {
-                Text(tag.label,
-                    modifier = Modifier.background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), CapsuleShape)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer)
-            }
+private fun ComposerShortcuts(onRecommend: () -> Unit, onCaptureImage: () -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().testTag("coach-tags"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ComposerShortcut("不知道吃什么，Luli推荐", Icons.Outlined.AutoAwesome, onRecommend)
+        ComposerShortcut("吃完拍照", Icons.Outlined.CameraAlt, onCaptureImage)
+    }
+}
+
+@Composable
+private fun ComposerShortcut(label: String, icon: ImageVector, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.heightIn(min = 36.dp).clip(CapsuleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier.background(colors.secondaryContainer.copy(alpha = 0.55f), CapsuleShape)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp), tint = colors.primary)
+            Text(label, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium,
+                color = colors.onSecondaryContainer)
         }
     }
 }
@@ -112,16 +133,17 @@ internal fun InputBar(
     sending: Boolean,
     onPickImage: () -> Unit,
     onCaptureImage: () -> Unit,
+    onRecommend: () -> Unit,
     imageLoading: Boolean = false,
     imageError: String? = null,
     onRemoveImage: () -> Unit,
     onSend: () -> Unit,
     connected: Boolean = true,
-    tags: List<CoachInputTag> = emptyList(),
-    onMenuMeal: (() -> Unit)? = null,
+    menuItems: List<CoachInputTag> = emptyList(),
     notice: String = "",
 ) {
     val busy = sending || imageLoading
+    val showShortcuts = connected && !busy && value.isBlank() && attachedImageBytes == null
     val canSend = !busy && (value.isNotBlank() || attachedImageBytes != null)
     val shape = RoundedCornerShape(20.dp)
     Column(
@@ -131,7 +153,6 @@ internal fun InputBar(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape)
             .padding(6.dp)
     ) {
-        if (!busy && value.isBlank() && attachedImageBytes == null) ComposerTags(tags)
         if (attachedImageBytes != null || imageLoading) {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -156,12 +177,19 @@ internal fun InputBar(
         if (imageError != null) Text(imageError, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (connected || onMenuMeal != null) CoachMediaActions(!busy, connected, onPickImage, onCaptureImage, onMenuMeal)
+            if (connected || menuItems.isNotEmpty()) {
+                CoachMediaActions(
+                    enabled = !busy,
+                    onPickImage = onPickImage.takeIf { connected },
+                    onCaptureImage = onCaptureImage.takeIf { connected && !showShortcuts },
+                    menuItems = menuItems,
+                )
+            }
             Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 12.dp)) {
                 val placeholder = when {
                     !connected -> "百炼 Key"
                     attachedImageBytes != null -> "想问点什么？（可不填）"
-                    else -> "跟Luli说说话…"
+                    else -> "和Luli说说话…"
                 }
                 if (value.isEmpty()) Text(placeholder, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 BasicTextField(value, onValueChange, enabled = !busy,
@@ -181,6 +209,7 @@ internal fun InputBar(
                 SendButton(canSend, onSend)
             }
         }
+        if (showShortcuts) ComposerShortcuts(onRecommend, onCaptureImage)
         if (notice.isNotEmpty()) Text(notice, Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     }
@@ -188,28 +217,37 @@ internal fun InputBar(
 
 @Composable
 private fun CoachMediaActions(
-    enabled: Boolean, connected: Boolean, onPickImage: () -> Unit, onCaptureImage: () -> Unit, onMenuMeal: (() -> Unit)?,
+    enabled: Boolean,
+    onPickImage: (() -> Unit)?,
+    onCaptureImage: (() -> Unit)?,
+    menuItems: List<CoachInputTag>,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(enabled) { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.size(48.dp)) {
-            val description = when {
-                !connected -> "更多餐食操作"
-                onMenuMeal != null -> "添加图片或打开餐食操作"
-                else -> "添加图片或拍照"
-            }
+            val description = if (onPickImage == null) "更多餐食操作" else "添加图片或打开餐食操作"
             Icon(Icons.Filled.Add, description,
                 Modifier.size(23.dp), tint = MaterialTheme.colorScheme.primary)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (connected) {
+            if (onPickImage != null) {
                 DropdownMenuItem(text = { Text("相册选图") }, leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null) },
                     onClick = { expanded = false; onPickImage() })
+            }
+            if (onCaptureImage != null) {
                 DropdownMenuItem(text = { Text("拍照") }, leadingIcon = { Icon(Icons.Filled.CameraAlt, null) },
                     onClick = { expanded = false; onCaptureImage() })
             }
-            if (onMenuMeal != null) DropdownMenuItem(text = { Text("拍菜单选餐") },
-                onClick = { expanded = false; onMenuMeal() })
+            menuItems.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item.label) },
+                    leadingIcon = { Icon(item.icon, null) },
+                    modifier = Modifier.semantics {
+                        if (item.label != item.detail) contentDescription = item.detail
+                    },
+                    onClick = { expanded = false; item.action() },
+                )
+            }
         }
     }
 }
@@ -274,8 +312,7 @@ internal fun CoachScreenPreviewContent(
                     )
                 }
             }
-            val tags = ui.suggestions.take(2).map { it.asInputTag {} }
-            InputBar(input, {}, null, ui.sending, {}, {}, onRemoveImage = {}, onSend = {}, tags = tags)
+            InputBar(input, {}, null, ui.sending, {}, {}, onRecommend = {}, onRemoveImage = {}, onSend = {})
         }
     }
 }

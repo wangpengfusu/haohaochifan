@@ -468,8 +468,14 @@ export async function fromCoach(text, image) {
 
 class MealPanel extends HTMLElement {
   connectedCallback() {
+    if (this.hasAttribute("coach")) {
+      this.innerHTML = `${button("new", "记一餐")}${button("menu", "拍菜单选餐")}<div data-pending></div>`;
+      this.querySelector('[data-act="new"]').addEventListener("click", () => editMeal(newMeal()));
+      this.querySelector('[data-act="menu"]').addEventListener("click", () => editMeal(newMeal(todayIso(), true)));
+    }
     this.refresh = () => void this.render().catch(() => {
-      this.textContent = "餐食读取失败，请重新打开页面。";
+      const target = this.querySelector("[data-pending]") ?? this;
+      target.textContent = "餐食读取失败，请重新打开页面。";
     });
     window.addEventListener("meal-update",this.refresh);
     if (typeof BroadcastChannel !== "undefined") {
@@ -483,26 +489,23 @@ class MealPanel extends HTMLElement {
     this.channel?.close();
   }
   async render() {
-    const date = this.getAttribute("date") || todayIso();
-    if (this.hasAttribute("coach")) {
+    const pendingSlot = this.querySelector("[data-pending]");
+    if (pendingSlot) {
       const tasks = await mealTasks(task => task.stage !== "eaten");
-      if (!this.isConnected) return;
+      if (!pendingSlot.isConnected) return;
       const pending = tasks.find(task => task.stage === "note") ??
         tasks.find(task => task.stage === "planned") ?? tasks.find(task => task.stage === "draft");
-      const label = { note: "补营养", planned: "核对待吃", draft: "继续草稿" }[pending?.stage];
-      const name = (pending?.note ?? pending?.planned ?? pending?.draft)?.name;
-      const suggestion = this.hasAttribute("weekly") ? button("week", "周回顾") : button("menu", "拍菜单选餐");
-      this.innerHTML = pending
-        ? `${button("resume", label)}${button("new", "记一餐")}`
-        : `${button("new", "记一餐")}${suggestion}`;
-      if (name) this.querySelector('[data-act="resume"]')?.setAttribute("aria-label", `${label}：${name}`);
-      this.onclick = event => {
-        const key = /** @type {HTMLElement} */ (event.target).closest("button")?.dataset.act;
-        if (key === "resume" && pending) editMeal(pending);
-        if (key === "new" || key === "menu") editMeal(newMeal(date, key === "menu"));
-      };
+      pendingSlot.replaceChildren();
+      if (!pending) return;
+      const label = { note: "补营养", planned: "核对待吃", draft: "继续草稿" }[pending.stage];
+      const name = (pending.note ?? pending.planned ?? pending.draft)?.name;
+      pendingSlot.innerHTML = button("resume", label);
+      const resume = pendingSlot.querySelector("button");
+      if (name) resume.setAttribute("aria-label", `${label}：${name}`);
+      resume.onclick = () => editMeal(pending);
       return;
     }
+    const date = this.getAttribute("date") || todayIso();
     const rows = [];
     const [tasks, entries] = await Promise.all([
       mealTasks(task => task.stage === "draft" || task.stage === "eaten" || task.date === date),
