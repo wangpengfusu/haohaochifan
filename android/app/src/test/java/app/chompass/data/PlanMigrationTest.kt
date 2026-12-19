@@ -235,6 +235,44 @@ class PlanMigrationTest {
         plans.export().snapshot.validate(prefs.json)
     }
 
+    @Test fun weeklyReviewEditsCheckInAndFeedbackTogether() = runBlocking {
+        val today = LocalDate.now()
+        val date = today.toString()
+        val monday = today.minusDays(today.dayOfWeek.value - 1L)
+        prefs.setFitnessPlan(draft.copy(trainingDays = listOf(today.dayOfWeek.value)))
+        val before = prefs.planHistory.first()
+        prefs.recordFeedback(before, today, "", "", "合适", 40, completed = true)
+        val done = prefs.planHistory.first()
+        assertEquals(done.training(today).current?.id, done.completed.getValue(date).sessionId)
+        assertEquals(1, prefs.weeklyReview(done, monday, today).finished)
+        val older = done.copy(completed = mapOf(date to done.completed.getValue(date).copy(sessionId = null)))
+        assertEquals("完成", older.reviewSessions(monday, today).single().status)
+        assertTrue(runCatching { prefs.recordFeedback(before, today, "未练", "", "", null, false) }
+            .exceptionOrNull() is PlanConflict)
+        assertTrue(runCatching { prefs.recordFeedback(done, today, "部分完成", "", "", 1441, false) }.isFailure)
+        assertEquals(done, prefs.planHistory.first())
+        prefs.recordFeedback(done, today, "部分完成", "", "太累", 15, completed = false)
+        val partial = prefs.planHistory.first()
+        assertTrue(partial.completed.isEmpty())
+        val review = prefs.weeklyReview(partial, monday, today)
+        assertEquals(0, review.finished)
+        assertEquals(1, review.outcomes["部分完成"])
+        val sessions = partial.reviewSessions(monday, today)
+        val note = trainingNote(sessions, currentWeek = true, recoveryToday = false)
+        assertTrue(note.message.contains("有点累"))
+        assertTrue(note.title.contains("15 分钟"))
+        val entry = sessions.single()
+        val noTime = entry.copy(status = "完成", feedback = null)
+        assertFalse(trainingNote(listOf(entry, noTime), true, false).title.contains("分钟"))
+        assertEquals("这周练了 1 天，共 15 分钟",
+            trainingNote(listOf(entry, entry.copy(status = "主动休息")), true, false).title)
+        prefs.recordFeedback(partial, today, "", "", "", null, completed = true)
+        val restored = prefs.planHistory.first()
+        assertEquals("", restored.feedback.getValue(date).outcome)
+        assertEquals(1, restored.completed.size)
+        plans.export().snapshot.validate(prefs.json)
+    }
+
     @Test fun feedbackDoesNotMarkCompletedAndIsArchived() = runBlocking {
         val today = LocalDate.now()
         prefs.setFitnessPlan(draft.copy(trainingDays = listOf(today.dayOfWeek.value)))

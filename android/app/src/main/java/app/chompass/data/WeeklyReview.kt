@@ -16,14 +16,20 @@ internal fun TrainingFeedback.validate() {
 
 internal suspend fun PreferencesStore.recordFeedback(
     history: PlanHistory, day: LocalDate, outcome: String, reason: String, fit: String, minutes: Int?,
+    completed: Boolean = day.toString() in history.completed,
 ) = plans.write("feedback") { state ->
     if (state.token != history.token) throw PlanConflict()
-    val session = history.training(day).current ?: throw PlanConflict()
+    val schedule = history.training(day)
+    val session = schedule.current ?: throw PlanConflict()
     require(day <= LocalDate.now(ZoneId.of(session.zone)))
-    require(outcome.isEmpty() || day.toString() !in history.completed)
+    require(outcome.isEmpty() || !completed)
     val row = TrainingFeedback(session.id, day.toString(), session.planRevision, outcome,
         reason.trim(), fit, minutes, System.currentTimeMillis())
     row.validate()
+    if (completed != (day.toString() in history.completed)) {
+        if (completed) plans.addCheckIn(day.toString(), schedule)
+        else plans.dao.revoke(day.toString(), row.updatedAt)
+    }
     plans.dao.putFeedback(listOf(row))
     state.copy(token = UUID.randomUUID().toString())
 }
@@ -34,6 +40,7 @@ internal data class WeeklyReview(
     val missingPlan: Int, val recommendations: Int, val executed: Int, val pendingNutrition: Int,
     val feedback: Int, val comparison: MealComparison? = null, val legacy: Int = 0,
     val orderSummary: String? = null,
+    val foodDays: List<String> = emptyList(),
 )
 
 internal fun MealTask.shownInWeek(days: List<LocalDate>, zone: ZoneId, learning: String?): Boolean {
@@ -77,26 +84,25 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
     val notes = tasks.filter { it.stage == MealStage.NOTE }.map { it.day }.toSet()
     val untracked = untrackedDays.first()
     val recorded = days.filter { it in logs || it.toString() in notes }
-    val totals = recorded.filter { marks[it.toString()] == "complete" && it.toString() !in notes && it.toString() !in untracked }
-        .map { logs.getValue(it).sumOf { food -> food.calories } }
-    val fasted = days.count { it !in recorded && it.toString() !in untracked && marks[it.toString()] == "fasted" }
-    val partial = days.count { (it in recorded || it.toString() in untracked || marks[it.toString()] == "partial") } - totals.size
-    var missing = 0
-    var feedback = 0
-    val results = days.mapNotNull { day ->
-        val schedule = history.training(day)
-        if (schedule.prescription?.plan == null) missing++
-        val session = schedule.current ?: return@mapNotNull null
-        if (schedule.prescription?.version?.source == "welcome") return@mapNotNull null
-        val report = history.feedback[day.toString()]?.takeIf { it.id == session.id }
-        if (report != null && (report.fit.isNotEmpty() || report.reason.isNotEmpty())) feedback++
+    val foodDays = days.map { day ->
+        val key = day.toString()
         when {
-            history.completed[day.toString()]?.sessionId == session.id -> "完成"
-            !report?.outcome.isNullOrEmpty() -> report.outcome
-            day < today -> "未记录"
-            else -> null
+            key in untracked || key in notes -> "部分记录"
+            day in logs && marks[key] == "complete" -> "完整记录"
+            day in logs || marks[key] == "partial" -> "部分记录"
+            marks[key] == "fasted" -> "禁食"
+            else -> "未知"
         }
-    }.groupingBy { it }.eachCount()
+    }
+    val totals = days.filterIndexed { index, _ -> foodDays[index] == "完整记录" }
+        .map { logs.getValue(it).sumOf { food -> food.calories } }
+    val fasted = foodDays.count { it == "禁食" }
+    val partial = foodDays.count { it == "部分记录" }
+    val missing = days.count { history.training(it).prescription?.plan == null }
+    val sessions = history.reviewSessions(monday, today).filter { it.day <= end }
+    val feedback = sessions.count { it.feedback?.let { row -> row.fit.isNotEmpty() || row.reason.isNotEmpty() } == true }
+    val results = sessions.filterNot { it.day == today && it.status == "未记录" }
+        .groupingBy { it.status }.eachCount()
     val shown = tasks.filter { task ->
         task.shownAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() in days } == true
     }
@@ -110,7 +116,7 @@ internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday:
         totals.takeIf { it.isNotEmpty() }?.average()?.roundToInt(), results["完成"] ?: 0, results.values.sum(),
         results, missing, shown.size, eaten.size, eaten.count { it.stage == MealStage.NOTE }, feedback, comparison,
         shown.count { it.offers.isEmpty() },
-        learning?.let { orderSummary(tasks, linked, it, days, zone) })
+        learning?.let { orderSummary(tasks, linked, it, days, zone) }, foodDays)
 }
 
 internal suspend fun PreferencesStore.adoptWelcome(history: PlanHistory) = plans.write("adopt") { state ->

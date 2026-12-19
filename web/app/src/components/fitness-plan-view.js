@@ -4,8 +4,8 @@ import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { trainingDay } from "../domain/queries/training-day.js";
-import { bindReview } from "../features/fitness/review-card.js";
-import { dayResult } from "../features/fitness/weekly-review.js";
+import { openReview, bindQuickChanges } from "../features/fitness/review-card.js";
+import { dayResult, readSession } from "../features/fitness/weekly-review.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
@@ -13,6 +13,12 @@ import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./
 /** @typedef {import("../lib/db.js").AppPrefs["fitnessPlan"]} Plan */
 const weekdays = [1, 2, 3, 4, 5, 6, 7];
 const phaseLabels = ["热身", "力量", "放松"];
+
+function reviewEntry() {
+  const label = getActiveLocale().startsWith("zh") ? "周回顾" : "Week review";
+  return `<button class="week-entry" type="button" data-week-review aria-haspopup="dialog">
+    <svg class="review-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V11m6 9V4m6 16v-7m5 7H2" stroke-width="2.1"/></svg> ${label} <span aria-hidden="true">›</span></button>`;
+}
 
 function copy() {
   return getActiveLocale().startsWith("zh") ? {
@@ -44,22 +50,6 @@ function copy() {
     name: "Plan name", instructions: "Workout instructions",
     failed: "Could not save. Refresh and try again.", editWithLuli: "Edit the full plan with Luli", stages: ["Warm-up", "Strength", "Cool-down"], close: "Close",
   };
-}
-
-/** @param {string} instructions @param {number} order */
-function readSession(instructions, order) {
-  const heading = /^\s*第\s*(\d+)\s*次\s*[｜|]\s*(.+)$/gm;
-  const headings = [...instructions.matchAll(heading)];
-  const index = headings.findIndex(match => Number(match[1]) === order);
-  if (index < 0) return null;
-  const match = headings[index];
-  const body = instructions.slice(match.index + match[0].length, headings[index + 1]?.index);
-  const keys = /^(?:[ \t]*)(热身|力量|放松|提示)[：:]\s*/gm;
-  const fields = [...body.matchAll(keys)];
-  const sections = Object.fromEntries(fields.map((field, i) => [
-    field[1], body.slice(field.index + field[0].length, fields[i + 1]?.index).trim(),
-  ]));
-  return { title: match[2].trim(), sections, body: body.trim() };
 }
 
 /** @param {string} date */
@@ -126,13 +116,13 @@ export class FitnessPlanView extends HTMLElement {
             <button type="button" data-duration><strong>${minutes} <small>${c.minutes}</small></strong>${c.duration}<span aria-hidden="true">›</span></button>
           </div>
         </section>${this.renderWeek()}`
-        : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2><a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
-        <article class="card" data-week-review></article>
+        : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2>${reviewEntry()}
+          <a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
         ${renderFitnessProfile({
           ...this.bodyData, metric: this.profileMetric, week: this.profileWeek, currentWeek: weekStart(this.today),
         })}
       </section>`;
-    void bindReview(this.querySelector("[data-week-review]"), this);
+    this.querySelector("[data-week-review]").addEventListener("click", () => openReview(this));
     const bodyWeek = this.querySelector(".fitness-body-week");
     if (bodyWeek) bindFitnessTrend(bodyWeek);
     this.querySelectorAll("button[data-body-metric], button[data-body-week]").forEach(/** @param {HTMLButtonElement} button */ button => {
@@ -186,10 +176,12 @@ export class FitnessPlanView extends HTMLElement {
     const weekTitle = this.plan.paused ? c.paused : c.thisWeek;
     return `<article class="card fitness-plan-view__week">
       <div class="fitness-plan-view__week-head">
-        <div><h2>${current ? weekTitle : c.pastWeek}</h2>
-        <p>${format.formatRange(localDate(this.week), localDate(entries[6].date))}</p></div>
+        <h2>${current ? weekTitle : c.pastWeek}</h2>${reviewEntry()}
+      </div>
+      <div class="fitness-plan-view__week-head">
         <div class="fitness-week-actions">
           <button type="button" data-previous-week aria-label="${c.previous}">‹</button>
+          <p>${format.formatRange(localDate(this.week), localDate(entries[6].date))}</p>
           <button type="button" data-next-week aria-label="${c.next}" ${current ? "disabled" : ""}>›</button>
         </div>
         <div class="fitness-week-count">${entries.some(entry => entry.plan)
@@ -257,6 +249,7 @@ export class FitnessPlanView extends HTMLElement {
     const minutes = expected.sessionMinutes;
     const day = new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short" });
     const dialog = this.dialog(c.edit, `
+      <div data-quick-changes></div>
       <form data-rhythm>
         <fieldset><legend>${c.frequency}</legend><div class="fitness-editor-days">
           ${weekdays.map((n) => `<label><input type="checkbox" name="day" value="${n}" ${days.includes(n) ? "checked" : ""}><span>${day.format(localDate(shiftDate(this.week, n - 1)))}</span></label>`).join("")}
@@ -277,6 +270,7 @@ export class FitnessPlanView extends HTMLElement {
         <a href="#/coach?request=edit-plan">${c.editWithLuli}</a>
         <button class="btn btn--primary" type="submit">${t("action.save")}</button>
       </form>`);
+    bindQuickChanges(dialog, this);
     const form = /** @type {HTMLFormElement} */ (dialog.querySelector("[data-rhythm]"));
     const range = /** @type {HTMLInputElement} */ (form.elements.namedItem("minutes"));
     const titleInput = /** @type {HTMLInputElement} */ (form.elements.namedItem("title"));
@@ -290,7 +284,7 @@ export class FitnessPlanView extends HTMLElement {
     form.addEventListener("input", update);
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (save.disabled) return;
+      if (save.disabled || this.saving) return;
       this.saving = true;
       update();
       try {

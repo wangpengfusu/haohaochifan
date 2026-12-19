@@ -117,7 +117,7 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
                 val versions = prescriptions()
                 val active = dao.completions().filter { it.revokedAt == null }
                 PlanHistory(versions, active.associateBy { it.localDate }, dao.state()?.token.orEmpty(),
-                    dao.feedback().associateBy { it.localDate })
+                    dao.feedback().sortedBy { it.updatedAt }.associateBy { it.localDate })
             }
         }
     }, { PlanHistory() })
@@ -159,20 +159,25 @@ internal class PlanStore(private val prefs: PreferencesStore, private val store:
         write("checkin") { state ->
             if (dao.isCompleted(day) == completed) return@write state
             if (expectedToken != null && expectedToken != state.token) throw PlanConflict()
-            val now = System.currentTimeMillis()
             if (completed) {
-                val result = dao.feedback().find { it.localDate == day && it.outcome.isNotEmpty() }
-                val schedule = trainingDay(prescriptions(), date, result)
+                val result = dao.feedback().sortedBy { it.updatedAt }.lastOrNull { it.localDate == day }
+                    ?.takeIf { it.outcome.isNotEmpty() }
                 if (result != null) dao.putFeedback(listOf(result.copy(outcome = "")))
-                val version = schedule.prescription?.takeIf { it.plan != null }?.version
-                val row = PlanCompletion(UUID.randomUUID().toString(), day, version?.revision,
-                    now, ZoneId.systemDefault().id, "manual", sessionId = schedule.current?.id)
-                dao.insertCompletions(listOf(row))
+                addCheckIn(day, trainingDay(prescriptions(), date, result))
             } else {
-                dao.revoke(day, now)
+                dao.revoke(day, System.currentTimeMillis())
             }
             state.copy(token = UUID.randomUUID().toString())
         }
+    }
+
+    // Called inside the plan transaction so a review can update feedback and the check-in together.
+    internal suspend fun addCheckIn(day: String, schedule: TrainingDay) {
+        val now = System.currentTimeMillis()
+        val version = schedule.prescription?.takeIf { it.plan != null }?.version
+        val row = PlanCompletion(UUID.randomUUID().toString(), day, version?.revision,
+            now, ZoneId.systemDefault().id, "manual", sessionId = schedule.current?.id)
+        dao.insertCompletions(listOf(row))
     }
 
     suspend fun export(): PlanArchive = read { state -> PlanArchive.create(snapshot(state)) }

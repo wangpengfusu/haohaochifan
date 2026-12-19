@@ -370,7 +370,8 @@ fun ChompassNavHost(
                     PlanWeekScreen(container = container, nav = nav)
                 }
                 composable(ChompassRoutes.FITNESS_PLAN) {
-                    FitnessPlanScreen(container = container, onChat = { nav.openFromHome(ChompassRoutes.COACH) },
+                    FitnessPlanScreen(container = container, onIntake = { nav.openFromHome(ChompassRoutes.HOME) },
+                        onChat = { nav.openFromHome(ChompassRoutes.COACH) },
                         onSettings = { nav.navigate(ChompassRoutes.SETTINGS) },
                         onProgress = { nav.navigate(ChompassRoutes.PROGRESS) },
                         onWatchSettings = { nav.navigate(ChompassRoutes.SETTINGS_EXTERNAL_HEALTH) })
