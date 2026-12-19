@@ -21,12 +21,6 @@
     <string name="action_ok">好</string>
     <string name="action_clear">清除</string>
     <string name="action_delete">删除</string>
-    <string name="action_continue">继续</string>
-    <string name="action_get_started">开始使用</string>
-    <string name="onboarding_explore_first">先逛逛</string>
-    <string name="onboarding_required_hint">请先选择或填写本页信息</string>
-    <string name="onboarding_goal_weight_note">目标热量按适中节奏估算，默认每周约调整 0.5 kg；之后可随时修改。</string>
-    <string name="onboarding_height_weight_note">身高体重用于估算计划，不会自动记作体重测量。</string>
     <string name="home_plan_prompt_title">先逛逛，计划可以稍后再定</string>
     <string name="home_plan_prompt_body">你可以直接记录和浏览饮食。填写基本资料后，就能看到适合你的每日目标。</string>
     <string name="home_plan_prompt_action">制定我的计划</string>
@@ -167,104 +161,21 @@
     <string name="month_december">十二月</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">返回</string>
-    <string name="onboarding_logo_description">好好吃饭 标志</string>
-    <string name="onboarding_welcome_line1">记录餐食，</string>
-    <string name="onboarding_welcome_line2">保持均衡</string>
-    <string name="onboarding_welcome_subtitle">用照片、语音或文字记录餐食。\n营养一目了然。</string>
 
-    <string name="onboarding_gender_title">你的性别是？</string>
-    <string name="onboarding_gender_subtitle">这有助于我们计算你的代谢</string>
-
-    <string name="onboarding_birthday_title">你的生日是？</string>
-    <string name="onboarding_birthday_subtitle">用于计算你的每日所需</string>
-
-    <string name="onboarding_height_weight_title">身高和体重</string>
-    <string name="onboarding_height_weight_subtitle">我们会为你保密</string>
     <string name="onboarding_imperial">英制</string>
     <string name="onboarding_metric">公制</string>
-    <string name="onboarding_height">身高</string>
-    <string name="onboarding_weight">体重</string>
-    <string name="onboarding_feet">英尺</string>
-    <string name="onboarding_inches">英寸</string>
 
-    <string name="onboarding_activity_title">你的活跃程度如何？</string>
-    <string name="onboarding_activity_subtitle">你的典型一周</string>
-
-    <string name="onboarding_goal_title">你的目标是什么？</string>
-    <string name="onboarding_goal_subtitle">你可以随时更改</string>
-
-    <string name="onboarding_desired_weight_title">你的\n目标体重是？</string>
-
-    <string name="onboarding_body_fat_title">你知道自己的\n体脂率吗？</string>
-    <string name="onboarding_body_fat_subtitle">有助于更准确地计算你的代谢</string>
-    <string name="onboarding_yes">是</string>
-    <string name="onboarding_no">否</string>
-    <string name="onboarding_body_fat_ranges">常见范围：男性 10-25%，女性 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">没关系。我们会根据你的身高、体重和\n年龄使用标准公式计算。</string>
-
-    <string name="onboarding_pace_title_maintain">你的节奏</string>
-    <string name="onboarding_pace_subtitle_maintain">我们会为你设定一个平衡的计划</string>
-    <string name="onboarding_pace_title_change">你希望多快\n达成目标？</string>
-    <string name="onboarding_pace_subtitle_lose">每周减重速度</string>
-    <string name="onboarding_pace_subtitle_gain">每周增重速度</string>
-    <string name="onboarding_pace_balanced_set">已设置平衡节奏</string>
-    <string name="onboarding_pace_balanced_subtitle">我们会让你的卡路里保持稳定，\n以维持当前体重。</string>
-    <string name="onboarding_pace_per_week">每周</string>
     <string name="onboarding_pace_slow">缓慢</string>
     <string name="onboarding_pace_recommended">推荐</string>
     <string name="onboarding_pace_fast">快速</string>
-    <string name="onboarding_pace_reach_prefix">你将达成目标，所需时间为\ </string>
-    <string name="onboarding_pace_days_format">%1$d 天</string>
-    <string name="onboarding_pace_caption_slow">温和且可持续。适合养成长期习惯。</string>
-    <string name="onboarding_pace_caption_fast">激进但可行。需要较强的自律。</string>
-    <string name="onboarding_pace_caption_recommended">最平衡的节奏，既有动力又可持续。</string>
-    <string name="onboarding_pace_capped">以您的体型，此速度不可能不跌破估计的静息代谢。您的目标将是 %1$d 千卡。 %2$s</string>
 
-    <string name="onboarding_notifications_title">提醒你\n记录餐食</string>
-    <string name="onboarding_notifications_subtitle">在用餐时间获得温和提醒，\n让你不会忘记记录。</string>
-    <string name="onboarding_notifications_enabled">已启用提醒</string>
-    <string name="onboarding_notifications_allow">允许通知</string>
-    <string name="onboarding_notifications_change_anytime">你可以随时在设置中更改。</string>
-
-    <string name="onboarding_health_title">连接到\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">让你的营养和身体测量数据\n自动保持同步。</string>
-    <string name="onboarding_health_feature_nutrition">营养数据</string>
-    <string name="onboarding_health_feature_weight">体重同步</string>
-    <string name="onboarding_health_feature_body">身体测量</string>
-    <string name="onboarding_health_unavailable">Health Connect 不可用</string>
-    <string name="onboarding_health_connected">已连接</string>
-    <string name="onboarding_health_connect">连接</string>
-
-    <string name="onboarding_provider_title">使用你自己的 AI</string>
-    <string name="onboarding_provider_subtitle">食物识别和教练通过阿里云百炼连接。</string>
     <string name="onboarding_provider_recommended_title">推荐：Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">免费且高质量。最适合食物照片。</string>
     <string name="onboarding_provider_howto_title">如何获取免费的 Google AI Studio 密钥</string>
     <string name="onboarding_provider_step_1">打开 aistudio.google.com/apikey（点按打开）</string>
     <string name="onboarding_provider_step_2">使用 Google 登录并创建 API 密钥</string>
     <string name="onboarding_provider_step_3">粘贴到下方并点按“测试密钥”</string>
-    <string name="onboarding_provider_footer">请使用北京地域的百炼密钥。密钥加密保存在本设备上。</string>
-    <string name="onboarding_skip_ai">暂时跳过</string>
-    <string name="onboarding_skip_ai_title">不使用云端密钥继续？</string>
-    <string name="onboarding_skip_ai_body">端侧 AI 在手机上私密运行，但远不如 Google AI Studio 或其他云端模型准确。可能会出现卡路里错误、漏项或较弱的照片识别。你可以随时在设置中添加免费的 AI Studio 密钥。</string>
-    <string name="onboarding_skip_ai_later_body">食物照片 AI 和教练需要 API 密钥或端侧模型。你可以随时在设置中配置任一选项。</string>
-    <string name="onboarding_skip_ai_confirm">仍然继续</string>
 
-    <string name="onboarding_building_calories">卡路里</string>
-    <string name="onboarding_building_carbs">碳水</string>
-    <string name="onboarding_building_protein">蛋白质</string>
-    <string name="onboarding_building_fats">脂肪</string>
-    <string name="onboarding_building_health_score">健康评分</string>
-    <string name="onboarding_building_setting_up">我们正在为你\n设置一切</string>
-    <string name="onboarding_building_finalizing">正在完成结果...</string>
-    <string name="onboarding_building_recommendation">每日推荐量</string>
-
-    <string name="onboarding_plan_title">你的计划</string>
-    <string name="onboarding_plan_subtitle">点按任意数值进行编辑</string>
-    <string name="onboarding_plan_daily_calories">每日卡路里</string>
-    <string name="onboarding_plan_doctor_title">请咨询医生</string>
-    <string name="onboarding_plan_doctor_message">最低建议为每天 %1$s卡路里。</string>
     <string name="onboarding_minor_title">仅限成人计算公式</string>
     <string name="onboarding_minor_message">此应用使用成人卡路里计算公式。如果您未满 18 岁，请在使用这些目标前咨询医疗专业人士。</string>
     <string name="onboarding_minor_continue">我明白了</string>
@@ -641,7 +552,6 @@
 
     <string name="settings_ai_provider">提供商</string>
     <string name="settings_ai_model">模型</string>
-    <string name="settings_ai_model_unset">（在下方设置一个）</string>
     <string name="settings_api_key">API 密钥</string>
     <string name="settings_base_url">基础 URL</string>
     <string name="settings_server_url">服务器 URL</string>
@@ -687,9 +597,7 @@
     <string name="settings_health_unavailable">此设备无法使用 Health Connect。Android 14 及更高版本随系统提供。若 ROM 未提供，请使用文件导出/导入。Android 14+ 上 好好吃饭 从不要求 Play Store 版 Health Connect 应用。</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">AI 提供商</string>
     <string name="sheet_model">模型</string>
-    <string name="sheet_model_footer">或在下方输入任意自定义模型 ID。</string>
     <string name="sheet_any_model_id">任意模型 ID</string>
     <string name="sheet_api_key_format">API 密钥：%1$s</string>
     <string name="sheet_model_search_hint">搜索模型</string>
@@ -752,8 +660,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d 净 · F %3$d</string>
     <string name="notif_summary_of_goal">目标 %2$s 中的 %1$s</string>
 
-    <string name="onboarding_goal_optional">目标(可选)</string>
-    <string name="onboarding_goal_set_later">稍后可以在设置中设置。</string>
     <string name="settings_goal_body_fat">目标体脂</string>
     <string name="settings_use_body_fat_bmr">使用体脂计算BMR</string>
     <string name="settings_use_body_fat_bmr_subtitle">开启 = Katch-McArdle(使用瘦体重以获得更准确的BMR)。关闭 = Mifflin-St Jeor(仅使用身高/体重/年龄)。如果体脂测量值已过时,请关闭。</string>
@@ -774,10 +680,6 @@
     <string name="settings_custom_instructions_footer">随每次 AI 请求一同发送的可选上下文：地区、饮食、运动目标，任何你本来需要每次都重复的信息。留空即可停用。</string>
     <string name="settings_save">保存</string>
     <string name="settings_saved">已保存</string>
-    <string name="settings_section_fallback">备用提供商</string>
-    <string name="settings_enable_fallback">启用备用</string>
-    <string name="settings_fallback_footer">如果主提供商失败（过载、速率限制、网络错误），应用会自动使用此备用提供商重试。允许与主提供商相同，只需选择不同的模型即可。</string>
-    <string name="settings_fallback_on_device_switch_notice">切换端侧模型较慢：备用模型需要从零加载，最多一分钟或更久。通常只保留一个模型会更快。</string>
 
     <!-- 命名的 AI 配置文件 -->
     <string name="settings_ai_profile">AI 配置文件</string>
@@ -785,8 +687,6 @@
     <string name="settings_profile_rename">重命名配置文件</string>
     <string name="settings_profile_delete">删除配置文件</string>
     <string name="settings_profile_delete_confirm">删除此配置文件？其 API 密钥也会被移除。</string>
-    <string name="settings_profile_fallback">备用配置文件</string>
-    <string name="settings_profile_fallback_none">无</string>
     <string name="sheet_profile_name">配置文件名称</string>
     <string name="queue_run_with">使用…运行</string>
     <string name="queue_last_attempt">上次尝试：%1$s · %2$s</string>
@@ -797,11 +697,6 @@
     <string name="settings_needs_health_connect">需要 Health Connect</string>
     <string name="settings_energy_goals_info">开启后，好好吃饭 会使用来自 Health Connect 的实测消耗热量（活动 + 基础能量的 14 天平均值）作为计算目标时的维持热量（TDEE）基准，而不是公式估算。读取消耗数据不使用 AI。需要 Health Connect。与“重新计算”按钮及自适应目标配合使用。</string>
     <string name="settings_adaptive_goals_info">大约每周一次，当你打开应用时，好好吃饭 会根据你的资料、最近记录的饮食和体重趋势，自动重新运行完整的目标计算（与“重新计算”按钮相同）。如果已开启能量消耗，则会以实测消耗作为维持热量的基准。若 AI 不可用则静默跳过。关闭后会恢复到该功能首次更改前的目标。这不是医疗建议。</string>
-    <string name="onboarding_plan_adaptive_note">你的计划会根据记录每周自动调整。想保持不变，可在设置中关闭自适应目标。</string>
-    <string name="onboarding_feature_snap">拍张照片。AI 帮你记录。</string>
-    <string name="onboarding_feature_coach">了解你数据的教练</string>
-    <string name="onboarding_feature_library">通过 Health Connect 连接体脂秤与可穿戴设备</string>
-    <string name="onboarding_feature_widgets">主屏幕小组件</string>
     <string name="whats_new_v30_workouts">“锻炼”标签页已移除。</string>
     <string name="whats_new_v30_home">主页焕新：仪表盘式卡路里表、竖向宏量条、四张营养卡片和悬浮添加按钮。</string>
     <string name="whats_new_v30_coach_voice">用新的内置录音条向教练语音提问。</string>
@@ -1020,8 +915,6 @@
     <string name="ai_error_provider_error">AI 提供商返回错误。</string>
     <string name="ai_error_provider_overloaded">AI 提供商当前过载。我们已重试数次。请一分钟后重试，或在设置 → AI 提供商中更换提供商/模型。</string>
     <string name="ai_error_rate_limit">API 密钥已达请求上限。请等待一分钟，或在设置 → AI 提供商中更换提供商。免费层中 Flash-Lite 模型的配额最高。</string>
-    <string name="ai_model_tier_paid">仅限付费模型（免费层不再包含 Pro）</string>
-    <string name="ai_model_tier_varies">免费层可用性因账户和地区而异</string>
     <string name="ai_provider_on_device">设备端（私密）</string>
     <string name="ai_reasoning_effort_auto">自动</string>
     <string name="ai_reasoning_effort_high">高</string>
@@ -1323,12 +1216,10 @@
     <string name="import_sync_failed">同步导入失败：%1$s</string>
     <string name="import_sync_success">同步文档已导入。</string>
     <string name="import_sync_title">导入同步 JSON</string>
-    <string name="keto_carb_manual_hint">手动目标限制在每天 20 至 50 克净碳水之间。</string>
     <string name="keto_carb_mode_adaptive">自适应碳水</string>
     <string name="keto_carb_mode_adaptive_subtitle">根据你的资料和目标推荐。</string>
     <string name="keto_carb_mode_manual">手动碳水</string>
     <string name="keto_carb_mode_manual_subtitle">自行设置以克为单位的净碳水目标。</string>
-    <string name="keto_carb_setup_title">生酮碳水设置</string>
     <string name="label_date">日期</string>
     <string name="label_derived">派生</string>
     <string name="label_time">时间</string>
@@ -1440,38 +1331,11 @@
     <string name="on_device_model_unload">卸载模型（释放内存）</string>
     <string name="on_device_model_verifying">正在验证下载…</string>
     <string name="on_device_model_wifi_only">仅通过 Wi-Fi 下载</string>
-    <string name="onboarding_accuracy_body">照片估算和模糊的数量描述（一把、一杯、一份）往往不准确。应用建议尤其是 AI/LLM 输出仅为估算，不是医学事实。重要数字请自行核实。</string>
-    <string name="onboarding_accuracy_title">准确性声明</string>
     <string name="onboarding_ai_free_tier_note">免费层涵盖 Flash 模型；Pro 模型需要在你 AI Studio 项目上启用结算。</string>
-    <string name="onboarding_api_key_empty">请先粘贴 API 密钥</string>
     <string name="onboarding_api_key_network">网络错误，请检查连接后重试。</string>
     <string name="onboarding_api_key_rejected">该 API 密钥被拒绝。请在 AI Studio 创建新密钥并重新粘贴。</string>
-    <string name="onboarding_api_key_test">测试密钥</string>
     <string name="onboarding_api_key_testing">测试中…</string>
     <string name="onboarding_api_key_works">密钥可用</string>
-    <string name="onboarding_diet_mode_subtitle">选择默认推荐风格</string>
-    <string name="onboarding_diet_mode_title">你是否采用某种饮食模式？</string>
-    <string name="onboarding_disclaimers_subtitle">请阅读这些重要提示</string>
-    <string name="onboarding_disclaimers_title">开始之前</string>
-    <string name="onboarding_privacy_cloud_coach">教练对话，包括你的资料和近期记录</string>
-    <string name="onboarding_privacy_cloud_food">食物照片和餐食备注（食物分析）</string>
-    <string name="onboarding_privacy_cloud_goals">AI 估算目标时的你的资料（计划、重算、自适应目标）</string>
-    <string name="onboarding_privacy_cloud_lead">使用云端提供商时，以下数据会离开你的设备发送给该提供商：</string>
-    <string name="onboarding_privacy_cloud_title">云端提供商（Gemini、OpenAI、Claude 等）</string>
-    <string name="onboarding_privacy_cloud_whatif">“会怎样？”：餐食影响，包括今日已记录的日记合计</string>
-    <string name="onboarding_privacy_note">无广告、无分析、无账户。你的食物记录和 API 密钥保留在设备上。</string>
-    <string name="onboarding_privacy_note_cloud">使用云端提供商时，食物照片、餐食备注、对话和资料数据会发送给该提供商。只有端侧 Gemma 4 模型会把一切留在手机里。</string>
-    <string name="onboarding_privacy_note_ollama">Ollama 运行在你自己的电脑上，不会向云端提供商发送任何内容。</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 完全在本设备上运行，你输入或拍摄的任何内容都不会发送到服务器。</string>
-    <string name="onboarding_privacy_ondevice_body">食物分析、“会怎样？”和目标估算都在本手机运行，不会外传。教练暂不支持端侧。模型从 Hugging Face 下载。</string>
-    <string name="onboarding_privacy_ondevice_title">端侧 Gemma 4（完全私密）</string>
-    <string name="onboarding_privacy_title">隐私与你的 AI 提供商</string>
-    <string name="onboarding_safety_body">好好吃饭 是记录辅助工具，不是临床工具。如果你有进食障碍史，或记录加重了围绕食物或身体形象的压力，请暂停并先与医生或治疗师沟通。</string>
-    <string name="onboarding_safety_low_bf">低体脂提醒：长时间过瘦可能影响激素、恢复和整体健康，无论男女。</string>
-    <string name="onboarding_safety_not_medical">这不是医疗建议。公式估算可能不准。在重大饮食改变前请咨询注册营养师、医生或运动医学专业人士，尤其在有疾病、怀孕、哺乳或未满 18 岁时。</string>
-    <string name="onboarding_safety_settings_hint">可在设置中查看完整的安全与医疗指南。</string>
-    <string name="onboarding_safety_title">安全提示</string>
-    <string name="onboarding_safety_water">补水目标和饮水提醒是粗略估算，不是医疗建议。口渴比任何应用都更能指引你，而你的医生知道什么适合你。</string>
     <plurals name="paste_n_entries">
         <item quantity="other">粘贴 %1$d 条记录</item>
     </plurals>
@@ -2048,8 +1912,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s份</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -2059,7 +1921,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2343,7 +2204,6 @@
     <string name="a11y_chart_inspection">%2$s的%1$s：%3$s</string>
     <string name="cd_ingredient_decrease">减少配料用量</string>
     <string name="cd_ingredient_increase">增加配料用量</string>
-    <string name="onboarding_key_checking">正在检查密钥…</string>
     <string name="sheet_serving_baseless_hint">每 100 克数值随份量缩放。</string>
     <string name="body_metrics_height_hint">添加身高即可查看腰高比和体脂估算。</string>
     <string name="settings_day_type_color">颜色</string>
@@ -2395,8 +2255,6 @@
     <string name="home_budget_clamped_ceiling_hint">高于 %1$s 的安全上限。</string>
     <string name="home_budget_bf_stale">体脂测量已过去 %1$d 天 — 改用 Mifflin-St Jeor</string>
     <string name="recalc_sheet_clamped_row">已应用安全限制：%1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">建议</string>
-    <string name="onboarding_goal_suggested_bmi">基于 BMI %1$.1f</string>
     <!-- Progress v2: 身体叠加图、卡路里组合、目标阶段、坚持度。 -->
     <string name="progress_body_section">身体</string>
     <string name="progress_scale_metrics">体脂秤指标</string>
@@ -2492,8 +2350,6 @@
     <string name="mealie_token_label">API 令牌</string>
     <string name="nutrition_stale_composition">按编辑前的配料组合估算。数值可能与修改后的配料不一致。</string>
     <string name="nutrition_stale_reestimate">重新估算</string>
-    <string name="onboarding_home_look_subtitle">一个示例日，让你在记录任何食物之前先看到卡路里表盘、营养素卡片和饮食记录。</string>
-    <string name="onboarding_home_look_title">打造你的主页</string>
     <string name="plan_pick_day_title">选择日期</string>
     <string name="plan_week_add_meal">添加餐食</string>
     <string name="plan_week_range">%1$s – %2$s</string>

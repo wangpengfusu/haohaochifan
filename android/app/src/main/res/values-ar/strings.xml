@@ -21,8 +21,6 @@
     <string name="action_ok">حسنًا</string>
     <string name="action_clear">مسح</string>
     <string name="action_delete">حذف</string>
-    <string name="action_continue">متابعة</string>
-    <string name="action_get_started">ابدأ الآن</string>
     <string name="action_log">تسجيل</string>
     <string name="action_analyze">تحليل</string>
     <string name="action_discard">تجاهل</string>
@@ -145,102 +143,21 @@
     <string name="month_december">ديسمبر</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">رجوع</string>
-    <string name="onboarding_logo_description">شعار 好好吃饭</string>
-    <string name="onboarding_welcome_line1">سجّل وجباتك،</string>
-    <string name="onboarding_welcome_line2">حافظ على توازنك</string>
-    <string name="onboarding_welcome_subtitle">سجّل وجباتك بالصور أو الصوت أو النص.\nتغذيتك في لمحة.</string>
 
-    <string name="onboarding_gender_title">ما هو جنسك؟</string>
-    <string name="onboarding_gender_subtitle">يساعدنا هذا في حساب معدل الأيض لديك</string>
-
-    <string name="onboarding_birthday_title">متى عيد ميلادك؟</string>
-    <string name="onboarding_birthday_subtitle">يُستخدم لحساب احتياجاتك اليومية</string>
-
-    <string name="onboarding_height_weight_title">الطول والوزن</string>
-    <string name="onboarding_height_weight_subtitle">سنحافظ على خصوصية هذه المعلومات</string>
     <string name="onboarding_imperial">إمبراطوري</string>
     <string name="onboarding_metric">متري</string>
-    <string name="onboarding_height">الطول</string>
-    <string name="onboarding_weight">الوزن</string>
-    <string name="onboarding_feet">قدم</string>
-    <string name="onboarding_inches">إنش</string>
 
-    <string name="onboarding_activity_title">ما مدى نشاطك؟</string>
-    <string name="onboarding_activity_subtitle">أسبوعك المعتاد</string>
-
-    <string name="onboarding_goal_title">ما هو هدفك؟</string>
-    <string name="onboarding_goal_subtitle">يمكنك تغيير هذا في أي وقت</string>
-
-    <string name="onboarding_desired_weight_title">ما هو\nوزنك المرغوب؟</string>
-
-    <string name="onboarding_body_fat_title">هل تعرف نسبة\nدهون جسمك؟</string>
-    <string name="onboarding_body_fat_subtitle">يساعدنا في حساب معدل الأيض لديك بدقة أكبر</string>
-    <string name="onboarding_yes">نعم</string>
-    <string name="onboarding_no">لا</string>
-    <string name="onboarding_body_fat_ranges">النطاقات الشائعة: الرجال 10-25%، النساء 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">لا تقلق! سنستخدم صيغة قياسية\nبناءً على طولك ووزنك وعمرك.</string>
-
-    <string name="onboarding_pace_title_maintain">وتيرتك</string>
-    <string name="onboarding_pace_subtitle_maintain">سنضع خطة متوازنة</string>
-    <string name="onboarding_pace_title_change">ما السرعة التي تريد بها\nالوصول إلى هدفك؟</string>
-    <string name="onboarding_pace_subtitle_lose">سرعة فقدان الوزن لكل أسبوع</string>
-    <string name="onboarding_pace_subtitle_gain">سرعة زيادة الوزن لكل أسبوع</string>
-    <string name="onboarding_pace_balanced_set">تم ضبط وتيرة متوازنة</string>
-    <string name="onboarding_pace_balanced_subtitle">سنحافظ على ثبات سعراتك الحرارية\nللحفاظ على وزنك الحالي.</string>
-    <string name="onboarding_pace_per_week">أسبوعيًا</string>
     <string name="onboarding_pace_slow">بطيء</string>
     <string name="onboarding_pace_recommended">موصى به</string>
     <string name="onboarding_pace_fast">سريع</string>
-    <string name="onboarding_pace_reach_prefix">ستصل إلى هدفك خلال\ </string>
-    <string name="onboarding_pace_days_format">%1$d يومًا</string>
-    <string name="onboarding_pace_caption_slow">لطيف ومستدام. رائع للعادات طويلة المدى.</string>
-    <string name="onboarding_pace_caption_fast">حازم لكنه قابل للتنفيذ. يتطلب انضباطًا قويًا.</string>
-    <string name="onboarding_pace_caption_recommended">الوتيرة الأكثر توازنًا، محفّزة ومستدامة.</string>
-    <string name="onboarding_pace_capped">هذا المعدل غير ممكن لجسمك دون النزول تحت معدل الأيض أثناء الراحة المقدر. سيكون هدفك %1$d سعرة حرارية. %2$s</string>
 
-    <string name="onboarding_notifications_title">احصل على تذكيرات\nلتسجيل الوجبات</string>
-    <string name="onboarding_notifications_subtitle">احصل على تذكيرات لطيفة في أوقات الوجبات\nحتى لا تنسى التتبع أبدًا.</string>
-    <string name="onboarding_notifications_enabled">التذكيرات مفعّلة</string>
-    <string name="onboarding_notifications_allow">السماح بالإشعارات</string>
-    <string name="onboarding_notifications_change_anytime">يمكنك تغيير هذا في أي وقت من الإعدادات.</string>
-
-    <string name="onboarding_health_title">الاتصال بـ\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">حافظ على مزامنة تغذيتك ومقاييس\nجسمك تلقائيًا.</string>
-    <string name="onboarding_health_feature_nutrition">بيانات التغذية</string>
-    <string name="onboarding_health_feature_weight">مزامنة الوزن</string>
-    <string name="onboarding_health_feature_body">مقاييس الجسم</string>
-    <string name="onboarding_health_unavailable">Health Connect غير متاح</string>
-    <string name="onboarding_health_connected">متصل</string>
-    <string name="onboarding_health_connect">ربط</string>
-
-    <string name="onboarding_provider_title">استخدم الذكاء الاصطناعي الخاص بك</string>
     <string name="onboarding_provider_recommended_title">موصى به: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">مجاني وعالي الجودة. الأفضل لصور الطعام.</string>
     <string name="onboarding_provider_howto_title">كيفية الحصول على مفتاح Google AI Studio مجاني</string>
     <string name="onboarding_provider_step_1">افتح aistudio.google.com/apikey (انقر للفتح)</string>
     <string name="onboarding_provider_step_2">سجّل الدخول عبر Google وأنشئ مفتاح API</string>
     <string name="onboarding_provider_step_3">الصقه أدناه واضغط اختبار المفتاح</string>
-    <string name="onboarding_skip_ai">تخطّي الآن</string>
-    <string name="onboarding_skip_ai_title">المتابعة بدون مفتاح سحابي؟</string>
-    <string name="onboarding_skip_ai_body">يعمل الذكاء الاصطناعي على الجهاز بخصوصية على هاتفك، لكنه أقل دقة بكثير من Google AI Studio أو نماذج السحابة الأخرى. توقّع سعرات خاطئة أو عناصر فائتة أو قراءة ضعيفة للصور. يمكنك إضافة مفتاح AI Studio مجاني في أي وقت من الإعدادات.</string>
-    <string name="onboarding_skip_ai_later_body">يحتاج ذكاء صور الطعام والمدرب إلى مفتاح API أو نموذج على الجهاز. يمكنك إعداد أي منهما لاحقًا في الإعدادات.</string>
-    <string name="onboarding_skip_ai_confirm">المتابعة على أي حال</string>
 
-    <string name="onboarding_building_calories">السعرات الحرارية</string>
-    <string name="onboarding_building_carbs">الكربوهيدرات</string>
-    <string name="onboarding_building_protein">البروتين</string>
-    <string name="onboarding_building_fats">الدهون</string>
-    <string name="onboarding_building_health_score">نقاط الصحة</string>
-    <string name="onboarding_building_setting_up">نقوم بإعداد كل شيء\nمن أجلك</string>
-    <string name="onboarding_building_finalizing">جارٍ إنهاء النتائج...</string>
-    <string name="onboarding_building_recommendation">التوصية اليومية لـ</string>
-
-    <string name="onboarding_plan_title">خطتك</string>
-    <string name="onboarding_plan_subtitle">اضغط على أي قيمة لتعديلها</string>
-    <string name="onboarding_plan_daily_calories">السعرات اليومية</string>
-    <string name="onboarding_plan_doctor_title">يرجى استشارة طبيب</string>
-    <string name="onboarding_plan_doctor_message">الحد الأدنى الموصى به هو %1$s حرارية يوميًا.</string>
     <string name="onboarding_minor_title">صيغ للبالغين فقط</string>
     <string name="onboarding_minor_message">يستخدم هذا التطبيق صيغ سعرات حرارية للبالغين. إذا كان عمرك أقل من 18 عامًا، اسأل مختصًا صحيًا قبل استخدام هذه الأهداف.</string>
     <string name="onboarding_minor_continue">أفهم</string>
@@ -520,7 +437,6 @@
 
     <string name="settings_ai_provider">المزود</string>
     <string name="settings_ai_model">النموذج</string>
-    <string name="settings_ai_model_unset">(اختر واحدًا أدناه)</string>
     <string name="settings_api_key">مفتاح API</string>
     <string name="settings_base_url">عنوان URL الأساسي</string>
     <string name="settings_server_url">عنوان URL للخادم</string>
@@ -566,9 +482,7 @@
     <string name="settings_health_unavailable">Health Connect غير متاح على هذا الجهاز. على Android 14 فما فوق يأتي مع النظام. استخدم تصدير/استيراد الملفات إذا لم يوفّرها نظامك المخصّص. لا يتطلّب 好好吃饭 تطبيق Health Connect من Play Store على Android 14+.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">مزود الذكاء الاصطناعي</string>
     <string name="sheet_model">النموذج</string>
-    <string name="sheet_model_footer">أو اكتب أي معرّف نموذج مخصص أدناه.</string>
     <string name="sheet_any_model_id">أي معرّف نموذج</string>
     <string name="sheet_api_key_format">مفتاح API: %1$s</string>
     <string name="sheet_model_search_hint">البحث عن النماذج</string>
@@ -631,8 +545,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d صافٍ · F %3$d</string>
     <string name="notif_summary_of_goal">%1$s من هدف %2$s</string>
 
-    <string name="onboarding_goal_optional">الهدف (اختياري)</string>
-    <string name="onboarding_goal_set_later">يمكنك ضبط هذا لاحقاً في الإعدادات.</string>
     <string name="settings_goal_body_fat">هدف نسبة الدهون</string>
     <string name="settings_use_body_fat_bmr">استخدم نسبة الدهون لحساب BMR</string>
     <string name="settings_use_body_fat_bmr_subtitle">تشغيل = Katch-McArdle (يستخدم الكتلة الخالية من الدهون لحساب BMR أكثر دقة). إيقاف = Mifflin-St Jeor (الطول/الوزن/العمر فقط). أوقف إذا كانت قراءة نسبة الدهون قديمة.</string>
@@ -653,10 +565,6 @@
     <string name="settings_custom_instructions_footer">سياق اختياري يُرسَل مع كل طلب للذكاء الاصطناعي: المنطقة، النظام الغذائي، الأهداف الرياضية، أي شيء كنت ستكرره في كل مرة. اتركه فارغاً للتعطيل.</string>
     <string name="settings_save">حفظ</string>
     <string name="settings_saved">تم الحفظ</string>
-    <string name="settings_section_fallback">المزود الاحتياطي</string>
-    <string name="settings_enable_fallback">تفعيل الاحتياطي</string>
-    <string name="settings_fallback_footer">إذا فشل المزود الأساسي (تحميل زائد، تجاوز الحد، خطأ في الشبكة)، يُعيد التطبيق المحاولة تلقائياً باستخدام هذا الاحتياطي. يُسمح بنفس المزود الأساسي. فقط اختر طرازاً مختلفاً.</string>
-    <string name="settings_fallback_on_device_switch_notice">تبديل النماذج المحلية بطيء: يُحمَّل النموذج الاحتياطي من البداية، وقد يستغرق دقيقة أو أكثر. عادةً ما يكون إبقاء نموذج واحد أسرع.</string>
 
     <!-- ملفات الذكاء الاصطناعي المسماة -->
     <string name="settings_ai_profile">ملف الذكاء الاصطناعي</string>
@@ -664,8 +572,6 @@
     <string name="settings_profile_rename">إعادة تسمية الملف الشخصي</string>
     <string name="settings_profile_delete">حذف الملف الشخصي</string>
     <string name="settings_profile_delete_confirm">حذف هذا الملف الشخصي؟ سيتم إزالة مفتاح الـ API الخاص به أيضًا.</string>
-    <string name="settings_profile_fallback">الملف الشخصي الاحتياطي</string>
-    <string name="settings_profile_fallback_none">بلا</string>
     <string name="sheet_profile_name">اسم الملف الشخصي</string>
     <string name="queue_run_with">التشغيل باستخدام…</string>
     <string name="queue_last_attempt">آخر محاولة: %1$s · %2$s</string>
@@ -676,11 +582,6 @@
     <string name="settings_needs_health_connect">يتطلب Health Connect</string>
     <string name="settings_energy_goals_info">عند التفعيل، يستخدم 好好吃饭 السعرات المحروقة المقاسة من Health Connect (متوسط 14 يومًا للطاقة النشطة + الأساسية) كمرجع لسعرات الثبات (TDEE) عند حساب الأهداف، بدلًا من التقدير بالمعادلة. لا يُستخدم الذكاء الاصطناعي لقراءة الحرق. يتطلب Health Connect. يعمل مع زر إعادة الحساب ومع الأهداف التكيفية.</string>
     <string name="settings_adaptive_goals_info">مرة واحدة تقريبًا في الأسبوع عند فتح التطبيق، يعيد 好好吃饭 تلقائيًا تشغيل حساب الأهداف الكامل (وهو نفس الحساب الذي يستخدمه زر إعادة الحساب) استنادًا إلى ملفك الشخصي والطعام المسجّل مؤخرًا واتجاه وزنك. إذا كان إنفاق الطاقة مفعّلًا، يُستخدم حرقك المقاس كمرجع لسعرات الثبات. إذا لم يكن الذكاء الاصطناعي متاحًا، يتم التخطي بصمت. عند إيقاف هذه الميزة تُستعاد الأهداف التي كانت قبل أول تغيير أجرته. هذه ليست نصيحة طبية.</string>
-    <string name="onboarding_plan_adaptive_note">تتعدّل خطتك تلقائيًا كل أسبوع حسب تسجيلاتك. أوقف الأهداف التكيفية من الإعدادات لإبقائها ثابتة.</string>
-    <string name="onboarding_feature_snap">التقط صورة. يسجّلها الذكاء الاصطناعي.</string>
-    <string name="onboarding_feature_coach">مدرّب يعرف بياناتك</string>
-    <string name="onboarding_feature_library">Health Connect للموازين والأجهزة القابلة للارتداء</string>
-    <string name="onboarding_feature_widgets">أدوات الشاشة الرئيسية</string>
     <string name="whats_new_v30_workouts">تمت إزالة علامة تبويب التمارين.</string>
     <string name="whats_new_v30_home">تصميم جديد للرئيسية: عدّاد سرعة للسعرات، وأشرطة ماكرو عمودية، وأربع بطاقات مغذّيات، وزر إضافة عائم.</string>
     <string name="whats_new_v30_coach_voice">اسأل المدرب صوتيًا عبر المسجّل المدمج الجديد.</string>
@@ -899,8 +800,6 @@
     <string name="ai_error_provider_error">أرجع مزوّد الذكاء الاصطناعي خطأ.</string>
     <string name="ai_error_provider_overloaded">مزوّد الذكاء الاصطناعي محمّل فوق طاقته الآن. حاولنا عدة مرات. أعد المحاولة بعد دقيقة، أو غيّر المزوّد/النموذج في الإعدادات ← مزوّد الذكاء الاصطناعي.</string>
     <string name="ai_error_rate_limit">بلغت حد الطلبات لمفتاح API الخاص بك. انتظر دقيقة، أو انتقل إلى مزوّد آخر في الإعدادات ← مزوّد الذكاء الاصطناعي. في الخطة المجانية، يملك نموذج Flash-Lite أعلى حصة.</string>
-    <string name="ai_model_tier_paid">نموذج مدفوع فقط (لم تعد الخطة المجانية تشمل Pro)</string>
-    <string name="ai_model_tier_varies">تختلف التوفّر في الخطة المجانية حسب الحساب والمنطقة</string>
     <string name="ai_provider_on_device">على الجهاز (خاص)</string>
     <string name="ai_reasoning_effort_auto">تلقائي</string>
     <string name="ai_reasoning_effort_high">عالي</string>
@@ -1206,12 +1105,10 @@
     <string name="import_sync_failed">فشل استيراد المزامنة: %1$s</string>
     <string name="import_sync_success">تم استيراد مستند المزامنة.</string>
     <string name="import_sync_title">استيراد JSON المزامنة</string>
-    <string name="keto_carb_manual_hint">الهدف اليدوي محصور بين 20 و50 غ/يوم من الكربوهيدرات الصافية.</string>
     <string name="keto_carb_mode_adaptive">كربوهيدرات تكيفية</string>
     <string name="keto_carb_mode_adaptive_subtitle">موصى بها من ملفك وهدفك.</string>
     <string name="keto_carb_mode_manual">كربوهيدرات يدوية</string>
     <string name="keto_carb_mode_manual_subtitle">عيّن هدف الكربوهيدرات الصافية الخاص بك بالجرام.</string>
-    <string name="keto_carb_setup_title">إعداد كربوهيدرات الكيتو</string>
     <string name="label_date">التاريخ</string>
     <string name="label_derived">مشتق</string>
     <string name="label_time">الوقت</string>
@@ -1323,38 +1220,11 @@
     <string name="on_device_model_unload">إلغاء تحميل النموذج (يحرر الذاكرة)</string>
     <string name="on_device_model_verifying">جارٍ التحقق من التنزيل…</string>
     <string name="on_device_model_wifi_only">التنزيل عبر Wi-Fi فقط</string>
-    <string name="onboarding_accuracy_body">تقديرات الصور وتسميات الكميات الغامضة (حفنة، كوب، حصة) غير دقيقة غالبًا. اقتراحات التطبيق وخاصة مخرجات الذكاء الاصطناعي/LLM تقديرات فقط وليست حقائق طبية. تحقق بنفسك من الأرقام المهمة.</string>
-    <string name="onboarding_accuracy_title">إخلاء مسؤولية الدقة</string>
     <string name="onboarding_ai_free_tier_note">تشمل الخطة المجانية نماذج Flash؛ تتطلب نماذج Pro فوترة في مشروع AI Studio الخاص بك.</string>
-    <string name="onboarding_api_key_empty">الصق مفتاح API أولًا</string>
     <string name="onboarding_api_key_network">خطأ في الشبكة. تحقق من اتصالك وحاول مرة أخرى.</string>
     <string name="onboarding_api_key_rejected">تم رفض مفتاح API هذا. أنشئ مفتاحًا جديدًا في AI Studio وألصقه مجددًا.</string>
-    <string name="onboarding_api_key_test">اختبار المفتاح</string>
     <string name="onboarding_api_key_testing">جارٍ الاختبار…</string>
     <string name="onboarding_api_key_works">المفتاح يعمل</string>
-    <string name="onboarding_diet_mode_subtitle">اختر أسلوب التوجيه الافتراضي</string>
-    <string name="onboarding_diet_mode_title">هل تتبع نظامًا غذائيًا؟</string>
-    <string name="onboarding_disclaimers_subtitle">يرجى قراءة هذه الإشعارات المهمة</string>
-    <string name="onboarding_disclaimers_title">قبل أن تبدأ</string>
-    <string name="onboarding_privacy_cloud_coach">محادثة المدرب، بما في ذلك ملفك وسجلاتك الأخيرة</string>
-    <string name="onboarding_privacy_cloud_food">صور الطعام وملاحظات الوجبات (تحليل الطعام)</string>
-    <string name="onboarding_privacy_cloud_goals">ملفك عندما يقدّر الذكاء الاصطناعي الأهداف (الخطة، إعادة الحساب، الأهداف التكيفية)</string>
-    <string name="onboarding_privacy_cloud_lead">مع مزوّد سحابي، تغادر هذه البيانات جهازك إلى ذلك المزوّد:</string>
-    <string name="onboarding_privacy_cloud_title">المزوّدون السحابيون (Gemini وOpenAI وClaude وغيرهم)</string>
-    <string name="onboarding_privacy_cloud_whatif">تأثير «ماذا لو؟» بما في ذلك إجماليات اليوميات المسجلة اليوم</string>
-    <string name="onboarding_privacy_note">لا إعلانات ولا تحليلات ولا حسابات. يبقى سجل طعامك ومفاتيح API على جهازك.</string>
-    <string name="onboarding_privacy_note_cloud">مع مزوّد سحابي، تُرسل صور الطعام وملاحظات الوجبات والمحادثة وبيانات الملف إلى ذلك المزوّد. نماذج Gemma 4 المحلية فقط تُبقي كل شيء على هاتفك.</string>
-    <string name="onboarding_privacy_note_ollama">يعمل Ollama على جهاز الكمبيوتر الخاص بك. لا يُرسل شيء إلى مزوّد سحابي.</string>
-    <string name="onboarding_privacy_note_ondevice">يعمل Gemma 4 بالكامل على هذا الجهاز. لا يُرسل أي شيء تكتبه أو تصوره إلى خادم.</string>
-    <string name="onboarding_privacy_ondevice_body">تحليل الطعام و«ماذا لو؟» وتقديرات الأهداف تعمل على هذا الهاتف؛ لا يغادرها شيء. المدرب غير متاح محليًا بعد. يأتي تنزيل النموذج من Hugging Face.</string>
-    <string name="onboarding_privacy_ondevice_title">Gemma 4 محلي (خاص تمامًا)</string>
-    <string name="onboarding_privacy_title">الخصوصية ومزوّد الذكاء الاصطناعي</string>
-    <string name="onboarding_safety_body">好好吃饭 أداة مساعدة للتتبع، وليست أداة سريرية. إذا كان لديك تاريخ من اضطرابات الأكل، أو كان التتبع يزيد التوتر حول الطعام أو صورة الجسد، فتوقف مؤقتًا وتحدث مع طبيب أو معالج قبل المتابعة.</string>
-    <string name="onboarding_safety_low_bf">تنبيه انخفاض دهون الجسم: البقاء نحيفًا جدًا لفترة طويلة قد يؤثر على الهرمونات والتعافي والصحة العامة لدى النساء والرجال على حد سواء.</string>
-    <string name="onboarding_safety_not_medical">هذه ليست نصيحة طبية. قد تكون تقديرات المعادلات خاطئة. استشر أخصائي تغذية مسجلًا أو طبيبًا أو مختص طب رياضي قبل تغييرات غذائية كبيرة، خاصة مع حالة طبية أو الحمل أو الرضاعة أو عمر أقل من 18.</string>
-    <string name="onboarding_safety_settings_hint">يمكنك مراجعة إرشادات السلامة والطب الكاملة في الإعدادات.</string>
-    <string name="onboarding_safety_title">إشعار السلامة</string>
-    <string name="onboarding_safety_water">أهداف الترطيب وتذكيرات الشرب تقديرات تقريبية وليست نصيحة طبية. العطش دليل أفضل من أي تطبيق، وطبيبك يعرف ما هو مناسب لك.</string>
     <plurals name="paste_n_entries">
         <item quantity="zero">لصق إدخالات</item>
         <item quantity="one">لصق إدخال واحد</item>
@@ -1944,8 +1814,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s حصص</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1956,7 +1824,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2250,7 +2117,6 @@
     <string name="a11y_chart_inspection">%1$s في %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">تقليل كمية المكوّن</string>
     <string name="cd_ingredient_increase">زيادة كمية المكوّن</string>
-    <string name="onboarding_key_checking">جارٍ التحقق من المفتاح…</string>
     <string name="sheet_serving_baseless_hint">تتكيف القيم لكل 100 غرام مع حصة الطعام.</string>
     <string name="body_metrics_height_hint">أضف طولك لرؤية نسبة الخصر إلى الطول وتقديرات دهون الجسم.</string>
     <string name="settings_day_type_color">اللون</string>
@@ -2322,8 +2188,6 @@
     <string name="home_budget_clamped_ceiling_hint">أعلى من سقف الأمان %1$s.</string>
     <string name="home_budget_bf_stale">قياس الدهون قبل %1$d يوم — يستخدم Mifflin-St Jeor</string>
     <string name="recalc_sheet_clamped_row">طُبِّق حد الأمان: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">مقترح</string>
-    <string name="onboarding_goal_suggested_bmi">بناءً على مؤشر كتلة الجسم %1$.1f</string>
     <!-- Progress v2: طبقة الجسم، دمج السعرات، مراحل الهدف، الالتزام. -->
     <string name="progress_body_section">الجسم</string>
     <string name="progress_scale_metrics">مقاييس الميزان</string>
@@ -2419,8 +2283,6 @@
     <string name="mealie_token_label">الرمز المميز لـ API</string>
     <string name="nutrition_stale_composition">تم التقدير وفق التكوين السابق. قد لا تتطابق القيم مع المكونات المعدَّلة.</string>
     <string name="nutrition_stale_reestimate">إعادة التقدير</string>
-    <string name="onboarding_home_look_subtitle">يوم تجريبي لترى مقياس السعرات وبطاقات العناصر الغذائية وسجل الطعام قبل أن تسجّل أي شيء.</string>
-    <string name="onboarding_home_look_title">اجعل الرئيسية بلمستك</string>
     <string name="plan_pick_day_title">اختر يومًا</string>
     <string name="plan_week_add_meal">إضافة وجبة</string>
     <string name="plan_week_range">%1$s – %2$s</string>

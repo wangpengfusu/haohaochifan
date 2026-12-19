@@ -21,8 +21,6 @@
     <string name="action_ok">ठीक है</string>
     <string name="action_clear">साफ़ करें</string>
     <string name="action_delete">हटाएं</string>
-    <string name="action_continue">जारी रखें</string>
-    <string name="action_get_started">शुरू करें</string>
     <string name="action_log">लॉग</string>
     <string name="action_analyze">विश्लेषण करें</string>
     <string name="action_discard">छोड़ दें</string>
@@ -145,102 +143,21 @@
     <string name="month_december">दिसंबर</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">वापस</string>
-    <string name="onboarding_logo_description">好好吃饭 लोगो</string>
-    <string name="onboarding_welcome_line1">भोजन लॉग करें,</string>
-    <string name="onboarding_welcome_line2">संतुलित रहें</string>
-    <string name="onboarding_welcome_subtitle">फ़ोटो, आवाज़ या टेक्स्ट से भोजन लॉग करें।\nआपका पोषण, एक नज़र में।</string>
 
-    <string name="onboarding_gender_title">आपका लिंग क्या है?</string>
-    <string name="onboarding_gender_subtitle">यह आपके मेटाबॉलिज़्म की गणना में मदद करता है</string>
-
-    <string name="onboarding_birthday_title">आपका जन्मदिन कब है?</string>
-    <string name="onboarding_birthday_subtitle">आपकी दैनिक ज़रूरतों की गणना के लिए</string>
-
-    <string name="onboarding_height_weight_title">ऊंचाई और वज़न</string>
-    <string name="onboarding_height_weight_subtitle">हम इसे निजी रखेंगे</string>
     <string name="onboarding_imperial">इम्पीरियल</string>
     <string name="onboarding_metric">मीट्रिक</string>
-    <string name="onboarding_height">ऊंचाई</string>
-    <string name="onboarding_weight">वज़न</string>
-    <string name="onboarding_feet">फीट</string>
-    <string name="onboarding_inches">इंच</string>
 
-    <string name="onboarding_activity_title">आप कितने सक्रिय हैं?</string>
-    <string name="onboarding_activity_subtitle">आपका सामान्य सप्ताह</string>
-
-    <string name="onboarding_goal_title">आपका लक्ष्य क्या है?</string>
-    <string name="onboarding_goal_subtitle">आप इसे कभी भी बदल सकते हैं</string>
-
-    <string name="onboarding_desired_weight_title">आपका\nवांछित वज़न क्या है?</string>
-
-    <string name="onboarding_body_fat_title">क्या आप अपना\nबॉडी फैट % जानते हैं?</string>
-    <string name="onboarding_body_fat_subtitle">आपके मेटाबॉलिज़्म की अधिक सटीक गणना में मदद करता है</string>
-    <string name="onboarding_yes">हाँ</string>
-    <string name="onboarding_no">नहीं</string>
-    <string name="onboarding_body_fat_ranges">सामान्य रेंज: पुरुष 10-25%, महिला 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">कोई बात नहीं। हम आपकी ऊंचाई, वज़न और उम्र\nके आधार पर एक मानक फ़ॉर्मूला उपयोग करेंगे।</string>
-
-    <string name="onboarding_pace_title_maintain">आपकी गति</string>
-    <string name="onboarding_pace_subtitle_maintain">हम एक संतुलित प्लान सेट करेंगे</string>
-    <string name="onboarding_pace_title_change">आप अपने लक्ष्य तक\nकितनी जल्दी पहुँचना चाहते हैं?</string>
-    <string name="onboarding_pace_subtitle_lose">प्रति सप्ताह वज़न घटाने की गति</string>
-    <string name="onboarding_pace_subtitle_gain">प्रति सप्ताह वज़न बढ़ाने की गति</string>
-    <string name="onboarding_pace_balanced_set">संतुलित गति सेट की गई</string>
-    <string name="onboarding_pace_balanced_subtitle">हम आपका वर्तमान वज़न बनाए रखने के लिए\nआपकी कैलोरी स्थिर रखेंगे।</string>
-    <string name="onboarding_pace_per_week">प्रति सप्ताह</string>
     <string name="onboarding_pace_slow">धीमा</string>
     <string name="onboarding_pace_recommended">अनुशंसित</string>
     <string name="onboarding_pace_fast">तेज़</string>
-    <string name="onboarding_pace_reach_prefix">आप अपने लक्ष्य तक पहुँचेंगे\ </string>
-    <string name="onboarding_pace_days_format">%1$d दिनों में</string>
-    <string name="onboarding_pace_caption_slow">सौम्य और टिकाऊ। दीर्घकालिक आदतों के लिए बढ़िया।</string>
-    <string name="onboarding_pace_caption_fast">तीव्र लेकिन संभव। मज़बूत अनुशासन की ज़रूरत है।</string>
-    <string name="onboarding_pace_caption_recommended">सबसे संतुलित गति, प्रेरक और टिकाऊ।</string>
-    <string name="onboarding_pace_capped">यह गति आपके शरीर के लिए अनुमानित आराम चयापचय से नीचे जाए बिना संभव नहीं है। आपका लक्ष्य %1$d किलो कैलोरी होगा। %2$s</string>
 
-    <string name="onboarding_notifications_title">भोजन लॉग करने के\nलिए याद दिलाया जाए</string>
-    <string name="onboarding_notifications_subtitle">भोजन के समय हल्की याद दिलावटें पाएँ\nताकि आप ट्रैक करना न भूलें।</string>
-    <string name="onboarding_notifications_enabled">रिमाइंडर सक्षम</string>
-    <string name="onboarding_notifications_allow">सूचनाओं की अनुमति दें</string>
-    <string name="onboarding_notifications_change_anytime">आप इसे सेटिंग्स में कभी भी बदल सकते हैं।</string>
-
-    <string name="onboarding_health_title">Health Connect से\nजुड़ें</string>
-    <string name="onboarding_health_subtitle">अपने पोषण और शरीर के मापों को\nस्वतः सिंक रखें।</string>
-    <string name="onboarding_health_feature_nutrition">पोषण डेटा</string>
-    <string name="onboarding_health_feature_weight">वज़न सिंक</string>
-    <string name="onboarding_health_feature_body">शरीर के माप</string>
-    <string name="onboarding_health_unavailable">Health Connect अनुपलब्ध</string>
-    <string name="onboarding_health_connected">कनेक्ट किया गया</string>
-    <string name="onboarding_health_connect">कनेक्ट करें</string>
-
-    <string name="onboarding_provider_title">अपनी खुद की AI लाएँ</string>
     <string name="onboarding_provider_recommended_title">अनुशंसित: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">मुफ़्त और उच्च गुणवत्ता। फ़ूड फ़ोटो के लिए सबसे अच्छा।</string>
     <string name="onboarding_provider_howto_title">मुफ़्त Google AI Studio कुंजी कैसे पाएँ</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey खोलें (खोलने के लिए टैप करें)</string>
     <string name="onboarding_provider_step_2">Google से साइन इन करें और API कुंजी बनाएँ</string>
     <string name="onboarding_provider_step_3">नीचे पेस्ट करें और कुंजी जाँचें पर टैप करें</string>
-    <string name="onboarding_skip_ai">अभी के लिए छोड़ें</string>
-    <string name="onboarding_skip_ai_title">क्लाउड कुंजी के बिना जारी रखें?</string>
-    <string name="onboarding_skip_ai_body">ऑन-डिवाइस AI आपके फ़ोन पर निजी रूप से चलता है, लेकिन Google AI Studio या अन्य क्लाउड मॉडल से बहुत कम सटीक है। गलत कैलोरी, छूटे आइटम या कमज़ोर फ़ोटो रीड की उम्मीद करें। मुफ़्त AI Studio कुंजी कभी भी सेटिंग्स में जोड़ सकते हैं।</string>
-    <string name="onboarding_skip_ai_later_body">फ़ूड फ़ोटो AI और कोच को API कुंजी या ऑन-डिवाइस मॉडल चाहिए। दोनों सेटिंग्स में कभी भी सेट कर सकते हैं।</string>
-    <string name="onboarding_skip_ai_confirm">फिर भी जारी रखें</string>
 
-    <string name="onboarding_building_calories">कैलोरी</string>
-    <string name="onboarding_building_carbs">कार्ब्स</string>
-    <string name="onboarding_building_protein">प्रोटीन</string>
-    <string name="onboarding_building_fats">फैट</string>
-    <string name="onboarding_building_health_score">स्वास्थ्य स्कोर</string>
-    <string name="onboarding_building_setting_up">हम आपके लिए सब कुछ\nसेट कर रहे हैं</string>
-    <string name="onboarding_building_finalizing">परिणाम अंतिम रूप दे रहे हैं...</string>
-    <string name="onboarding_building_recommendation">दैनिक अनुशंसा</string>
-
-    <string name="onboarding_plan_title">आपका प्लान</string>
-    <string name="onboarding_plan_subtitle">संपादित करने के लिए किसी भी मान पर टैप करें</string>
-    <string name="onboarding_plan_daily_calories">दैनिक कैलोरी</string>
-    <string name="onboarding_plan_doctor_title">कृपया डॉक्टर से सलाह लें</string>
-    <string name="onboarding_plan_doctor_message">न्यूनतम अनुशंसा प्रतिदिन %1$sकैलोरी है।</string>
     <string name="onboarding_minor_title">केवल वयस्कों के लिए फ़ॉर्मूले</string>
     <string name="onboarding_minor_message">यह ऐप वयस्कों के लिए कैलोरी फ़ॉर्मूले का उपयोग करता है। यदि आप 18 वर्ष से कम हैं, तो इन लक्ष्यों का उपयोग करने से पहले किसी स्वास्थ्य विशेषज्ञ से पूछें।</string>
     <string name="onboarding_minor_continue">मैं समझ गया</string>
@@ -516,7 +433,6 @@
 
     <string name="settings_ai_provider">प्रदाता</string>
     <string name="settings_ai_model">मॉडल</string>
-    <string name="settings_ai_model_unset">(नीचे एक सेट करें)</string>
     <string name="settings_api_key">API कुंजी</string>
     <string name="settings_base_url">बेस URL</string>
     <string name="settings_server_url">सर्वर URL</string>
@@ -562,9 +478,7 @@
     <string name="settings_health_unavailable">इस डिवाइस पर Health Connect उपलब्ध नहीं है। Android 14 और उसके बाद यह सिस्टम के साथ आता है। यदि ROM इसे नहीं देता तो फ़ाइल निर्यात/आयात उपयोग करें। Android 14+ पर 好好吃饭 को Play Store Health Connect ऐप की ज़रूरत नहीं।</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">AI प्रदाता</string>
     <string name="sheet_model">मॉडल</string>
-    <string name="sheet_model_footer">या नीचे कोई कस्टम मॉडल ID टाइप करें।</string>
     <string name="sheet_any_model_id">कोई भी मॉडल ID</string>
     <string name="sheet_api_key_format">API कुंजी: %1$s</string>
     <string name="sheet_model_search_hint">मॉडल खोजें</string>
@@ -627,8 +541,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d नेट · F %3$d</string>
     <string name="notif_summary_of_goal">लक्ष्य %2$s में से %1$s</string>
 
-    <string name="onboarding_goal_optional">लक्ष्य (वैकल्पिक)</string>
-    <string name="onboarding_goal_set_later">आप इसे बाद में सेटिंग्स में सेट कर सकते हैं।</string>
     <string name="settings_goal_body_fat">लक्ष्य बॉडी फैट</string>
     <string name="settings_use_body_fat_bmr">BMR के लिए बॉडी फैट का उपयोग करें</string>
     <string name="settings_use_body_fat_bmr_subtitle">चालू = Katch-McArdle (अधिक सटीक BMR के लिए लीन मास का उपयोग)। बंद = Mifflin-St Jeor (केवल ऊंचाई/वजन/उम्र)। यदि आपका बॉडी फैट रीडिंग पुराना है तो बंद करें।</string>
@@ -649,10 +561,6 @@
     <string name="settings_custom_instructions_footer">हर AI अनुरोध के साथ भेजा जाने वाला वैकल्पिक संदर्भ: क्षेत्र, डाइट, एथलेटिक लक्ष्य, और जो कुछ भी आप हर बार दोहराते हैं। बंद करने के लिए खाली छोड़ें।</string>
     <string name="settings_save">सहेजें</string>
     <string name="settings_saved">सहेजा गया</string>
-    <string name="settings_section_fallback">फ़ॉलबैक प्रदाता</string>
-    <string name="settings_enable_fallback">फ़ॉलबैक चालू करें</string>
-    <string name="settings_fallback_footer">यदि आपका प्राथमिक प्रदाता विफल हो जाता है (ओवरलोड, रेट लिमिट, नेटवर्क त्रुटि), तो ऐप स्वचालित रूप से इस फ़ॉलबैक के साथ पुनः प्रयास करता है। प्राथमिक के समान प्रदाता की अनुमति है। बस एक अलग मॉडल चुनें।</string>
-    <string name="settings_fallback_on_device_switch_notice">ऑन-डिवाइस मॉडल बदलना धीमा है: फ़ॉलबैक मॉडल शुरू से लोड होता है, इसमें एक मिनट या उससे अधिक लग सकता है। एक ही मॉडल रखना आम तौर पर तेज़ होता है।</string>
 
     <!-- नामित AI प्रोफ़ाइल -->
     <string name="settings_ai_profile">AI प्रोफ़ाइल</string>
@@ -660,8 +568,6 @@
     <string name="settings_profile_rename">प्रोफ़ाइल का नाम बदलें</string>
     <string name="settings_profile_delete">प्रोफ़ाइल हटाएँ</string>
     <string name="settings_profile_delete_confirm">यह प्रोफ़ाइल हटाएँ? इसकी API कुंजी भी हटा दी जाएगी।</string>
-    <string name="settings_profile_fallback">फ़ॉलबैक प्रोफ़ाइल</string>
-    <string name="settings_profile_fallback_none">कोई नहीं</string>
     <string name="sheet_profile_name">प्रोफ़ाइल नाम</string>
     <string name="queue_run_with">इसके साथ चलाएँ…</string>
     <string name="queue_last_attempt">आख़िरी कोशिश: %1$s · %2$s</string>
@@ -672,11 +578,6 @@
     <string name="settings_needs_health_connect">Health Connect ज़रूरी है</string>
     <string name="settings_energy_goals_info">चालू होने पर, 好好吃饭 Health Connect से मापी गई आपकी बर्न हुई कैलोरी (सक्रिय + बेसल ऊर्जा का 14-दिन का औसत) को फ़ॉर्मूला अनुमान की जगह लक्ष्य कैलकुलेशन में मेंटेनेंस (TDEE) आधार के रूप में इस्तेमाल करता है। बर्न पढ़ने के लिए कोई AI इस्तेमाल नहीं होता। Health Connect ज़रूरी है। पुनः गणना करें बटन और अनुकूली लक्ष्य के साथ काम करता है।</string>
     <string name="settings_adaptive_goals_info">हफ़्ते में लगभग एक बार, ऐप खोलने पर 好好吃饭 आपकी प्रोफ़ाइल, हाल में लॉग किए गए खाने और वज़न के ट्रेंड के आधार पर पूरा लक्ष्य कैलकुलेशन अपने आप दोबारा चलाता है (वही जो पुनः गणना करें बटन चलाता है)। अगर ऊर्जा व्यय चालू है, तो आपकी मापी गई बर्न को मेंटेनेंस का आधार बनाया जाता है। AI उपलब्ध न होने पर यह चुपचाप छूट जाता है। इसे बंद करने पर वे लक्ष्य वापस आ जाते हैं जो इस फ़ीचर के पहले बदलाव से पहले थे। यह चिकित्सा सलाह नहीं है।</string>
-    <string name="onboarding_plan_adaptive_note">आपका प्लान आपकी लॉगिंग के अनुसार हर हफ़्ते अपने आप एडजस्ट होता है। इसे स्थिर रखने के लिए सेटिंग्स में अनुकूली लक्ष्य बंद करें।</string>
-    <string name="onboarding_feature_snap">फोटो खींचें। AI लॉग कर देगा।</string>
-    <string name="onboarding_feature_coach">कोच जो आपका डेटा जानता है</string>
-    <string name="onboarding_feature_library">स्केल और वियरेबल्स के लिए Health Connect</string>
-    <string name="onboarding_feature_widgets">होम स्क्रीन विजेट</string>
     <string name="whats_new_v30_workouts">Workouts टैब हटा दिया गया।</string>
     <string name="whats_new_v30_home">नया होम: स्पीडोमीटर कैलोरी गेज, खड़ी मैक्रो बार, चार पोषक कार्ड और फ़्लोटिंग जोड़ें बटन।</string>
     <string name="whats_new_v30_coach_voice">नए इनलाइन रिकॉर्डर से कोच से आवाज़ में पूछें।</string>
@@ -895,8 +796,6 @@
     <string name="ai_error_provider_error">AI प्रदाता ने एक त्रुटि लौटाई।</string>
     <string name="ai_error_provider_overloaded">AI प्रदाता अभी अतिभारित है। हमने कुछ बार प्रयास किया। एक मिनट में फिर प्रयास करें, या सेटिंग्स → AI प्रदाता में प्रदाता/मॉडल बदलें।</string>
     <string name="ai_error_rate_limit">आपकी API कुंजी की अनुरोध सीमा पूरी हो गई। एक मिनट प्रतीक्षा करें या सेटिंग्स → AI प्रदाता में दूसरा प्रदाता चुनें। मुफ्त टियर पर Flash-Lite मॉडल की कोटा सबसे अधिक है।</string>
-    <string name="ai_model_tier_paid">केवल-भुगतान मॉडल (मुफ्त टियर में अब Pro शामिल नहीं है)</string>
-    <string name="ai_model_tier_varies">मुफ्त टियर पर उपलब्धता खाते और क्षेत्र के अनुसार भिन्न होती है</string>
     <string name="ai_provider_on_device">ऑन-डिवाइस (निजी)</string>
     <string name="ai_reasoning_effort_auto">ऑटो</string>
     <string name="ai_reasoning_effort_high">उच्च</string>
@@ -1198,12 +1097,10 @@
     <string name="import_sync_failed">सिंक आयात विफल: %1$s</string>
     <string name="import_sync_success">सिंक दस्तावेज़ आयात हुआ।</string>
     <string name="import_sync_title">सिंक JSON आयात करें</string>
-    <string name="keto_carb_manual_hint">मैन्युअल लक्ष्य 20 से 50 ग्राम/दिन नेट कार्ब्स के बीच सीमित है।</string>
     <string name="keto_carb_mode_adaptive">अनुकूली कार्ब्स</string>
     <string name="keto_carb_mode_adaptive_subtitle">आपके प्रोफ़ाइल और लक्ष्य से अनुशंसित।</string>
     <string name="keto_carb_mode_manual">मैन्युअल कार्ब्स</string>
     <string name="keto_carb_mode_manual_subtitle">अपना नेट-कार्ब लक्ष्य ग्राम में सेट करें।</string>
-    <string name="keto_carb_setup_title">कीटो कार्ब सेटअप</string>
     <string name="label_date">दिनांक</string>
     <string name="label_derived">व्युत्पन्न</string>
     <string name="label_time">समय</string>
@@ -1315,38 +1212,11 @@
     <string name="on_device_model_unload">मॉडल अनलोड करें (मेमोरी मुक्त करेगा)</string>
     <string name="on_device_model_verifying">डाउनलोड सत्यापित किया जा रहा है…</string>
     <string name="on_device_model_wifi_only">केवल Wi-Fi से डाउनलोड करें</string>
-    <string name="onboarding_accuracy_body">फोटो अनुमान और अस्पष्ट मात्रा लेबल (मुट्ठी, कप, सर्विंग) अक्सर गलत होते हैं। ऐप सुझाव और विशेष रूप से AI/LLM आउटपुट केवल अनुमान हैं, चिकित्सीय तथ्य नहीं। महत्वपूर्ण संख्याएं स्वयं सत्यापित करें।</string>
-    <string name="onboarding_accuracy_title">सटीकता अस्वीकरण</string>
     <string name="onboarding_ai_free_tier_note">मुफ्त टियर Flash मॉडल कवर करता है; Pro मॉडल के लिए आपके AI Studio प्रोजेक्ट पर बिलिंग आवश्यक है।</string>
-    <string name="onboarding_api_key_empty">पहले एक API कुंजी पेस्ट करें</string>
     <string name="onboarding_api_key_network">नेटवर्क त्रुटि। अपना कनेक्शन जांचें और फिर प्रयास करें।</string>
     <string name="onboarding_api_key_rejected">वह API कुंजी अस्वीकार कर दी गई। AI Studio में नई कुंजी बनाकर दोबारा पेस्ट करें।</string>
-    <string name="onboarding_api_key_test">कुंजी जाँचें</string>
     <string name="onboarding_api_key_testing">परीक्षण…</string>
     <string name="onboarding_api_key_works">कुंजी काम करती है</string>
-    <string name="onboarding_diet_mode_subtitle">अपनी डिफ़ॉल्ट अनुशंसा शैली चुनें</string>
-    <string name="onboarding_diet_mode_title">क्या आप कोई आहार मोड अपनाते हैं?</string>
-    <string name="onboarding_disclaimers_subtitle">कृपया ये महत्वपूर्ण सूचनाएं पढ़ें</string>
-    <string name="onboarding_disclaimers_title">शुरू करने से पहले</string>
-    <string name="onboarding_privacy_cloud_coach">कोच चैट, आपका प्रोफ़ाइल और हाल के लॉग शामिल</string>
-    <string name="onboarding_privacy_cloud_food">खाद्य फोटो और भोजन नोट (खाद्य विश्लेषण)</string>
-    <string name="onboarding_privacy_cloud_goals">AI लक्ष्य अनुमानित करते समय आपका प्रोफ़ाइल (योजना, पुनर्गणना, अनुकूली लक्ष्य)</string>
-    <string name="onboarding_privacy_cloud_lead">क्लाउड प्रदाता के साथ, यह डेटा आपके डिवाइस से उस प्रदाता तक जाता है:</string>
-    <string name="onboarding_privacy_cloud_title">क्लाउड प्रदाता (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">"क्या होगा अगर?": आज के लॉग किए गए डायरी योग सहित भोजन प्रभाव</string>
-    <string name="onboarding_privacy_note">कोई विज्ञापन, एनालिटिक्स या खाते नहीं। आपका खाद्य लॉग और API कुंजियां आपके डिवाइस पर रहती हैं।</string>
-    <string name="onboarding_privacy_note_cloud">क्लाउड प्रदाता के साथ, खाद्य फोटो, भोजन नोट, चैट और प्रोफ़ाइल डेटा उस प्रदाता को भेजे जाते हैं। केवल ऑन-डिवाइस Gemma 4 मॉडल सब कुछ आपके फोन पर रखते हैं।</string>
-    <string name="onboarding_privacy_note_ollama">Ollama आपके अपने कंप्यूटर पर चलता है। कुछ भी क्लाउड प्रदाता को नहीं भेजा जाता।</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 पूरी तरह इस डिवाइस पर चलता है। आपके द्वारा टाइप या फोटो किया गया कुछ भी सर्वर को नहीं भेजा जाता।</string>
-    <string name="onboarding_privacy_ondevice_body">खाद्य विश्लेषण, "क्या होगा अगर?" और लक्ष्य अनुमान इस फोन पर चलते हैं; कुछ भी बाहर नहीं जाता। कोच अभी ऑन-डिवाइस उपलब्ध नहीं है। मॉडल डाउनलोड Hugging Face से आता है।</string>
-    <string name="onboarding_privacy_ondevice_title">ऑन-डिवाइस Gemma 4 (पूरी तरह निजी)</string>
-    <string name="onboarding_privacy_title">गोपनीयता और आपका AI प्रदाता</string>
-    <string name="onboarding_safety_body">好好吃饭 एक ट्रैकिंग सहायक है, कोई क्लिनिकल उपकरण नहीं। यदि आपको खाने के विकार का इतिहास है, या ट्रैकिंग भोजन या शारीरिक छवि के आसपास तनाव बढ़ाती है, तो जारी रखने से पहले रुककर डॉक्टर या थेरेपिस्ट से बात करें।</string>
-    <string name="onboarding_safety_low_bf">कम शारीरिक वसा सावधानी: लंबे समय तक बहुत पतला रहना महिलाओं और पुरुषों दोनों में हार्मोन, रिकवरी और समग्र स्वास्थ्य को प्रभावित कर सकता है।</string>
-    <string name="onboarding_safety_not_medical">यह चिकित्सीय सलाह नहीं है। फॉर्मूला अनुमान गलत हो सकते हैं। महत्वपूर्ण आहार परिवर्तनों से पहले पंजीकृत आहार विशेषज्ञ, चिकित्सक या खेल चिकित्सा पेशेवर से परामर्श करें, विशेष रूप से चिकित्सीय स्थिति, गर्भावस्था, स्तनपान या 18 वर्ष से कम आयु में।</string>
-    <string name="onboarding_safety_settings_hint">पूर्ण सुरक्षा और चिकित्सा मार्गदर्शन सेटिंग्स में देखा जा सकता है।</string>
-    <string name="onboarding_safety_title">सुरक्षा सूचना</string>
-    <string name="onboarding_safety_water">हाइड्रेशन लक्ष्य और पेय रिमाइंडर मोटे अनुमान हैं, चिकित्सीय सलाह नहीं। प्यास किसी भी ऐप से बेहतर मार्गदर्शक है, और आपका डॉक्टर जानता है कि आपके लिए क्या सही है।</string>
     <plurals name="paste_n_entries">
         <item quantity="one">1 प्रविष्टि पेस्ट करें</item>
         <item quantity="other">%1$d प्रविष्टियां पेस्ट करें</item>
@@ -1924,8 +1794,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s सर्विंग</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1936,7 +1804,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2218,7 +2085,6 @@
     <string name="a11y_chart_inspection">%2$s को %1$s: %3$s</string>
     <string name="cd_ingredient_decrease">सामग्री की मात्रा घटाएँ</string>
     <string name="cd_ingredient_increase">सामग्री की मात्रा बढ़ाएँ</string>
-    <string name="onboarding_key_checking">कुंजी जाँची जा रही है…</string>
     <string name="sheet_serving_baseless_hint">100 ग्राम के मान हिस्से के साथ बदलते हैं।</string>
     <string name="body_metrics_height_hint">कमर-कद अनुपात और शरीर वसा अनुमान देखने के लिए अपनी लंबाई जोड़ें।</string>
     <string name="settings_day_type_color">रंग</string>
@@ -2270,8 +2136,6 @@
     <string name="home_budget_clamped_ceiling_hint">%1$s सुरक्षा सीमा से ऊपर।</string>
     <string name="home_budget_bf_stale">बॉडी फैट माप %1$d दिन पुराना — Mifflin-St Jeor का उपयोग</string>
     <string name="recalc_sheet_clamped_row">सुरक्षा सीमा लागू: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">सुझावित</string>
-    <string name="onboarding_goal_suggested_bmi">BMI %1$.1f के आधार पर</string>
     <!-- Progress v2: शरीर ओवरले, कैलोरी कॉम्बो, लक्ष्य चरण, अनुपालन। -->
     <string name="progress_body_section">शरीर</string>
     <string name="progress_scale_metrics">स्केल मेट्रिक्स</string>
@@ -2367,8 +2231,6 @@
     <string name="mealie_token_label">API टोकन</string>
     <string name="nutrition_stale_composition">पिछली संरचना के लिए अनुमानित। मान संपादित सामग्रियों से मेल नहीं खा सकते।</string>
     <string name="nutrition_stale_reestimate">फिर से अनुमान लगाएँ</string>
-    <string name="onboarding_home_look_subtitle">एक नमूना दिन, ताकि कुछ भी लॉग करने से पहले आप गेज, पोषक तत्व कार्ड और खाद्य लॉग देख सकें।</string>
-    <string name="onboarding_home_look_title">होम को अपना बनाएँ</string>
     <string name="plan_pick_day_title">दिन चुनें</string>
     <string name="plan_week_add_meal">भोजन जोड़ें</string>
     <string name="plan_week_range">%1$s – %2$s</string>

@@ -20,8 +20,6 @@
     <string name="action_done">完了</string>
     <string name="action_clear">消去</string>
     <string name="action_delete">削除</string>
-    <string name="action_continue">続ける</string>
-    <string name="action_get_started">始める</string>
     <string name="action_log">記録</string>
     <string name="action_analyze">分析</string>
     <string name="action_discard">破棄</string>
@@ -144,102 +142,21 @@
     <string name="month_december">12月</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">戻る</string>
-    <string name="onboarding_logo_description">好好吃饭 ロゴ</string>
-    <string name="onboarding_welcome_line1">食事を記録して、</string>
-    <string name="onboarding_welcome_line2">バランスを保とう</string>
-    <string name="onboarding_welcome_subtitle">写真・音声・テキストで食事を記録。\n栄養がひと目でわかる。</string>
 
-    <string name="onboarding_gender_title">性別を教えてください</string>
-    <string name="onboarding_gender_subtitle">代謝の計算に役立ちます</string>
-
-    <string name="onboarding_birthday_title">誕生日はいつですか？</string>
-    <string name="onboarding_birthday_subtitle">1日の必要量を計算するために使用します</string>
-
-    <string name="onboarding_height_weight_title">身長と体重</string>
-    <string name="onboarding_height_weight_subtitle">プライベートに保ちます</string>
     <string name="onboarding_imperial">ヤード・ポンド法</string>
     <string name="onboarding_metric">メートル法</string>
-    <string name="onboarding_height">身長</string>
-    <string name="onboarding_weight">体重</string>
-    <string name="onboarding_feet">フィート</string>
-    <string name="onboarding_inches">インチ</string>
 
-    <string name="onboarding_activity_title">どのくらい活動的ですか？</string>
-    <string name="onboarding_activity_subtitle">あなたの普段の1週間</string>
-
-    <string name="onboarding_goal_title">あなたの目標は？</string>
-    <string name="onboarding_goal_subtitle">いつでも変更できます</string>
-
-    <string name="onboarding_desired_weight_title">目標体重は\n何kgですか？</string>
-
-    <string name="onboarding_body_fat_title">体脂肪率を\nご存知ですか？</string>
-    <string name="onboarding_body_fat_subtitle">代謝をより正確に計算するのに役立ちます</string>
-    <string name="onboarding_yes">はい</string>
-    <string name="onboarding_no">いいえ</string>
-    <string name="onboarding_body_fat_ranges">一般的な範囲：男性10-25%、女性18-35%</string>
-    <string name="onboarding_body_fat_no_worries">大丈夫です。身長、体重、年齢から\n標準的な計算式を使用します。</string>
-
-    <string name="onboarding_pace_title_maintain">あなたのペース</string>
-    <string name="onboarding_pace_subtitle_maintain">バランスの取れたプランを設定します</string>
-    <string name="onboarding_pace_title_change">どのくらいの速さで\n目標に到達したいですか？</string>
-    <string name="onboarding_pace_subtitle_lose">1週間あたりの減量ペース</string>
-    <string name="onboarding_pace_subtitle_gain">1週間あたりの増量ペース</string>
-    <string name="onboarding_pace_balanced_set">バランスの取れたペースを設定</string>
-    <string name="onboarding_pace_balanced_subtitle">現在の体重を維持するために\nカロリーを安定させます。</string>
-    <string name="onboarding_pace_per_week">1週間あたり</string>
     <string name="onboarding_pace_slow">ゆっくり</string>
     <string name="onboarding_pace_recommended">おすすめ</string>
     <string name="onboarding_pace_fast">速い</string>
-    <string name="onboarding_pace_reach_prefix">目標達成までの期間：</string>
-    <string name="onboarding_pace_days_format">%1$d日</string>
-    <string name="onboarding_pace_caption_slow">穏やかで持続可能。長期的な習慣に最適。</string>
-    <string name="onboarding_pace_caption_fast">積極的だが実行可能。強い自制心が必要です。</string>
-    <string name="onboarding_pace_caption_recommended">最もバランスの取れたペースで、モチベーションを保ち持続可能。</string>
-    <string name="onboarding_pace_capped">このペースは、推定安静時代謝を下回らずにあなたの体格では不可能です。目標は%1$d kcalになります。 %2$s</string>
 
-    <string name="onboarding_notifications_title">食事の記録を\nリマインド</string>
-    <string name="onboarding_notifications_subtitle">食事の時間に優しくリマインドして\n記録を忘れないようサポートします。</string>
-    <string name="onboarding_notifications_enabled">リマインダーを有効化</string>
-    <string name="onboarding_notifications_allow">通知を許可</string>
-    <string name="onboarding_notifications_change_anytime">設定からいつでも変更できます。</string>
-
-    <string name="onboarding_health_title">Health Connectに\n接続</string>
-    <string name="onboarding_health_subtitle">栄養と身体測定値を\n自動で同期します。</string>
-    <string name="onboarding_health_feature_nutrition">栄養データ</string>
-    <string name="onboarding_health_feature_weight">体重の同期</string>
-    <string name="onboarding_health_feature_body">身体測定値</string>
-    <string name="onboarding_health_unavailable">Health Connectは利用できません</string>
-    <string name="onboarding_health_connected">接続済み</string>
-    <string name="onboarding_health_connect">接続</string>
-
-    <string name="onboarding_provider_title">自分のAIを使う</string>
     <string name="onboarding_provider_recommended_title">おすすめ：Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">無料で高品質。食事写真に最適。</string>
     <string name="onboarding_provider_howto_title">無料の Google AI Studio キーの取得方法</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey を開く（タップで開く）</string>
     <string name="onboarding_provider_step_2">GoogleでログインしてAPIキーを作成</string>
     <string name="onboarding_provider_step_3">下に貼り付けて「キーをテスト」をタップ</string>
-    <string name="onboarding_skip_ai">今はスキップ</string>
-    <string name="onboarding_skip_ai_title">クラウドキーなしで続行しますか？</string>
-    <string name="onboarding_skip_ai_body">オンデバイスAIは端末上でプライベートに動作しますが、Google AI Studioや他のクラウドモデルより精度がかなり低いです。カロリーの誤り、見落とし、弱い写真認識が起きやすいです。無料のAI Studioキーは設定からいつでも追加できます。</string>
-    <string name="onboarding_skip_ai_later_body">食事写真AIとコーチにはAPIキーまたはオンデバイスモデルが必要です。どちらも設定からいつでも設定できます。</string>
-    <string name="onboarding_skip_ai_confirm">それでも続行</string>
 
-    <string name="onboarding_building_calories">カロリー</string>
-    <string name="onboarding_building_carbs">炭水化物</string>
-    <string name="onboarding_building_protein">タンパク質</string>
-    <string name="onboarding_building_fats">脂質</string>
-    <string name="onboarding_building_health_score">健康スコア</string>
-    <string name="onboarding_building_setting_up">あなたのために\nすべて準備しています</string>
-    <string name="onboarding_building_finalizing">結果を確定中...</string>
-    <string name="onboarding_building_recommendation">1日の推奨量</string>
-
-    <string name="onboarding_plan_title">あなたのプラン</string>
-    <string name="onboarding_plan_subtitle">値をタップして編集</string>
-    <string name="onboarding_plan_daily_calories">1日のカロリー</string>
-    <string name="onboarding_plan_doctor_title">医師にご相談ください</string>
-    <string name="onboarding_plan_doctor_message">推奨される最低量は1日%1$sです。</string>
     <string name="onboarding_minor_title">大人向けの計算式のみ</string>
     <string name="onboarding_minor_message">このアプリは大人向けのカロリー計算式を使用します。18歳未満の場合は、これらの目標を使う前に医療専門家に相談してください。</string>
     <string name="onboarding_minor_continue">理解しました</string>
@@ -515,7 +432,6 @@
 
     <string name="settings_ai_provider">プロバイダ</string>
     <string name="settings_ai_model">モデル</string>
-    <string name="settings_ai_model_unset">（下で設定）</string>
     <string name="settings_api_key">APIキー</string>
     <string name="settings_base_url">ベースURL</string>
     <string name="settings_server_url">サーバーURL</string>
@@ -561,9 +477,7 @@
     <string name="settings_health_unavailable">この端末では Health Connect を利用できません。Android 14 以降はシステムに同梱されています。ROM が提供しない場合はファイルのエクスポート/インポートを使ってください。Android 14 以降、好好吃饭 は Play ストア版 Health Connect アプリを必要としません。</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">AIプロバイダ</string>
     <string name="sheet_model">モデル</string>
-    <string name="sheet_model_footer">または下にカスタムモデルIDを入力してください。</string>
     <string name="sheet_any_model_id">任意のモデルID</string>
     <string name="sheet_api_key_format">APIキー: %1$s</string>
     <string name="sheet_model_search_hint">モデルを検索</string>
@@ -625,8 +539,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d ネット · F %3$d</string>
     <string name="notif_summary_of_goal">目標 %2$s のうち %1$s</string>
 
-    <string name="onboarding_goal_optional">目標(任意)</string>
-    <string name="onboarding_goal_set_later">後で設定から変更できます。</string>
     <string name="settings_goal_body_fat">目標体脂肪</string>
     <string name="settings_use_body_fat_bmr">BMR計算に体脂肪を使用</string>
     <string name="settings_use_body_fat_bmr_subtitle">オン=Katch-McArdle(除脂肪体重を使ったより正確なBMR)。オフ=Mifflin-St Jeor(身長/体重/年齢のみ)。体脂肪の測定値が古い場合はオフにしてください。</string>
@@ -647,10 +559,6 @@
     <string name="settings_custom_instructions_footer">すべてのAIリクエストと一緒に送信される任意のコンテキスト：地域、食事制限、トレーニング目標など、毎回繰り返したくない情報。無効にするには空のままにしてください。</string>
     <string name="settings_save">保存</string>
     <string name="settings_saved">保存しました</string>
-    <string name="settings_section_fallback">フォールバックプロバイダー</string>
-    <string name="settings_enable_fallback">フォールバックを有効にする</string>
-    <string name="settings_fallback_footer">プライマリプロバイダーが失敗した場合（過負荷、レート制限、ネットワークエラー）、アプリはこのフォールバックで自動的に再試行します。プライマリと同じプロバイダーも使用できます。別のモデルを選んでください。</string>
-    <string name="settings_fallback_on_device_switch_notice">オンデバイスモデルの切り替えは時間がかかります：フォールバックモデルは最初から読み込むため、最大1分以上かかることがあります。1つのモデルのままにしておくほうが通常は速いです。</string>
 
     <!-- 名前付きAIプロファイル -->
     <string name="settings_ai_profile">AIプロファイル</string>
@@ -658,8 +566,6 @@
     <string name="settings_profile_rename">プロファイル名を変更</string>
     <string name="settings_profile_delete">プロファイルを削除</string>
     <string name="settings_profile_delete_confirm">このプロファイルを削除しますか？APIキーも削除されます。</string>
-    <string name="settings_profile_fallback">フォールバックプロファイル</string>
-    <string name="settings_profile_fallback_none">なし</string>
     <string name="sheet_profile_name">プロファイル名</string>
     <string name="queue_run_with">実行に使用…</string>
     <string name="queue_last_attempt">最終試行: %1$s · %2$s</string>
@@ -670,11 +576,6 @@
     <string name="settings_needs_health_connect">Health Connectが必要</string>
     <string name="settings_energy_goals_info">オンにすると、好好吃饭はHealth Connectから取得した実測の消費カロリー（アクティブ＋基礎代謝の14日間平均）を、数式による推定の代わりに維持カロリー（TDEE）の基準として目標計算に使います。消費カロリーの読み取りにAIは使いません。Health Connectが必要です。「再計算」ボタンおよび適応型目標と連動します。</string>
     <string name="settings_adaptive_goals_info">週に1回ほど、アプリを開いたときに、好好吃饭がプロフィール・最近の食事記録・体重トレンドをもとに、「再計算」ボタンと同じ目標計算全体を自動で再実行します。エネルギー消費がオンの場合は、実測の消費カロリーを維持カロリーの基準として使います。AIが利用できないときは何もせずスキップします。オフにすると、この機能が最初に変更する前の目標に戻ります。これは医療アドバイスではありません。</string>
-    <string name="onboarding_plan_adaptive_note">プランは記録に合わせて週1回自動調整されます。固定したい場合は設定で適応型目標をオフにしてください。</string>
-    <string name="onboarding_feature_snap">写真を撮るだけ。AIが記録。</string>
-    <string name="onboarding_feature_coach">あなたのデータを知るコーチ</string>
-    <string name="onboarding_feature_library">体重計・ウェアラブル向け Health Connect</string>
-    <string name="onboarding_feature_widgets">ホーム画面ウィジェット</string>
     <string name="whats_new_v30_workouts">ワークアウトタブは削除されました。</string>
     <string name="whats_new_v30_home">ホームを刷新：スピードメーター型カロリーゲージ、縦型マクロバー、4枚の栄養素カード、フローティング追加ボタン。</string>
     <string name="whats_new_v30_coach_voice">新しいインラインレコーダーで、コーチに音声で質問できます。</string>
@@ -894,8 +795,6 @@
     <string name="ai_error_provider_error">AI プロバイダーがエラーを返しました。</string>
     <string name="ai_error_provider_overloaded">AI プロバイダーが現在過負荷です。数回再試行しました。1分後に再度お試しいただくか、設定 → AI プロバイダーでプロバイダー/モデルを変更してください。</string>
     <string name="ai_error_rate_limit">API キーのリクエスト上限に達しました。1分待つか、設定 → AI プロバイダーで別のプロバイダーに切り替えてください。無料プランでは Flash-Lite モデルの割り当てが最も多いです。</string>
-    <string name="ai_model_tier_paid">有料のみのモデル（無料プランには Pro は含まれなくなりました）</string>
-    <string name="ai_model_tier_varies">無料プランでの利用可否はアカウントと地域によって異なります</string>
     <string name="ai_provider_on_device">オンデバイス（プライベート）</string>
     <string name="ai_reasoning_effort_auto">自動</string>
     <string name="ai_reasoning_effort_high">高</string>
@@ -1197,12 +1096,10 @@
     <string name="import_sync_failed">同期インポートに失敗しました：%1$s</string>
     <string name="import_sync_success">同期ドキュメントをインポートしました。</string>
     <string name="import_sync_title">同期 JSON をインポート</string>
-    <string name="keto_carb_manual_hint">手動目標は1日あたり20〜50 g のネット炭水化物に制限されます。</string>
     <string name="keto_carb_mode_adaptive">適応型炭水化物</string>
     <string name="keto_carb_mode_adaptive_subtitle">あなたのプロフィールと目標から推奨。</string>
     <string name="keto_carb_mode_manual">手動炭水化物</string>
     <string name="keto_carb_mode_manual_subtitle">ネット炭水化物の目標をグラム単位で設定します。</string>
-    <string name="keto_carb_setup_title">ケト炭水化物の設定</string>
     <string name="label_date">日付</string>
     <string name="label_derived">派生</string>
     <string name="label_time">時刻</string>
@@ -1314,38 +1211,11 @@
     <string name="on_device_model_unload">モデルをアンロード（メモリ解放）</string>
     <string name="on_device_model_verifying">ダウンロードを検証中…</string>
     <string name="on_device_model_wifi_only">Wi-Fi のみでダウンロード</string>
-    <string name="onboarding_accuracy_body">写真による推定やあいまいな量の表記（ひと握り、カップ、1食分）は不正確なことがよくあります。アプリの提案、特に AI/LLM の出力はあくまで推定であり、医学的事実ではありません。重要な数値はご自身で確認してください。</string>
-    <string name="onboarding_accuracy_title">精度に関する注意</string>
     <string name="onboarding_ai_free_tier_note">無料プランは Flash モデルをカバーします。Pro モデルは AI Studio プロジェクトでの課金が必要です。</string>
-    <string name="onboarding_api_key_empty">先に API キーを貼り付けてください</string>
     <string name="onboarding_api_key_network">ネットワークエラー。接続を確認してもう一度お試しください。</string>
     <string name="onboarding_api_key_rejected">その API キーは拒否されました。AI Studio で新しいキーを作成して貼り直してください。</string>
-    <string name="onboarding_api_key_test">キーをテスト</string>
     <string name="onboarding_api_key_testing">テスト中…</string>
     <string name="onboarding_api_key_works">キーは動作します</string>
-    <string name="onboarding_diet_mode_subtitle">デフォルトの推奨スタイルを選択</string>
-    <string name="onboarding_diet_mode_title">食事モードを利用していますか？</string>
-    <string name="onboarding_disclaimers_subtitle">これらの重要な注意事項をお読みください</string>
-    <string name="onboarding_disclaimers_title">始める前に</string>
-    <string name="onboarding_privacy_cloud_coach">コーチとのチャット（プロフィールと最近の記録を含む）</string>
-    <string name="onboarding_privacy_cloud_food">食品の写真と食事メモ（食品分析）</string>
-    <string name="onboarding_privacy_cloud_goals">AI が目標を推定する際のプロフィール（計画、再計算、適応型目標）</string>
-    <string name="onboarding_privacy_cloud_lead">クラウドプロバイダー利用時、以下のデータはデバイスからそのプロバイダーへ送信されます：</string>
-    <string name="onboarding_privacy_cloud_title">クラウドプロバイダー（Gemini、OpenAI、Claude など）</string>
-    <string name="onboarding_privacy_cloud_whatif">「どうなる？」: 今日記録済みの日記合計を含む食事の影響</string>
-    <string name="onboarding_privacy_note">広告・分析・アカウントなし。食事記録と API キーはデバイスに留まります。</string>
-    <string name="onboarding_privacy_note_cloud">クラウドプロバイダー利用時、食品の写真、食事メモ、チャット、プロフィールデータはそのプロバイダーに送信されます。オンデバイスの Gemma 4 モデルのみがすべてを端末に保持します。</string>
-    <string name="onboarding_privacy_note_ollama">Ollama はお使いのコンピューターで動作します。クラウドプロバイダーには何も送信されません。</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 はこのデバイス上で完全に動作します。入力・撮影した内容がサーバーに送信されることはありません。</string>
-    <string name="onboarding_privacy_ondevice_body">食品分析、「どうなる？」、目標推定はこの端末で動作し、外部へ送信されません。コーチはまだオンデバイス非対応です。モデルのダウンロードは Hugging Face から行われます。</string>
-    <string name="onboarding_privacy_ondevice_title">オンデバイス Gemma 4（完全プライベート）</string>
-    <string name="onboarding_privacy_title">プライバシーと AI プロバイダー</string>
-    <string name="onboarding_safety_body">好好吃饭 は記録のサポートツールであり、臨床ツールではありません。摂食障害の既往がある場合、または記録が食事や体型への不安を強める場合は、続行前に一時停止して医師またはセラピストに相談してください。</string>
-    <string name="onboarding_safety_low_bf">低体脂肪率の注意：痩せすぎの状態が長く続くと、女性・男性ともにホルモン、回復、全体的な健康に影響する可能性があります。</string>
-    <string name="onboarding_safety_not_medical">これは医療アドバイスではありません。計算式による推定は外れることがあります。大きな食事変更の前には、管理栄養士、医師、スポーツ医学の専門家に相談してください。特に持病がある場合、妊娠中・授乳中、または18歳未満の場合は必須です。</string>
-    <string name="onboarding_safety_settings_hint">完全な安全・医療ガイドは設定で確認できます。</string>
-    <string name="onboarding_safety_title">安全に関する注意</string>
-    <string name="onboarding_safety_water">水分補給の目標や飲水リマインダーは大まかな推定であり、医療アドバイスではありません。喉の渇きはどのアプリよりも良い指標であり、あなたに合うことを知っているのは医師です。</string>
     <plurals name="paste_n_entries">
         <item quantity="other">%1$d 件の記録を貼り付け</item>
     </plurals>
@@ -1922,8 +1792,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s人前</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1934,7 +1802,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2216,7 +2083,6 @@
     <string name="a11y_chart_inspection">%2$sの%1$s: %3$s</string>
     <string name="cd_ingredient_decrease">材料の量を減らす</string>
     <string name="cd_ingredient_increase">材料の量を増やす</string>
-    <string name="onboarding_key_checking">キーを確認中…</string>
     <string name="sheet_serving_baseless_hint">100g 当たりの値は1食分に合わせて変わります。</string>
     <string name="body_metrics_height_hint">ウエスト比と体脂肪率の推定を見るには身長を追加してください。</string>
     <string name="settings_day_type_color">色</string>
@@ -2268,8 +2134,6 @@
     <string name="home_budget_clamped_ceiling_hint">安全上限 %1$s を超えています。</string>
     <string name="home_budget_bf_stale">体脂肪の測定から %1$d 日 — Mifflin-St Jeor を使用</string>
     <string name="recalc_sheet_clamped_row">安全上限を適用：%1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">おすすめ</string>
-    <string name="onboarding_goal_suggested_bmi">BMI %1$.1f に基づく</string>
     <!-- Progress v2: 体オーバーレイ、カロリー組み合わせ、目標フェーズ、達成度。 -->
     <string name="progress_body_section">体</string>
     <string name="progress_scale_metrics">体重計の指標</string>
@@ -2365,8 +2229,6 @@
     <string name="mealie_token_label">API トークン</string>
     <string name="nutrition_stale_composition">以前の材料構成で推定された値です。編集した材料と一致しない場合があります。</string>
     <string name="nutrition_stale_reestimate">再推定</string>
-    <string name="onboarding_home_look_subtitle">何かを記録する前に、ゲージ・栄養素カード・食事記録を確認できるサンプルの1日です。</string>
-    <string name="onboarding_home_look_title">ホームを自分好みに</string>
     <string name="plan_pick_day_title">日を選択</string>
     <string name="plan_week_add_meal">食事を追加</string>
     <string name="plan_week_range">%1$s – %2$s</string>

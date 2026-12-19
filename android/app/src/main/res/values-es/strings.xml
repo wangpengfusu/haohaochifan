@@ -21,8 +21,6 @@
     <string name="action_ok">Aceptar</string>
     <string name="action_clear">Borrar</string>
     <string name="action_delete">Eliminar</string>
-    <string name="action_continue">Continuar</string>
-    <string name="action_get_started">Comenzar</string>
     <string name="action_log">Registro</string>
     <string name="action_analyze">Analizar</string>
     <string name="action_discard">Descartar</string>
@@ -143,100 +141,20 @@
     <string name="month_december">Diciembre</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">Atrás</string>
-    <string name="onboarding_logo_description">Logo de 好好吃饭</string>
-    <string name="onboarding_welcome_line1">Registra comidas,</string>
-    <string name="onboarding_welcome_line2">Mantén el equilibrio</string>
-    <string name="onboarding_welcome_subtitle">Registra comidas con fotos, voz o texto.\nTu nutrición, de un vistazo.</string>
 
-    <string name="onboarding_gender_title">¿Cuál es tu sexo?</string>
-    <string name="onboarding_gender_subtitle">Esto nos ayuda a calcular tu metabolismo</string>
-
-    <string name="onboarding_birthday_title">¿Cuándo es tu cumpleaños?</string>
-    <string name="onboarding_birthday_subtitle">Se usa para calcular tus necesidades diarias</string>
-
-    <string name="onboarding_height_weight_title">Altura y peso</string>
-    <string name="onboarding_height_weight_subtitle">Lo mantendremos privado</string>
     <string name="onboarding_metric">Métrico</string>
-    <string name="onboarding_height">Altura</string>
-    <string name="onboarding_weight">Peso</string>
-    <string name="onboarding_feet">Pies</string>
-    <string name="onboarding_inches">Pulgadas</string>
 
-    <string name="onboarding_activity_title">¿Qué tan activo eres?</string>
-    <string name="onboarding_activity_subtitle">Tu semana habitual</string>
-
-    <string name="onboarding_goal_title">¿Cuál es tu objetivo?</string>
-    <string name="onboarding_goal_subtitle">Puedes cambiarlo cuando quieras</string>
-
-    <string name="onboarding_desired_weight_title">¿Cuál es tu\npeso deseado?</string>
-
-    <string name="onboarding_body_fat_title">¿Conoces tu\n% de grasa corporal?</string>
-    <string name="onboarding_body_fat_subtitle">Nos ayuda a calcular tu metabolismo con más precisión</string>
-    <string name="onboarding_yes">Sí</string>
-    <string name="onboarding_body_fat_ranges">Rangos comunes: hombres 10-25 %, mujeres 18-35 %</string>
-    <string name="onboarding_body_fat_no_worries">¡Tranquilo! Usaremos una fórmula estándar\nbasada en tu altura, peso y edad.</string>
-
-    <string name="onboarding_pace_title_maintain">Tu ritmo</string>
-    <string name="onboarding_pace_subtitle_maintain">Estableceremos un plan equilibrado</string>
-    <string name="onboarding_pace_title_change">¿A qué ritmo quieres\nalcanzar tu objetivo?</string>
-    <string name="onboarding_pace_subtitle_lose">Velocidad de pérdida de peso por semana</string>
-    <string name="onboarding_pace_subtitle_gain">Velocidad de aumento de peso por semana</string>
-    <string name="onboarding_pace_balanced_set">Ritmo equilibrado establecido</string>
-    <string name="onboarding_pace_balanced_subtitle">Mantendremos tus calorías estables\npara conservar tu peso actual.</string>
-    <string name="onboarding_pace_per_week">por semana</string>
     <string name="onboarding_pace_slow">Lento</string>
     <string name="onboarding_pace_recommended">Recomendado</string>
     <string name="onboarding_pace_fast">Rápido</string>
-    <string name="onboarding_pace_reach_prefix">Alcanzarás tu objetivo en\ </string>
-    <string name="onboarding_pace_days_format">%1$d días</string>
-    <string name="onboarding_pace_caption_slow">Suave y sostenible. Ideal para hábitos a largo plazo.</string>
-    <string name="onboarding_pace_caption_fast">Agresivo pero alcanzable. Requiere una fuerte disciplina.</string>
-    <string name="onboarding_pace_caption_recommended">El ritmo más equilibrado, motivador y sostenible.</string>
-    <string name="onboarding_pace_capped">Este ritmo no es posible para tu complexión sin bajar de tu gasto en reposo estimado. Tu objetivo será de %1$d %2$s.</string>
 
-    <string name="onboarding_notifications_title">Recibe recordatorios\npara registrar comidas</string>
-    <string name="onboarding_notifications_subtitle">Recibe avisos suaves a la hora de comer\npara que nunca olvides registrar.</string>
-    <string name="onboarding_notifications_enabled">Recordatorios activados</string>
-    <string name="onboarding_notifications_allow">Permitir notificaciones</string>
-    <string name="onboarding_notifications_change_anytime">Puedes cambiarlo cuando quieras en Ajustes.</string>
-
-    <string name="onboarding_health_title">Conectar a\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">Mantén tu nutrición y medidas\ncorporales sincronizadas automáticamente.</string>
-    <string name="onboarding_health_feature_nutrition">Datos de nutrición</string>
-    <string name="onboarding_health_feature_weight">Sincronización de peso</string>
-    <string name="onboarding_health_feature_body">Medidas corporales</string>
-    <string name="onboarding_health_unavailable">Health Connect no disponible</string>
-    <string name="onboarding_health_connected">Conectado</string>
-    <string name="onboarding_health_connect">Conectar</string>
-
-    <string name="onboarding_provider_title">Usa tu propia IA</string>
     <string name="onboarding_provider_recommended_title">Recomendado: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratis y de alta calidad. Ideal para fotos de comida.</string>
     <string name="onboarding_provider_howto_title">Cómo obtener una clave gratis de Google AI Studio</string>
     <string name="onboarding_provider_step_1">Abre aistudio.google.com/apikey (tócalo para abrir)</string>
     <string name="onboarding_provider_step_2">Inicia sesión con Google y crea una clave API</string>
     <string name="onboarding_provider_step_3">Pégala abajo y toca Probar clave</string>
-    <string name="onboarding_skip_ai">Omitir por ahora</string>
-    <string name="onboarding_skip_ai_title">¿Continuar sin clave en la nube?</string>
-    <string name="onboarding_skip_ai_body">La IA en el dispositivo se ejecuta en privado en tu teléfono, pero es mucho menos precisa que Google AI Studio u otros modelos en la nube. Espera calorías incorrectas, elementos omitidos o lecturas de fotos débiles. Puedes añadir una clave gratuita de AI Studio en cualquier momento en Ajustes.</string>
-    <string name="onboarding_skip_ai_later_body">La IA de fotos de comida y el coach necesitan una clave API o un modelo en el dispositivo. Puedes configurar cualquiera en Ajustes cuando quieras.</string>
-    <string name="onboarding_skip_ai_confirm">Continuar de todos modos</string>
 
-    <string name="onboarding_building_calories">Calorías</string>
-    <string name="onboarding_building_carbs">Carbohidratos</string>
-    <string name="onboarding_building_protein">Proteína</string>
-    <string name="onboarding_building_fats">Grasas</string>
-    <string name="onboarding_building_health_score">Puntuación de salud</string>
-    <string name="onboarding_building_setting_up">Estamos preparando todo\npara ti</string>
-    <string name="onboarding_building_finalizing">Finalizando resultados...</string>
-    <string name="onboarding_building_recommendation">Recomendación diaria para</string>
-
-    <string name="onboarding_plan_title">Tu plan</string>
-    <string name="onboarding_plan_subtitle">Toca cualquier valor para editarlo</string>
-    <string name="onboarding_plan_daily_calories">calorías diarias</string>
-    <string name="onboarding_plan_doctor_title">Consulta a un médico</string>
-    <string name="onboarding_plan_doctor_message">La recomendación mínima es de %1$scalorías al día.</string>
     <string name="onboarding_minor_title">Solo fórmulas para adultos</string>
     <string name="onboarding_minor_message">Esta app usa fórmulas de calorías para adultos. Si eres menor de 18 años, pregunta a un profesional de la salud antes de usar estos objetivos.</string>
     <string name="onboarding_minor_continue">Entiendo</string>
@@ -512,7 +430,6 @@
 
     <string name="settings_ai_provider">Proveedor</string>
     <string name="settings_ai_model">Modelo</string>
-    <string name="settings_ai_model_unset">(elige uno abajo)</string>
     <string name="settings_api_key">Clave API</string>
     <string name="settings_base_url">URL base</string>
     <string name="settings_server_url">URL del servidor</string>
@@ -559,9 +476,7 @@
     <string name="settings_health_unavailable">Health Connect no está disponible en este dispositivo. En Android 14 y versiones posteriores viene con el sistema. Usa exportación/importación de archivos si tu ROM no lo expone. 好好吃饭 nunca requiere la app Health Connect de Play Store en Android 14+.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">Proveedor de IA</string>
     <string name="sheet_model">Modelo</string>
-    <string name="sheet_model_footer">O escribe abajo cualquier ID de modelo personalizado.</string>
     <string name="sheet_any_model_id">Cualquier ID de modelo</string>
     <string name="sheet_api_key_format">Clave API: %1$s</string>
     <string name="sheet_model_search_hint">Buscar modelos</string>
@@ -632,8 +547,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d netos · F %3$d</string>
     <string name="notif_summary_of_goal">%1$s de %2$s objetivo</string>
 
-    <string name="onboarding_goal_optional">Objetivo (opcional)</string>
-    <string name="onboarding_goal_set_later">Puedes establecer esto más tarde en Ajustes.</string>
     <string name="settings_goal_body_fat">Grasa corporal objetivo</string>
     <string name="settings_use_body_fat_bmr">Usar grasa corporal para BMR</string>
     <string name="settings_use_body_fat_bmr_subtitle">Activo = Katch-McArdle (usa la masa magra para un BMR más preciso). Desactivado = Mifflin-St Jeor (solo altura/peso/edad). Desactiva si tu medición de grasa corporal está desactualizada.</string>
@@ -654,10 +567,6 @@
     <string name="settings_custom_instructions_footer">Contexto opcional que se envía con cada solicitud de IA: región, dieta, objetivos deportivos, cualquier cosa que de otro modo repetirías cada vez. Déjalo vacío para desactivarlo.</string>
     <string name="settings_save">Guardar</string>
     <string name="settings_saved">Guardado</string>
-    <string name="settings_section_fallback">Proveedor de respaldo</string>
-    <string name="settings_enable_fallback">Activar respaldo</string>
-    <string name="settings_fallback_footer">Si tu proveedor principal falla (sobrecarga, límite de tasa, error de red), la app reintenta automáticamente con este respaldo. Se permite el mismo proveedor que el principal, solo elige un modelo diferente.</string>
-    <string name="settings_fallback_on_device_switch_notice">Cambiar de modelo en el dispositivo es lento: el modelo de respaldo se carga desde cero, hasta un minuto o más. Mantener un solo modelo suele ser más rápido.</string>
 
     <!-- Perfiles de IA con nombre -->
     <string name="settings_ai_profile">Perfil de IA</string>
@@ -665,8 +574,6 @@
     <string name="settings_profile_rename">Renombrar perfil</string>
     <string name="settings_profile_delete">Eliminar perfil</string>
     <string name="settings_profile_delete_confirm">¿Eliminar este perfil? Su clave de API también se eliminará.</string>
-    <string name="settings_profile_fallback">Perfil de respaldo</string>
-    <string name="settings_profile_fallback_none">Ninguno</string>
     <string name="sheet_profile_name">Nombre del perfil</string>
     <string name="queue_run_with">Ejecutar con…</string>
     <string name="queue_last_attempt">Último intento: %1$s · %2$s</string>
@@ -677,11 +584,6 @@
     <string name="settings_needs_health_connect">Requiere Health Connect</string>
     <string name="settings_energy_goals_info">Cuando está activado, 好好吃饭 usa tus calorías quemadas medidas de Health Connect, un promedio de 14 días de energía activa + basal, como ancla de mantenimiento (TDEE) al calcular objetivos, en lugar de la estimación por fórmula. No se usa IA para leer tu gasto. Requiere Health Connect. Funciona con el botón Recalcular y con los objetivos adaptativos.</string>
     <string name="settings_adaptive_goals_info">Aproximadamente una vez a la semana, al abrir la app, 好好吃饭 vuelve a ejecutar automáticamente el cálculo completo de objetivos, el mismo que usa el botón Recalcular, a partir de tu perfil, tus comidas registradas recientes y tu tendencia de peso. Si la quema de energía está activada, usa tu gasto medido como ancla de mantenimiento. Si la IA no está disponible, se omite silenciosamente. Al desactivarlo se restauran los objetivos previos al primer cambio hecho por esta función. Esto no es un consejo médico.</string>
-    <string name="onboarding_plan_adaptive_note">Tu plan se ajusta automáticamente cada semana según lo que registras. Desactiva los objetivos adaptativos en Ajustes para mantenerlo fijo.</string>
-    <string name="onboarding_feature_snap">Haz una foto. La IA la registra.</string>
-    <string name="onboarding_feature_coach">Un coach que conoce tus datos</string>
-    <string name="onboarding_feature_library">Health Connect para básculas y wearables</string>
-    <string name="onboarding_feature_widgets">Widgets en la pantalla de inicio</string>
     <string name="whats_new_v30_workouts">La pestaña Entrenamientos se eliminó.</string>
     <string name="whats_new_v30_home">Rediseño de Inicio: velocímetro de calorías, barras verticales de macros, cuatro tarjetas de nutrientes y un botón flotante para añadir.</string>
     <string name="whats_new_v30_coach_voice">Pregunta al Coach por voz con la nueva grabadora integrada.</string>
@@ -938,8 +840,6 @@
     <string name="ai_error_provider_error">El proveedor de IA devolvió un error.</string>
     <string name="ai_error_provider_overloaded">El proveedor de IA está sobrecargado ahora mismo. Lo hemos reintentado varias veces. Inténtalo de nuevo en un minuto o cambia de proveedor o modelo en Ajustes → Proveedor de IA.</string>
     <string name="ai_error_rate_limit">Se alcanzó el límite de uso de tu clave API. Espera un minuto o cambia a otro proveedor en Ajustes → Proveedor de IA. En el plan gratuito, el modelo Flash-Lite tiene la cuota más alta.</string>
-    <string name="ai_model_tier_paid">Modelo solo de pago (el plan gratuito ya no incluye Pro)</string>
-    <string name="ai_model_tier_varies">La disponibilidad en el plan gratuito varía según la cuenta y la región</string>
     <string name="ai_provider_anthropic">Anthropic Claude</string>
     <string name="ai_provider_deepinfra">DeepInfra</string>
     <string name="ai_provider_fireworks">Fireworks AI</string>
@@ -1249,12 +1149,10 @@
     <string name="in_label_format">%1$d in</string>
     <string name="energy_value_format">%1$s %2$s</string>
     <string name="keto_carb_grams_format">%1$d g/día</string>
-    <string name="keto_carb_manual_hint">El objetivo manual se limita entre 20 y 50 g/día de carbohidratos netos.</string>
     <string name="keto_carb_mode_adaptive">Carbohidratos adaptativos</string>
     <string name="keto_carb_mode_adaptive_subtitle">Recomendado según tu perfil y tu objetivo.</string>
     <string name="keto_carb_mode_manual">Carbohidratos manuales</string>
     <string name="keto_carb_mode_manual_subtitle">Define tu propio objetivo de carbohidratos netos en gramos.</string>
-    <string name="keto_carb_setup_title">Configuración de carbohidratos keto</string>
     <string name="kg_value_format">%1$.1f kg</string>
     <string name="label_date">Fecha</string>
     <string name="label_derived">Derivado</string>
@@ -1374,42 +1272,12 @@
     <string name="on_device_model_unload">Descargar modelo (libera memoria)</string>
     <string name="on_device_model_verifying">Verificando la descarga…</string>
     <string name="on_device_model_wifi_only">Descargar solo por Wi-Fi</string>
-    <string name="onboarding_accuracy_body">Las estimaciones por foto y las etiquetas de cantidad vagas (puñado, taza, porción) suelen ser imprecisas. Las sugerencias de la app y sobre todo las de la IA/LLM son solo estimaciones, no hechos médicos. Verifica tú mismo los números importantes.</string>
-    <string name="onboarding_accuracy_title">Aviso sobre la precisión</string>
     <string name="onboarding_ai_free_tier_note">El plan gratuito cubre los modelos Flash; los modelos Pro necesitan facturación en tu proyecto de AI Studio.</string>
-    <string name="onboarding_api_key_empty">Pega primero una clave API</string>
     <string name="onboarding_api_key_network">Error de red. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="onboarding_api_key_rejected">Esa clave API fue rechazada. Crea una clave nueva en AI Studio y pégala de nuevo.</string>
-    <string name="onboarding_api_key_test">Probar clave</string>
     <string name="onboarding_api_key_testing">Probando…</string>
     <string name="onboarding_api_key_works">La clave funciona</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
-    <string name="onboarding_diet_mode_subtitle">Elige tu estilo de coaching predeterminado</string>
-    <string name="onboarding_diet_mode_title">¿Sigues un modo de dieta?</string>
-    <string name="onboarding_disclaimers_subtitle">Lee estos avisos importantes</string>
-    <string name="onboarding_disclaimers_title">Antes de empezar</string>
     <string name="onboarding_imperial">Imperial</string>
-    <string name="onboarding_no">No</string>
-    <string name="onboarding_privacy_cloud_coach">Chat del Coach, incluido tu perfil y registros recientes</string>
-    <string name="onboarding_privacy_cloud_food">Fotos de comida y notas de comidas (análisis de alimentos)</string>
-    <string name="onboarding_privacy_cloud_goals">Tu perfil cuando la IA estima objetivos (plan, recalcular, objetivos adaptativos)</string>
-    <string name="onboarding_privacy_cloud_lead">Con un proveedor en la nube, estos datos salen de tu dispositivo hacia ese proveedor:</string>
-    <string name="onboarding_privacy_cloud_title">Proveedores en la nube (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">Impacto de la comida con «¿Y si…?», incluidos los totales del diario de hoy</string>
-    <string name="onboarding_privacy_note">Sin anuncios, sin análisis, sin cuentas. Tu registro de comida y tus claves API permanecen en tu dispositivo.</string>
-    <string name="onboarding_privacy_note_cloud">Con un proveedor en la nube, las fotos de comida, las notas, el chat y los datos del perfil se envían a ese proveedor. Solo los modelos Gemma 4 en el dispositivo mantienen todo en tu teléfono.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama se ejecuta en tu propio ordenador. No se envía nada a un proveedor en la nube.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 se ejecuta por completo en este dispositivo. Nada de lo que escribas o fotografíes se envía a un servidor.</string>
-    <string name="onboarding_privacy_ondevice_body">El análisis de alimentos, «¿Y si…?» y las estimaciones de objetivos se ejecutan en este teléfono; nada sale de él. El Coach aún no está disponible en el dispositivo. La descarga del modelo proviene de Hugging Face.</string>
-    <string name="onboarding_privacy_ondevice_title">Gemma 4 en el dispositivo (totalmente privado)</string>
-    <string name="onboarding_privacy_title">Privacidad y tu proveedor de IA</string>
-    <string name="onboarding_safety_body">好好吃饭 es una ayuda para el seguimiento, no una herramienta clínica. Si tienes antecedentes de trastornos alimentarios, o si el seguimiento aumenta tu estrés con la comida o la imagen corporal, haz una pausa y habla con un médico o terapeuta antes de continuar.</string>
-    <string name="onboarding_safety_low_bf">Precaución con grasa corporal baja: mantenerse demasiado delgado durante demasiado tiempo puede afectar a las hormonas, la recuperación y la salud general, tanto en mujeres como en hombres.</string>
-    <string name="onboarding_safety_not_medical">Esto no es consejo médico. Las estimaciones por fórmula pueden fallar. Consulta a un dietista titulado, médico o profesional de la medicina deportiva antes de hacer cambios importantes en la dieta, especialmente si tienes una condición médica, estás embarazada o amamantando, o eres menor de 18 años.</string>
-    <string name="onboarding_safety_settings_hint">Puedes revisar la guía completa de Seguridad y Medicina en Ajustes.</string>
-    <string name="onboarding_safety_title">Aviso de seguridad</string>
-    <string name="onboarding_safety_water">Los objetivos de hidratación y los recordatorios de bebida son estimaciones aproximadas, no consejo médico. La sed es mejor guía que cualquier app, y tu médico sabe lo que es adecuado para ti.</string>
     <plurals name="paste_n_entries">
         <item quantity="one">Pegar 1 registro</item>
         <item quantity="other">Pegar %1$d registros</item>
@@ -1893,7 +1761,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2246,7 +2113,6 @@ macros reequilibradas al nuevo total calórico</string>
     <string name="a11y_chart_inspection">%1$s el %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">Reducir la cantidad del ingrediente</string>
     <string name="cd_ingredient_increase">Aumentar la cantidad del ingrediente</string>
-    <string name="onboarding_key_checking">Comprobando la clave…</string>
     <string name="sheet_serving_baseless_hint">Los valores por 100 g cambian con la ración.</string>
     <string name="body_metrics_height_hint">Añade tu altura para ver la relación cintura-estatura y las estimaciones de grasa corporal.</string>
     <string name="settings_day_type_color_auto">Automático</string>
@@ -2296,8 +2162,6 @@ macros reequilibradas al nuevo total calórico</string>
     <string name="home_budget_clamped_ceiling_hint">Por encima del techo de seguridad de %1$s.</string>
     <string name="home_budget_bf_stale">Lectura de grasa corporal de %1$d días — se usa Mifflin-St Jeor</string>
     <string name="recalc_sheet_clamped_row">Límite de seguridad aplicado: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Sugerido</string>
-    <string name="onboarding_goal_suggested_bmi">Según un IMC de %1$.1f</string>
     <!-- Progress v2: overlay corporal, combo de calorías, fases de objetivo, adherencia. -->
     <string name="progress_body_section">Cuerpo</string>
     <string name="progress_scale_metrics">Métricas de báscula</string>
@@ -2386,8 +2250,6 @@ macros reequilibradas al nuevo total calórico</string>
     <string name="mealie_token_label">Token de API</string>
     <string name="nutrition_stale_composition">Estimado para la composición anterior. Es posible que los valores no coincidan con los ingredientes editados.</string>
     <string name="nutrition_stale_reestimate">Volver a estimar</string>
-    <string name="onboarding_home_look_subtitle">Un día de ejemplo para que veas el medidor, las tarjetas de nutrientes y el registro de comida antes de registrar nada.</string>
-    <string name="onboarding_home_look_title">Personaliza Inicio</string>
     <string name="plan_pick_day_title">Elige un día</string>
     <string name="plan_week_add_meal">Añadir comida</string>
     <string name="plan_week_range">%1$s – %2$s</string>

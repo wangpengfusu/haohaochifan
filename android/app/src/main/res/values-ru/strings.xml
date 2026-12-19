@@ -28,8 +28,6 @@
     <string name="action_ok">ОК</string>
     <string name="action_clear">Очистить</string>
     <string name="action_delete">Удалить</string>
-    <string name="action_continue">Продолжить</string>
-    <string name="action_get_started">Начать</string>
     <string name="action_log">Запись</string>
     <string name="action_analyze">Анализ</string>
     <string name="action_discard">Отклонить</string>
@@ -227,104 +225,21 @@
     <string name="month_december">Декабрь</string>
 
     
-    <string name="onboarding_back">Назад</string>
-    <string name="onboarding_logo_description">Логотип 好好吃饭</string>
-    <string name="onboarding_welcome_line1">Записывай приёмы пищи,</string>
-    <string name="onboarding_welcome_line2">Сохраняй баланс</string>
-    <string name="onboarding_welcome_subtitle">Записывай еду фото, голосом или текстом.\nТвоё питание под рукой.</string>
 
-    <string name="onboarding_gender_title">Какой у тебя пол?</string>
-    <string name="onboarding_gender_subtitle">Это поможет нам рассчитать твой метаболизм</string>
-
-    <string name="onboarding_birthday_title">Когда у тебя день рождения?</string>
-    <string name="onboarding_birthday_subtitle">Используется для расчёта твоей суточной нормы</string>
-
-    <string name="onboarding_height_weight_title">Рост и вес</string>
-    <string name="onboarding_height_weight_subtitle">Мы сохраним это в тайне</string>
     <string name="onboarding_imperial">Имперская</string>
     <string name="onboarding_metric">Метрическая</string>
-    <string name="onboarding_height">Рост</string>
-    <string name="onboarding_weight">Вес</string>
-    <string name="onboarding_feet">Футы</string>
-    <string name="onboarding_inches">Дюймы</string>
 
-    <string name="onboarding_activity_title">Какой у тебя уровень активности?</string>
-    <string name="onboarding_activity_subtitle">Твоя обычная неделя</string>
-
-    <string name="onboarding_goal_title">Какова твоя цель?</string>
-    <string name="onboarding_goal_subtitle">Ты можешь изменить это в любое время</string>
-
-    <string name="onboarding_desired_weight_title">Какой у тебя\nжелаемый вес?</string>
-
-    <string name="onboarding_body_fat_title">Знаешь ли ты свой\nпроцент жира?</string>
-    <string name="onboarding_body_fat_subtitle">Помогает точнее рассчитать твой метаболизм</string>
-    <string name="onboarding_yes">Да</string>
-    <string name="onboarding_no">Нет</string>
-    <string name="onboarding_body_fat_ranges">Обычные диапазоны: мужчины 10-25%, женщины 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">Не беспокойся! Мы используем стандартную формулу\nна основе твоего роста, веса и возраста.</string>
-
-    <string name="onboarding_pace_title_maintain">Твой темп</string>
-    <string name="onboarding_pace_subtitle_maintain">Мы установим сбалансированный план</string>
-    <string name="onboarding_pace_title_change">Как быстро ты хочешь\nдостичь своей цели?</string>
-    <string name="onboarding_pace_subtitle_lose">Скорость снижения веса в неделю</string>
-    <string name="onboarding_pace_subtitle_gain">Скорость набора веса в неделю</string>
-    <string name="onboarding_pace_balanced_set">Установлен сбалансированный темп</string>
-    <string name="onboarding_pace_balanced_subtitle">Мы будем удерживать твои калории\nдля поддержания текущего веса.</string>
-    <string name="onboarding_pace_per_week">в неделю</string>
     <string name="onboarding_pace_slow">Медленно</string>
     <string name="onboarding_pace_recommended">Рекомендуется</string>
     <string name="onboarding_pace_fast">Быстро</string>
-    <string name="onboarding_pace_reach_prefix">Ты достигнешь цели через\ </string>
-    <string name="onboarding_pace_days_format">%1$d дн.</string>
-    <string name="onboarding_pace_caption_slow">Мягко и устойчиво. Отлично для долгосрочных привычек.</string>
-    <string name="onboarding_pace_caption_fast">Агрессивно, но реально. Требует строгой дисциплины.</string>
-    <string name="onboarding_pace_caption_recommended">Самый сбалансированный темп, мотивирующий и устойчивый.</string>
-    <string name="onboarding_pace_capped">Такой темп невозможен для вашего телосложения без снижения ниже расчетного расхода в покое. Ваша цель составит %1$d %2$s.</string>
 
-    <string name="onboarding_notifications_title">Получать напоминания\nо записи блюд</string>
-    <string name="onboarding_notifications_subtitle">Получай мягкие напоминания во время еды,\nчтобы не забыть отслеживать.</string>
-    <string name="onboarding_notifications_enabled">Напоминания включены</string>
-    <string name="onboarding_notifications_allow">Разрешить уведомления</string>
-    <string name="onboarding_notifications_change_anytime">Ты можешь изменить это в любое время в Настройках.</string>
-
-    <string name="onboarding_health_title">Подключиться к\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">Поддерживай автоматическую синхронизацию\nпитания и измерений тела.</string>
-    <string name="onboarding_health_feature_nutrition">Данные о питании</string>
-    <string name="onboarding_health_feature_weight">Синхронизация веса</string>
-    <string name="onboarding_health_feature_body">Измерения тела</string>
-    <string name="onboarding_health_unavailable">Health Connect недоступен</string>
-    <string name="onboarding_health_connected">Подключено</string>
-    <string name="onboarding_health_connect">Подключить</string>
-
-    <string name="onboarding_provider_title">Используй свой ИИ</string>
     <string name="onboarding_provider_recommended_title">Рекомендуется: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Бесплатно и высокое качество. Лучше всего для фото еды.</string>
     <string name="onboarding_provider_howto_title">Как получить бесплатный ключ Google AI Studio</string>
     <string name="onboarding_provider_step_1">Открой aistudio.google.com/apikey (нажми, чтобы открыть)</string>
     <string name="onboarding_provider_step_2">Войди через Google и создай API-ключ</string>
     <string name="onboarding_provider_step_3">Вставь ниже и нажми «Проверить ключ»</string>
-    <string name="onboarding_skip_ai">Пропустить пока</string>
-    <string name="onboarding_skip_ai_title">Продолжить без облачного ключа?</string>
-    <string name="onboarding_skip_ai_body">Локальный ИИ работает приватно на телефоне, но гораздо менее точен, чем Google AI Studio или другие облачные модели. Ожидай неверные калории, пропущенные позиции или слабое распознавание фото. Бесплатный ключ AI Studio можно добавить в настройках в любой момент.</string>
-    <string name="onboarding_skip_ai_later_body">ИИ для фото еды и коуч нуждаются в API-ключе или локальной модели. Настроить можно в любой момент в настройках.</string>
-    <string name="onboarding_skip_ai_confirm">Всё равно продолжить</string>
 
-    <string name="onboarding_building_calories">Калории</string>
-    <string name="onboarding_building_carbs">Углеводы</string>
-    <string name="onboarding_building_protein">Белок</string>
-    <string name="onboarding_building_fats">Жиры</string>
-    <string name="onboarding_building_health_score">Балл здоровья</string>
-
-    <string name="onboarding_building_setting_up">Мы готовим всё\nдля тебя</string>
-    <string name="onboarding_building_finalizing">Завершение обработки...</string>
-    <string name="onboarding_building_recommendation">Дневная норма для</string>
-
-
-    <string name="onboarding_plan_title">Твой план</string>
-    <string name="onboarding_plan_subtitle">Коснись любого значения, чтобы изменить</string>
-    <string name="onboarding_plan_daily_calories">калории в день</string>
-    <string name="onboarding_plan_doctor_title">Пожалуйста, проконсультируйся с врачом</string>
-    <string name="onboarding_plan_doctor_message">Минимальная рекомендация: %1$s в день.</string>
     <string name="onboarding_minor_title">Только формулы для взрослых</string>
     <string name="onboarding_minor_message">Это приложение использует формулы калорий для взрослых. Если вам меньше 18 лет, спросите специалиста в области здравоохранения, прежде чем использовать эти цели.</string>
     <string name="onboarding_minor_continue">Понимаю</string>
@@ -616,7 +531,6 @@
 
     <string name="settings_ai_provider">Провайдер</string>
     <string name="settings_ai_model">Модель</string>
-    <string name="settings_ai_model_unset">(выберите ниже)</string>
     <string name="settings_api_key">Ключ API</string>
     <string name="settings_base_url">Базовый URL</string>
     <string name="settings_server_url">URL сервера</string>
@@ -664,9 +578,7 @@
     <string name="settings_health_unavailable">Health Connect недоступен на этом устройстве. На Android 14 и новее он входит в систему. Используй экспорт/импорт файлов, если прошивка его не предоставляет. 好好吃饭 не требует приложение Health Connect из Play Store на Android 14+.</string>
 
     
-    <string name="sheet_ai_provider">ИИ-провайдер</string>
     <string name="sheet_model">Модель</string>
-    <string name="sheet_model_footer">Или введи любой свой ID модели ниже.</string>
     <string name="sheet_any_model_id">Любой ID модели</string>
     <string name="sheet_api_key_format">Ключ API: %1$s</string>
     <string name="sheet_model_search_hint">Поиск моделей</string>
@@ -730,8 +642,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d нетто · F %3$d</string>
     <string name="notif_summary_of_goal">%1$s из %2$s цели</string>
 
-    <string name="onboarding_goal_optional">Цель (необязательно)</string>
-    <string name="onboarding_goal_set_later">Можно настроить позже в Настройках.</string>
     <string name="settings_goal_body_fat">Цель по жиру</string>
     <string name="settings_use_body_fat_bmr">Использовать жир для BMR</string>
     <string name="settings_use_body_fat_bmr_subtitle">Вкл = Katch-McArdle (использует сухую массу для более точного BMR). Выкл = Mifflin-St Jeor (только рост/вес/возраст). Отключи, если измерение жира устарело.</string>
@@ -752,10 +662,6 @@
     <string name="settings_custom_instructions_footer">Необязательный контекст, отправляемый с каждым запросом к ИИ: регион, диета, спортивные цели, всё, что ты иначе повторял бы каждый раз. Оставь пустым, чтобы отключить.</string>
     <string name="settings_save">Сохранить</string>
     <string name="settings_saved">Сохранено</string>
-    <string name="settings_section_fallback">Резервный провайдер</string>
-    <string name="settings_enable_fallback">Включить резерв</string>
-    <string name="settings_fallback_footer">Если основной провайдер недоступен (перегрузка, лимит запросов, сетевая ошибка), приложение автоматически повторит запрос через этот резервный. Можно выбрать того же провайдера, что и основной, просто укажи другую модель.</string>
-    <string name="settings_fallback_on_device_switch_notice">Переключение между локальными моделями медленное: резервная модель загружается с нуля, до минуты или дольше. Использовать одну модель обычно быстрее.</string>
 
     <!-- Именованные ИИ-профили -->
     <string name="settings_ai_profile">ИИ-профиль</string>
@@ -763,8 +669,6 @@
     <string name="settings_profile_rename">Переименовать профиль</string>
     <string name="settings_profile_delete">Удалить профиль</string>
     <string name="settings_profile_delete_confirm">Удалить этот профиль? Его API-ключ тоже будет удалён.</string>
-    <string name="settings_profile_fallback">Резервный профиль</string>
-    <string name="settings_profile_fallback_none">Нет</string>
     <string name="sheet_profile_name">Название профиля</string>
     <string name="queue_run_with">Запустить через…</string>
     <string name="queue_last_attempt">Последняя попытка: %1$s · %2$s</string>
@@ -775,11 +679,6 @@
     <string name="settings_needs_health_connect">Требуется Health Connect</string>
     <string name="settings_energy_goals_info">Когда включено, 好好吃饭 использует измеренные сожжённые калории из Health Connect, среднее за 14 дней активной + базовой энергии, как ориентир поддержания (TDEE) при расчёте целей вместо оценки по формуле. ИИ не используется для чтения данных о расходе. Требуется Health Connect. Работает с кнопкой «Пересчитать» и с адаптивными целями.</string>
     <string name="settings_adaptive_goals_info">Примерно раз в неделю при открытии приложения 好好吃饭 автоматически заново выполняет полный расчёт целей, тот же, что и кнопка «Пересчитать», на основе твоего профиля, недавно записанной еды и тренда веса. Если включён расход энергии, измеренный расход используется как ориентир поддержания. Если ИИ недоступен, пересчёт пропускается. При выключении восстанавливаются цели, действовавшие до первого изменения этой функцией. Это не медицинская рекомендация.</string>
-    <string name="onboarding_plan_adaptive_note">Твой план автоматически корректируется каждую неделю по мере записей. Отключи «Адаптивные цели» в настройках, чтобы он оставался неизменным.</string>
-    <string name="onboarding_feature_snap">Сфотографируй. ИИ запишет.</string>
-    <string name="onboarding_feature_coach">Коуч, который знает твои данные</string>
-    <string name="onboarding_feature_library">Health Connect для весов и носимых устройств</string>
-    <string name="onboarding_feature_widgets">Виджеты на главном экране</string>
     <string name="whats_new_v30_workouts">Вкладка «Тренировки» удалена.</string>
     <string name="whats_new_v30_home">Новый главный экран: спидометр калорий, вертикальные полосы макросов, четыре карточки нутриентов и плавающая кнопка добавления.</string>
     <string name="whats_new_v30_coach_voice">Задавай вопросы Коучу голосом с новым встроенным рекордером.</string>
@@ -1130,8 +1029,6 @@
     <string name="diet_mode_standard">Стандартный</string>
     <string name="diet_mode_keto_beta">Кето (бета)</string>
     <string name="diet_mode_beta_note">Бета-режим: ещё дорабатывается.</string>
-    <string name="onboarding_diet_mode_title">Соблюдаешь ли ты режим питания?</string>
-    <string name="onboarding_diet_mode_subtitle">Выбери стиль рекомендаций по умолчанию</string>
     <string name="settings_diet_mode">Режим питания</string>
     <string name="sheet_diet_mode">Режим питания</string>
     <string name="keto_carb_mode_adaptive">Адаптивные углеводы</string>
@@ -1139,8 +1036,6 @@
     <string name="keto_carb_mode_adaptive_subtitle">Рекомендуется с учётом твоего профиля и цели.</string>
     <string name="keto_carb_mode_manual_subtitle">Задай собственную цель чистых углеводов в граммах.</string>
     <string name="keto_carb_grams_format">%1$d г/день</string>
-    <string name="keto_carb_setup_title">Настройка кето-углеводов</string>
-    <string name="keto_carb_manual_hint">Ручная цель ограничена 20–50 г/день чистых углеводов.</string>
     <string name="settings_keto_carb_mode">Режим кето-углеводов</string>
     <string name="settings_keto_net_carbs">Чистые кето-углеводы</string>
     <string name="sheet_keto_carb_mode">Режим кето-углеводов</string>
@@ -1268,16 +1163,8 @@
     <string name="notif_channel_water_desc">Ежедневное напоминание выпить воды и записать её.</string>
     <string name="notif_water_text">Выпей воды и запиши её в 好好吃饭.</string>
     <string name="notif_water_title">Пора попить воды</string>
-    <string name="onboarding_privacy_note">Без рекламы, аналитики и аккаунтов. Твой журнал еды и API-ключи остаются на устройстве.</string>
-    <string name="onboarding_safety_body">好好吃饭 помогает отслеживать питание, но это не клинический инструмент. Если у тебя в прошлом было расстройство пищевого поведения или отслеживание усиливает тревогу вокруг еды или образа тела, сделай паузу и поговори с врачом или терапевтом, прежде чем продолжать.</string>
-    <string name="onboarding_safety_low_bf">Предупреждение о низком проценте жира: слишком долгое сохранение низкого процента может повлиять на гормоны, восстановление и здоровье в целом как у женщин, так и у мужчин.</string>
-    <string name="onboarding_safety_settings_hint">Полные рекомендации по безопасности и медицине можно посмотреть в настройках.</string>
-    <string name="onboarding_safety_not_medical">Это не медицинская рекомендация. В прогностических уравнениях есть погрешность. Перед существенными изменениями рациона проконсультируйся с диетологом, врачом или спортивным врачом, особенно при заболевании, беременности, грудном вскармливании или возрасте до 18 лет.</string>
-    <string name="onboarding_accuracy_title">Оговорка о точности</string>
-    <string name="onboarding_accuracy_body">Оценки по фото и расплывчатые указания количества (горсть, чашка, порция) часто неточны. Подсказки приложения и особенно вывод ИИ/LLM лишь оценки, а не медицинские факты. Важные цифры проверяй самостоятельно.</string>
     <string name="settings_accuracy_title">Точность оценок</string>
     <string name="settings_accuracy_body">Оценки еды по фото и расплывчатые порции часто ошибочны. Подсказки приложения и особенно ИИ-модели не медицинские факты.</string>
-    <string name="onboarding_safety_title">Уведомление о безопасности</string>
     <string name="progress_activity_exercise_week">Тренировки (7 дн.)</string>
     <string name="progress_activity_from_health">Из Health Connect</string>
     <string name="progress_activity_minutes_format">%1$d мин</string>
@@ -1535,8 +1422,6 @@
     <string name="ai_error_provider_error">ИИ-провайдер вернул ошибку.</string>
     <string name="ai_error_provider_overloaded">ИИ-провайдер сейчас перегружен. Мы повторили несколько раз. Попробуй через минуту или смени провайдера/модель в Настройки → ИИ-провайдер.</string>
     <string name="ai_error_rate_limit">Достигнут лимит запросов по твоему API-ключу. Подожди минуту или смени провайдера в Настройки → ИИ-провайдер. На бесплатном тарифе самая большая квота у модели Flash-Lite.</string>
-    <string name="ai_model_tier_paid">Только платная модель (бесплатный тариф больше не включает Pro)</string>
-    <string name="ai_model_tier_varies">Доступность на бесплатном тарифе зависит от аккаунта и региона</string>
     <string name="ai_provider_on_device">На устройстве (приватно)</string>
     <string name="ai_reasoning_effort_auto">Авто</string>
     <string name="ai_reasoning_effort_high">Высокий</string>
@@ -1690,27 +1575,10 @@
     <string name="on_device_model_verifying">Проверка загрузки…</string>
     <string name="on_device_model_wifi_only">Загружать только через Wi-Fi</string>
     <string name="onboarding_ai_free_tier_note">Бесплатный тариф включает модели Flash; модели Pro требуют биллинга в проекте AI Studio.</string>
-    <string name="onboarding_api_key_empty">Сначала вставь API-ключ</string>
     <string name="onboarding_api_key_network">Ошибка сети. Проверь подключение и попробуй снова.</string>
     <string name="onboarding_api_key_rejected">Этот API-ключ отклонён. Создай новый ключ в AI Studio и вставь его заново.</string>
-    <string name="onboarding_api_key_test">Проверить ключ</string>
     <string name="onboarding_api_key_testing">Проверка…</string>
     <string name="onboarding_api_key_works">Ключ работает</string>
-    <string name="onboarding_disclaimers_subtitle">Пожалуйста, прочитай эти важные уведомления</string>
-    <string name="onboarding_disclaimers_title">Перед началом</string>
-    <string name="onboarding_privacy_cloud_coach">Чат с тренером, включая твой профиль и недавние записи</string>
-    <string name="onboarding_privacy_cloud_food">Фото еды и заметки к приёмам пищи (анализ еды)</string>
-    <string name="onboarding_privacy_cloud_goals">Твой профиль, когда ИИ оценивает цели (план, пересчёт, адаптивные цели)</string>
-    <string name="onboarding_privacy_cloud_lead">С облачным провайдером эти данные покидают устройство и уходят к нему:</string>
-    <string name="onboarding_privacy_cloud_title">Облачные провайдеры (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">«А что если?»: влияние приёма пищи, включая итоги сегодняшнего журнала</string>
-    <string name="onboarding_privacy_note_cloud">С облачным провайдером фото еды, заметки, чат и данные профиля отправляются этому провайдеру. Только локальные модели Gemma 4 оставляют всё на телефоне.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama работает на твоём компьютере. Ничего не отправляется в облако.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 полностью работает на этом устройстве. Ничто из введённого или сфотографированного не отправляется на сервер.</string>
-    <string name="onboarding_privacy_ondevice_body">Анализ еды, «А что если?» и оценка целей работают на этом телефоне; ничто не покидает его. Тренер пока недоступен на устройстве. Модель загружается с Hugging Face.</string>
-    <string name="onboarding_privacy_ondevice_title">Локальная Gemma 4 (полная приватность)</string>
-    <string name="onboarding_privacy_title">Приватность и твой ИИ-провайдер</string>
-    <string name="onboarding_safety_water">Цели гидратации и напоминания о питье лишь приблизительные оценки, а не медицинские советы. Жажда подскажет лучше любого приложения, а врач знает, что подходит именно тебе.</string>
     <plurals name="paste_n_entries">
         <item quantity="one">Вставить 1 запись</item>
         <item quantity="few">Вставить %1$d записи</item>
@@ -2021,8 +1889,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="progress_macro_progress_format">%1$dg / %2$dg</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s порций</string>
@@ -2037,7 +1903,6 @@
     <string name="speech_provider_openai">OpenAI Whisper</string>
     <string name="unit_celsius">°C</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_in">in</string>
     <string name="unit_lbs">lbs</string>
@@ -2307,7 +2172,6 @@
     <string name="a11y_chart_inspection">%1$s за %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">Уменьшить количество ингредиента</string>
     <string name="cd_ingredient_increase">Увеличить количество ингредиента</string>
-    <string name="onboarding_key_checking">Проверка ключа…</string>
     <string name="sheet_serving_baseless_hint">Значения на 100 г масштабируются с порцией.</string>
     <string name="body_metrics_height_hint">Укажите рост, чтобы увидеть соотношение талия-рост и оценки процента жира.</string>
     <string name="settings_day_type_color">Цвет</string>
@@ -2369,8 +2233,6 @@
     <string name="home_budget_clamped_ceiling_hint">Выше потолка безопасности %1$s.</string>
     <string name="home_budget_bf_stale">Замер жира %1$d дн. назад — используется Миффлина—Сан-Жеора</string>
     <string name="recalc_sheet_clamped_row">Применено ограничение безопасности: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Рекомендуется</string>
-    <string name="onboarding_goal_suggested_bmi">При ИМТ %1$.1f</string>
     <!-- Progress v2: оверлей тела, комбо калорий, фазы целей, приверженность. -->
     <string name="progress_body_section">Тело</string>
     <string name="progress_scale_metrics">Данные весов</string>
@@ -2466,8 +2328,6 @@
     <string name="mealie_token_label">API-токен</string>
     <string name="nutrition_stale_composition">Оценка сделана для прежнего состава. Значения могут не совпадать с изменёнными ингредиентами.</string>
     <string name="nutrition_stale_reestimate">Пересчитать</string>
-    <string name="onboarding_home_look_subtitle">Тестовый день: посмотри шкалу, карточки питательных веществ и дневник питания ещё до первой записи.</string>
-    <string name="onboarding_home_look_title">Настрой главную под себя</string>
     <string name="plan_pick_day_title">Выбери день</string>
     <string name="plan_week_add_meal">Добавить приём</string>
     <string name="plan_week_range">%1$s – %2$s</string>

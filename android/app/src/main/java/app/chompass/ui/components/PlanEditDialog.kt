@@ -22,8 +22,6 @@ import app.chompass.models.EnergyFormat
 import app.chompass.ui.navigation.LocalEnergyUnit
 import app.chompass.ui.theme.AppColors
 
-/** The four plan values a user can hand-edit (onboarding Plan Ready step and
- *  the Recalculate confirm sheet). */
 internal enum class PlanField(@get:androidx.annotation.StringRes val titleRes: Int) {
     CALORIES(R.string.onboarding_plan_field_calories),
     PROTEIN(R.string.onboarding_plan_field_protein),
@@ -31,12 +29,7 @@ internal enum class PlanField(@get:androidx.annotation.StringRes val titleRes: I
     FAT(R.string.onboarding_plan_field_fat)
 }
 
-/**
- * Tap-a-number → wheel dialog shared by onboarding's PlanReadyStep and the
- * Recalculate confirm sheet. Matches the in-app Settings nutrition pickers:
- * range + step per field, scroll to a value, no keyboard. Saves on the
- * picker's currently-selected value.
- */
+/** Edits a recalculated target using the same range and step as the settings pickers. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanEditDialog(

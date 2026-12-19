@@ -20,8 +20,6 @@
     <string name="action_done">Gata</string>
     <string name="action_clear">Șterge</string>
     <string name="action_delete">Șterge</string>
-    <string name="action_continue">Continuă</string>
-    <string name="action_get_started">Începe</string>
     <string name="action_log">Înregistrează</string>
     <string name="action_analyze">Analizează</string>
     <string name="action_discard">Renunță</string>
@@ -125,100 +123,18 @@
     <string name="month_december">Decembrie</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">Înapoi</string>
-    <string name="onboarding_logo_description">Logo 好好吃饭</string>
-    <string name="onboarding_welcome_line1">Înregistrează mesele,</string>
-    <string name="onboarding_welcome_line2">Menține echilibrul</string>
-    <string name="onboarding_welcome_subtitle">Înregistrează mesele cu poză, voce sau text.\nNutriția ta, dintr-o privire.</string>
 
-    <string name="onboarding_gender_title">Care e sexul tău?</string>
-    <string name="onboarding_gender_subtitle">Ne ajută să calculăm metabolismul tău</string>
-
-    <string name="onboarding_birthday_title">Când e ziua ta?</string>
-    <string name="onboarding_birthday_subtitle">Folosit pentru a calcula necesarul zilnic</string>
-
-    <string name="onboarding_height_weight_title">Înălțime &amp; greutate</string>
-    <string name="onboarding_height_weight_subtitle">Vom păstra acest lucru privat</string>
-    <string name="onboarding_height">Înălțime</string>
-    <string name="onboarding_weight">Greutate</string>
-    <string name="onboarding_feet">Picioare</string>
-    <string name="onboarding_inches">Țoli</string>
-
-    <string name="onboarding_activity_title">Cât de activ ești?</string>
-    <string name="onboarding_activity_subtitle">Săptămâna ta tipică</string>
-
-    <string name="onboarding_goal_title">Care e obiectivul tău?</string>
-    <string name="onboarding_goal_subtitle">Poți schimba asta oricând</string>
-
-    <string name="onboarding_desired_weight_title">Care e\ngreutatea ta dorită?</string>
-
-    <string name="onboarding_body_fat_title">Îți cunoști\nprocentul de grăsime corporală?</string>
-    <string name="onboarding_body_fat_subtitle">Ne ajută să calculăm metabolismul mai precis</string>
-    <string name="onboarding_yes">Da</string>
-    <string name="onboarding_no">Nu</string>
-    <string name="onboarding_body_fat_ranges">Intervale obișnuite: Bărbați 10-25%, Femei 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">Nicio grijă! Vom folosi o formulă standard\npe baza înălțimii, greutății și vârstei tale.</string>
-
-    <string name="onboarding_pace_title_maintain">Ritmul tău</string>
-    <string name="onboarding_pace_subtitle_maintain">Vom seta un plan echilibrat</string>
-    <string name="onboarding_pace_title_change">Cât de repede vrei\nsă îți atingi obiectivul?</string>
-    <string name="onboarding_pace_subtitle_lose">Viteza de slăbire pe săptămână</string>
-    <string name="onboarding_pace_subtitle_gain">Viteza de îngrășare pe săptămână</string>
-    <string name="onboarding_pace_balanced_set">Ritm echilibrat setat</string>
-    <string name="onboarding_pace_balanced_subtitle">Vom menține caloriile constante\npentru a-ți păstra greutatea actuală.</string>
-    <string name="onboarding_pace_per_week">pe săptămână</string>
     <string name="onboarding_pace_slow">Lent</string>
     <string name="onboarding_pace_recommended">Recomandat</string>
     <string name="onboarding_pace_fast">Rapid</string>
-    <string name="onboarding_pace_reach_prefix">Îți vei atinge obiectivul în\ </string>
-    <string name="onboarding_pace_days_format">%1$d zile</string>
-    <string name="onboarding_pace_caption_slow">Blând și sustenabil. Excelent pentru obiceiuri pe termen lung.</string>
-    <string name="onboarding_pace_caption_fast">Agresiv, dar realizabil. Necesită disciplină puternică.</string>
-    <string name="onboarding_pace_caption_recommended">Cel mai echilibrat ritm, motivant și sustenabil.</string>
-    <string name="onboarding_pace_capped">Acest ritm nu este posibil pentru fizicul tău fără să scadă sub metabolismul de repaus estimat. Obiectivul tău va fi de %1$d %2$s.</string>
 
-    <string name="onboarding_notifications_title">Fii notificat să\nînregistrezi mesele</string>
-    <string name="onboarding_notifications_subtitle">Primește mementouri blânde la orele meselor\nca să nu uiți să urmărești.</string>
-    <string name="onboarding_notifications_enabled">Mementouri activate</string>
-    <string name="onboarding_notifications_allow">Permite notificările</string>
-    <string name="onboarding_notifications_change_anytime">Poți schimba asta oricând în Setări.</string>
-
-    <string name="onboarding_health_title">Conectează-te la\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">Sincronizează automat nutriția și\nmăsurătorile corporale.</string>
-    <string name="onboarding_health_feature_nutrition">Date nutriționale</string>
-    <string name="onboarding_health_feature_weight">Sincronizare greutate</string>
-    <string name="onboarding_health_feature_body">Măsurători corporale</string>
-    <string name="onboarding_health_unavailable">Health Connect indisponibil</string>
-    <string name="onboarding_health_connected">Conectat</string>
-    <string name="onboarding_health_connect">Conectează</string>
-
-    <string name="onboarding_provider_title">Adu propriul tău AI</string>
     <string name="onboarding_provider_recommended_title">Recomandat: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratuit și de calitate. Ideal pentru fotografii de mâncare.</string>
     <string name="onboarding_provider_howto_title">Cum obții o cheie gratuită Google AI Studio</string>
     <string name="onboarding_provider_step_1">Deschide aistudio.google.com/apikey (atinge pentru a deschide)</string>
     <string name="onboarding_provider_step_2">Autentifică-te cu Google și creează o cheie API</string>
     <string name="onboarding_provider_step_3">Lipește-o mai jos și apasă Testează cheia</string>
-    <string name="onboarding_skip_ai">Omite deocamdată</string>
-    <string name="onboarding_skip_ai_title">Continui fără cheie cloud?</string>
-    <string name="onboarding_skip_ai_body">AI pe dispozitiv rulează privat pe telefon, dar e mult mai puțin precis decât Google AI Studio sau alte modele cloud. Așteaptă calorii greșite, elemente ratate sau citiri slabe de foto. Poți adăuga oricând o cheie AI Studio gratuită în Setări.</string>
-    <string name="onboarding_skip_ai_later_body">AI pentru foto de mâncare și coach au nevoie de o cheie API sau un model pe dispozitiv. Poți configura oricare în Setări oricând.</string>
-    <string name="onboarding_skip_ai_confirm">Continuă oricum</string>
 
-    <string name="onboarding_building_calories">Calorii</string>
-    <string name="onboarding_building_carbs">Carbohidrați</string>
-    <string name="onboarding_building_protein">Proteine</string>
-    <string name="onboarding_building_fats">Grăsimi</string>
-    <string name="onboarding_building_health_score">Scor de sănătate</string>
-    <string name="onboarding_building_setting_up">Pregătim totul\npentru tine</string>
-    <string name="onboarding_building_finalizing">Se finalizează rezultatele...</string>
-    <string name="onboarding_building_recommendation">Recomandare zilnică pentru</string>
-
-    <string name="onboarding_plan_title">Planul tău</string>
-    <string name="onboarding_plan_subtitle">Atinge orice valoare pentru a o edita</string>
-    <string name="onboarding_plan_daily_calories">calorii zilnice</string>
-    <string name="onboarding_plan_doctor_title">Consultă un medic</string>
-    <string name="onboarding_plan_doctor_message">Recomandarea minimă este de %1$sde calorii pe zi.</string>
     <string name="onboarding_minor_title">Doar formule pentru adulți</string>
     <string name="onboarding_minor_message">Această aplicație folosește formule de calorii pentru adulți. Dacă ai sub 18 ani, întreabă un specialist în sănătate înainte de a folosi aceste obiective.</string>
     <string name="onboarding_minor_continue">Am înțeles</string>
@@ -492,7 +408,6 @@
     <string name="settings_battery_opt_value">Adaugă 好好吃饭 în lista albă</string>
 
     <string name="settings_ai_provider">Furnizor</string>
-    <string name="settings_ai_model_unset">(setează unul mai jos)</string>
     <string name="settings_api_key">Cheie API</string>
     <string name="settings_base_url">URL de bază</string>
     <string name="settings_server_url">URL server</string>
@@ -539,8 +454,6 @@
     <string name="settings_health_unavailable">Health Connect nu este disponibil pe acest dispozitiv. Pe Android 14 și versiuni ulterioare vine cu sistemul. Folosește export/import de fișiere dacă ROM-ul nu îl expune. 好好吃饭 nu necesită niciodată aplicația Health Connect din Play Store pe Android 14+.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">Furnizor AI</string>
-    <string name="sheet_model_footer">Sau scrie orice ID de model personalizat mai jos.</string>
     <string name="sheet_any_model_id">Orice ID de model</string>
     <string name="sheet_api_key_format">Cheie API: %1$s</string>
     <string name="sheet_model_search_hint">Caută modele</string>
@@ -602,8 +515,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d neți · F %3$d</string>
     <string name="notif_summary_of_goal">%1$s din %2$s obiectiv</string>
 
-    <string name="onboarding_goal_optional">Țintă (opțional)</string>
-    <string name="onboarding_goal_set_later">Poți seta asta mai târziu în Setări.</string>
     <string name="settings_goal_body_fat">Țintă grăsime corporală</string>
     <string name="settings_use_body_fat_bmr">Folosește grăsimea corporală pentru BMR</string>
     <string name="settings_use_body_fat_bmr_subtitle">Pornit = Katch-McArdle (folosește masa slabă pentru un BMR mai precis). Oprit = Mifflin-St Jeor (doar înălțime/greutate/vârstă). Oprește dacă măsurarea grăsimii corporale este învechită.</string>
@@ -624,10 +535,6 @@
     <string name="settings_custom_instructions_footer">Context opțional trimis cu fiecare cerere AI: regiune, dietă, obiective sportive, orice ai repeta altfel de fiecare dată. Lasă gol pentru a dezactiva.</string>
     <string name="settings_save">Salvează</string>
     <string name="settings_saved">Salvat</string>
-    <string name="settings_section_fallback">Furnizor de rezervă</string>
-    <string name="settings_enable_fallback">Activează rezerva</string>
-    <string name="settings_fallback_footer">Dacă furnizorul principal eșuează (suprasolicitare, limită de rată, eroare de rețea), aplicația reîncearcă automat cu această rezervă. Este permis același furnizor ca cel principal, doar alege un model diferit.</string>
-    <string name="settings_fallback_on_device_switch_notice">Schimbarea modelului local este lentă: modelul de rezervă se încarcă de la zero, până la un minut sau mai mult. A păstra un singur model este de obicei mai rapid.</string>
 
     <!-- Profile AI cu nume -->
     <string name="settings_ai_profile">Profil AI</string>
@@ -635,8 +542,6 @@
     <string name="settings_profile_rename">Redenumește profilul</string>
     <string name="settings_profile_delete">Șterge profilul</string>
     <string name="settings_profile_delete_confirm">Ștergi acest profil? Cheia API a sa va fi ștearsă și ea.</string>
-    <string name="settings_profile_fallback">Profil de rezervă</string>
-    <string name="settings_profile_fallback_none">Niciunul</string>
     <string name="sheet_profile_name">Numele profilului</string>
     <string name="queue_run_with">Rulează cu…</string>
     <string name="queue_last_attempt">Ultima încercare: %1$s · %2$s</string>
@@ -647,11 +552,6 @@
     <string name="settings_needs_health_connect">Necesită Health Connect</string>
     <string name="settings_energy_goals_info">Când este activat, 好好吃饭 folosește caloriile arse măsurate din Health Connect, o medie pe 14 zile a energiei active + bazale, ca ancoră de întreținere (TDEE) la calcularea obiectivelor, în locul estimării prin formulă. Nu se folosește IA pentru citirea consumului. Necesită Health Connect. Funcționează cu butonul Recalculează și cu obiectivele adaptive.</string>
     <string name="settings_adaptive_goals_info">Aproximativ o dată pe săptămână, la deschiderea aplicației, 好好吃饭 reia automat calculul complet al obiectivelor, același folosit de butonul Recalculează, pe baza profilului tău, a alimentelor înregistrate recent și a tendinței greutății. Dacă energia consumată este activată, consumul tău măsurat este folosit ca ancoră de întreținere. Dacă IA nu este disponibilă, rularea este omisă silențios. Dezactivarea restaurează obiectivele de dinainte de prima modificare făcută de această funcție. Acesta nu este un sfat medical.</string>
-    <string name="onboarding_plan_adaptive_note">Planul tău se ajustează automat săptămânal pe măsură ce înregistrezi. Dezactivează obiectivele adaptive din Setări pentru a-l păstra fix.</string>
-    <string name="onboarding_feature_snap">Fă o poză. IA o înregistrează.</string>
-    <string name="onboarding_feature_coach">Antrenor care îți cunoaște datele</string>
-    <string name="onboarding_feature_library">Health Connect pentru cântare și wearables</string>
-    <string name="onboarding_feature_widgets">Widgeturi pe ecranul principal</string>
     <string name="whats_new_v30_workouts">Fila Antrenamente a fost eliminată.</string>
     <string name="whats_new_v30_home">Ecran principal reproiectat: vitezometru pentru calorii, bare verticale de macronutrienți, patru carduri de nutrienți și un buton plutitor de adăugare.</string>
     <string name="whats_new_v30_coach_voice">Întreabă Coach-ul cu vocea, cu noul recorder integrat.</string>
@@ -871,8 +771,6 @@
     <string name="ai_error_provider_error">Furnizorul IA a returnat o eroare.</string>
     <string name="ai_error_provider_overloaded">Furnizorul IA este suprasolicitat acum. Am încercat de câteva ori. Încearcă din nou într-un minut sau schimbă furnizorul/modelul în Setări → Furnizor IA.</string>
     <string name="ai_error_rate_limit">Limită de cereri atinsă pentru cheia ta API. Așteaptă un minut sau schimbă furnizorul în Setări → Furnizor IA. Pe planul gratuit, modelul Flash-Lite are cea mai mare cotă.</string>
-    <string name="ai_model_tier_paid">Doar model plătit (planul gratuit nu mai include Pro)</string>
-    <string name="ai_model_tier_varies">Disponibilitatea pe planul gratuit variază după cont și regiune</string>
     <string name="ai_provider_ollama">Ollama (local)</string>
     <string name="ai_provider_ollama_cloud">Ollama Cloud</string>
     <string name="ai_provider_custom">Alt URL</string>
@@ -1192,12 +1090,10 @@
     <string name="import_sync_failed">Importul sincronizării a eșuat: %1$s</string>
     <string name="import_sync_success">Documentul de sincronizare a fost importat.</string>
     <string name="import_sync_title">Importă JSON de sincronizare</string>
-    <string name="keto_carb_manual_hint">Obiectivul manual este limitat între 20 și 50 g/zi carbohidrați neti.</string>
     <string name="keto_carb_mode_adaptive">Carbohidrați adaptivi</string>
     <string name="keto_carb_mode_adaptive_subtitle">Recomandați din profilul și obiectivul tău.</string>
     <string name="keto_carb_mode_manual">Carbohidrați manuali</string>
     <string name="keto_carb_mode_manual_subtitle">Setează propriul obiectiv de carbohidrați neti în grame.</string>
-    <string name="keto_carb_setup_title">Configurare carbohidrați keto</string>
     <string name="label_date">Dată</string>
     <string name="label_derived">Derivate</string>
     <string name="label_time">Oră</string>
@@ -1310,39 +1206,12 @@
     <string name="on_device_model_unload">Descarcă modelul (eliberează memoria)</string>
     <string name="on_device_model_verifying">Se verifică descărcarea…</string>
     <string name="on_device_model_wifi_only">Descarcă doar prin Wi-Fi</string>
-    <string name="onboarding_accuracy_body">Estimările din fotografii și cantitățile vagi (pumn, cană, porție) sunt adesea imprecise. Sugestiile aplicației și mai ales rezultatul IA/LLM sunt doar estimări, nu fapte medicale. Verifică tu însuți numerele importante.</string>
-    <string name="onboarding_accuracy_title">Mențiune privind acuratețea</string>
     <string name="onboarding_ai_free_tier_note">Planul gratuit acoperă modelele Flash; modelele Pro necesită facturare în proiectul tău AI Studio.</string>
-    <string name="onboarding_api_key_empty">Lipește mai întâi o cheie API</string>
     <string name="onboarding_api_key_network">Eroare de rețea. Verifică conexiunea și încearcă din nou.</string>
     <string name="onboarding_api_key_rejected">Acea cheie API a fost respinsă. Creează o cheie nouă în AI Studio și lipește-o din nou.</string>
-    <string name="onboarding_api_key_test">Testează cheia</string>
     <string name="onboarding_api_key_testing">Se testează…</string>
     <string name="onboarding_api_key_works">Cheia funcționează</string>
-    <string name="onboarding_diet_mode_subtitle">Alege stilul tău implicit de recomandare</string>
-    <string name="onboarding_diet_mode_title">Urmezi un mod de dietă?</string>
-    <string name="onboarding_disclaimers_subtitle">Te rugăm să citești aceste mențiuni importante</string>
-    <string name="onboarding_disclaimers_title">Înainte să începi</string>
     <string name="onboarding_imperial">Imperiale</string>
-    <string name="onboarding_privacy_cloud_coach">Chat cu antrenorul, inclusiv profilul tău și înregistrările recente</string>
-    <string name="onboarding_privacy_cloud_food">Fotografii cu mâncare și note la mese (analiza alimentelor)</string>
-    <string name="onboarding_privacy_cloud_goals">Profilul tău când IA estimează obiectivele (plan, recalculare, obiective adaptive)</string>
-    <string name="onboarding_privacy_cloud_lead">Cu un furnizor cloud, aceste date părăsesc dispozitivul tău către acel furnizor:</string>
-    <string name="onboarding_privacy_cloud_title">Furnizori cloud (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">Impactul «Ce-ar fi?», inclusiv totalurile de azi din jurnal</string>
-    <string name="onboarding_privacy_note">Fără reclame, analize sau conturi. Jurnalul tău alimentar și cheile API rămân pe dispozitiv.</string>
-    <string name="onboarding_privacy_note_cloud">Cu un furnizor cloud, fotografiile cu mâncare, notele, chatul și datele profilului sunt trimise acelui furnizor. Doar modelele locale Gemma 4 păstrează totul pe telefon.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama rulează pe propriul tău computer. Nimic nu este trimis unui furnizor cloud.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 rulează în întregime pe acest dispozitiv. Nimic din ce tastezi sau fotografiezi nu este trimis unui server.</string>
-    <string name="onboarding_privacy_ondevice_body">Analiza alimentelor, «Ce-ar fi?» și estimările obiectivelor rulează pe acest telefon; nimic nu îl părăsește. Antrenorul nu este încă disponibil local. Descărcarea modelului vine de la Hugging Face.</string>
-    <string name="onboarding_privacy_ondevice_title">Gemma 4 local (complet privat)</string>
-    <string name="onboarding_privacy_title">Confidențialitate și furnizorul tău IA</string>
-    <string name="onboarding_safety_body">好好吃饭 este un ajutor de urmărire, nu un instrument clinic. Dacă ai un istoric de tulburări alimentare, sau urmărirea crește anxietatea legată de mâncare sau imaginea corporală, fă o pauză și vorbește cu un medic sau terapeut înainte de a continua.</string>
-    <string name="onboarding_safety_low_bf">Atenție la grăsimea corporală scăzută: a rămâne prea slab mult timp poate afecta hormonii, refacerea și sănătatea generală, atât la femei, cât și la bărbați.</string>
-    <string name="onboarding_safety_not_medical">Acesta nu este un sfat medical. Estimările prin formule pot fi greșite. Consultă un nutriționist, medic sau specialist în medicină sportivă înainte de schimbări majore de dietă, mai ales cu o afecțiune medicală, sarcină, alăptare sau vârstă sub 18 ani.</string>
-    <string name="onboarding_safety_settings_hint">Poți revedea ghidurile complete de Siguranță și Medicină în Setări.</string>
-    <string name="onboarding_safety_title">Mențiune de siguranță</string>
-    <string name="onboarding_safety_water">Obiectivele de hidratare și mementourile de băut sunt estimări aproximative, nu sfaturi medicale. Setea este un ghid mai bun decât orice aplicație, iar medicul tău știe ce este potrivit pentru tine.</string>
     <plurals name="paste_n_entries">
         <item quantity="one">Lipește 1 înregistrare</item>
         <item quantity="few">Lipește %1$d înregistrări</item>
@@ -1930,8 +1799,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s porții</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1942,7 +1809,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2226,7 +2092,6 @@ macro-urile reechilibrate la noul total caloric</string>
     <string name="a11y_chart_inspection">%1$s la %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">Redu cantitatea ingredientului</string>
     <string name="cd_ingredient_increase">Mărește cantitatea ingredientului</string>
-    <string name="onboarding_key_checking">Se verifică cheia…</string>
     <string name="sheet_serving_baseless_hint">Valorile la 100 g se scalează cu porția.</string>
     <string name="body_metrics_height_hint">Adaugă înălțimea pentru a vedea raportul talie-înălțime și estimările de grăsime corporală.</string>
     <string name="settings_day_type_color">Culoare</string>
@@ -2283,8 +2148,6 @@ macro-urile reechilibrate la noul total caloric</string>
     <string name="home_budget_clamped_ceiling_hint">Peste plafonul de siguranță de %1$s.</string>
     <string name="home_budget_bf_stale">Măsurătoarea grăsimii corporale are %1$d zile — se folosește Mifflin-St Jeor</string>
     <string name="recalc_sheet_clamped_row">Limită de siguranță aplicată: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Sugerat</string>
-    <string name="onboarding_goal_suggested_bmi">Pe baza unui IMC de %1$.1f</string>
     <!-- Progress v2: suprapunere corporală, combinare calorii, faze de obiectiv, aderență. -->
     <string name="progress_body_section">Corp</string>
     <string name="progress_scale_metrics">Măsurători de cântar</string>
@@ -2381,8 +2244,6 @@ macro-urile reechilibrate la noul total caloric</string>
     <string name="mealie_token_label">Token API</string>
     <string name="nutrition_stale_composition">Estimat pentru compoziția anterioară. Valorile pot să nu corespundă ingredientelor editate.</string>
     <string name="nutrition_stale_reestimate">Reestimează</string>
-    <string name="onboarding_home_look_subtitle">O zi de exemplu, ca să vezi vitezometrul, cardurile de nutrienți și jurnalul alimentar înainte de a înregistra ceva.</string>
-    <string name="onboarding_home_look_title">Personalizează ecranul principal</string>
     <string name="plan_pick_day_title">Alege o zi</string>
     <string name="plan_week_add_meal">Adaugă masă</string>
     <string name="plan_week_range">%1$s – %2$s</string>

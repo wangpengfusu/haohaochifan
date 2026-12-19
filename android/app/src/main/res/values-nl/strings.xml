@@ -20,8 +20,6 @@
     <string name="action_done">Klaar</string>
     <string name="action_clear">Wissen</string>
     <string name="action_delete">Verwijder</string>
-    <string name="action_continue">Ga verder</string>
-    <string name="action_get_started">Aan de slag</string>
     <string name="action_analyze">Analyseren</string>
     <string name="action_discard">Verwerpen</string>
     <string name="action_reset">Resetten</string>
@@ -136,100 +134,21 @@
     <string name="month_december">december</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">Terug</string>
-    <string name="onboarding_logo_description">好好吃饭-logo</string>
-    <string name="onboarding_welcome_line1">Houd maaltijden bij,</string>
-    <string name="onboarding_welcome_line2">Blijf in balans</string>
-    <string name="onboarding_welcome_subtitle">Log maaltijden met foto\'s, spraak of tekst.\nJouw voeding, in één oogopslag.</string>
 
-    <string name="onboarding_gender_title">Wat is je geslacht?</string>
-    <string name="onboarding_gender_subtitle">Dit helpt ons je metabolisme te berekenen</string>
-
-    <string name="onboarding_birthday_title">Wanneer ben je jarig?</string>
-    <string name="onboarding_birthday_subtitle">Gebruikt om je dagelijkse behoefte te berekenen</string>
-
-    <string name="onboarding_height_weight_title">Lengte &amp; gewicht</string>
-    <string name="onboarding_height_weight_subtitle">We houden dit privé</string>
     <string name="onboarding_imperial">Imperiaal</string>
     <string name="onboarding_metric">Metrisch</string>
-    <string name="onboarding_height">Lengte</string>
-    <string name="onboarding_weight">Gewicht</string>
-    <string name="onboarding_feet">Voet</string>
 
-    <string name="onboarding_activity_title">Hoe actief ben je?</string>
-    <string name="onboarding_activity_subtitle">Je typische week</string>
-
-    <string name="onboarding_goal_title">Wat is je doel?</string>
-    <string name="onboarding_goal_subtitle">Je kunt dit altijd wijzigen</string>
-
-    <string name="onboarding_desired_weight_title">Wat is je\ngewenste gewicht?</string>
-
-    <string name="onboarding_body_fat_title">Ken je je\nvetpercentage?</string>
-    <string name="onboarding_body_fat_subtitle">Helpt ons je metabolisme nauwkeuriger te berekenen</string>
-    <string name="onboarding_yes">Ja</string>
-    <string name="onboarding_no">Nee</string>
-    <string name="onboarding_body_fat_ranges">Normale bereiken: mannen 10-25%, vrouwen 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">Geen zorgen! We gebruiken een standaardformule\ngebaseerd op je lengte, gewicht en leeftijd.</string>
-
-    <string name="onboarding_pace_title_maintain">Jouw tempo</string>
-    <string name="onboarding_pace_subtitle_maintain">We stellen een gebalanceerd plan in</string>
-    <string name="onboarding_pace_title_change">Hoe snel wil je\nje doel bereiken?</string>
-    <string name="onboarding_pace_subtitle_lose">Snelheid van gewichtsverlies per week</string>
-    <string name="onboarding_pace_subtitle_gain">Snelheid van gewichtstoename per week</string>
-    <string name="onboarding_pace_balanced_set">Gebalanceerd tempo ingesteld</string>
-    <string name="onboarding_pace_balanced_subtitle">We houden je calorieën stabiel\nom je huidige gewicht te behouden.</string>
     <string name="onboarding_pace_slow">Langzaam</string>
     <string name="onboarding_pace_recommended">Aanbevolen</string>
     <string name="onboarding_pace_fast">Snel</string>
-    <string name="onboarding_pace_reach_prefix">Je bereikt je doel in\ </string>
-    <string name="onboarding_pace_days_format">%1$d dagen</string>
-    <string name="onboarding_pace_caption_slow">Mild en duurzaam. Geweldig voor langetermijngewoonten.</string>
-    <string name="onboarding_pace_caption_fast">Agressief maar haalbaar. Vereist sterke discipline.</string>
-    <string name="onboarding_pace_caption_recommended">Het meest gebalanceerde tempo, motiverend en duurzaam.</string>
-    <string name="onboarding_pace_capped">Dit tempo is bij jouw postuur niet mogelijk zonder onder je geschatte rustverbruik te zakken. Je doel wordt %1$d %2$s.</string>
 
-    <string name="onboarding_notifications_title">Word herinnerd om\nmaaltijden te loggen</string>
-    <string name="onboarding_notifications_subtitle">Krijg vriendelijke herinneringen op maaltijden\nzodat je nooit vergeet bij te houden.</string>
-    <string name="onboarding_notifications_enabled">Herinneringen ingeschakeld</string>
-    <string name="onboarding_notifications_allow">Meldingen toestaan</string>
-    <string name="onboarding_notifications_change_anytime">Je kunt dit altijd wijzigen in Instellingen.</string>
-
-    <string name="onboarding_health_title">Verbinden met\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">Houd je voeding en lichaams-\nmetingen automatisch synchroon.</string>
-    <string name="onboarding_health_feature_nutrition">Voedingsgegevens</string>
-    <string name="onboarding_health_feature_weight">Gewichtssync</string>
-    <string name="onboarding_health_feature_body">Lichaamsmetingen</string>
-    <string name="onboarding_health_unavailable">Health Connect niet beschikbaar</string>
-    <string name="onboarding_health_connected">Verbonden</string>
-    <string name="onboarding_health_connect">Verbinden</string>
-
-    <string name="onboarding_provider_title">Breng je eigen AI mee</string>
     <string name="onboarding_provider_recommended_title">Aanbevolen: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Gratis en hoge kwaliteit. Het best voor maaltijdfoto\'s.</string>
     <string name="onboarding_provider_howto_title">Zo krijg je een gratis Google AI Studio-sleutel</string>
     <string name="onboarding_provider_step_1">Open aistudio.google.com/apikey (tik om te openen)</string>
     <string name="onboarding_provider_step_2">Log in met Google en maak een API-sleutel</string>
     <string name="onboarding_provider_step_3">Plak hieronder en tik op Sleutel testen</string>
-    <string name="onboarding_skip_ai">Voorlopig overslaan</string>
-    <string name="onboarding_skip_ai_title">Doorgaan zonder cloudsleutel?</string>
-    <string name="onboarding_skip_ai_body">On-device AI draait privé op je telefoon, maar is veel minder nauwkeurig dan Google AI Studio of andere cloudmodellen. Verwacht verkeerde calorieën, gemiste items of zwakke fotolezingen. Je kunt altijd een gratis AI Studio-sleutel toevoegen in Instellingen.</string>
-    <string name="onboarding_skip_ai_later_body">Foto-AI en coach hebben een API-sleutel of een on-device model nodig. Je kunt beide later in Instellingen instellen.</string>
-    <string name="onboarding_skip_ai_confirm">Toch doorgaan</string>
 
-    <string name="onboarding_building_calories">Calorieën</string>
-    <string name="onboarding_building_carbs">Koolhydraten</string>
-    <string name="onboarding_building_protein">Eiwit</string>
-    <string name="onboarding_building_fats">Vetten</string>
-    <string name="onboarding_building_health_score">Gezondheidsscore</string>
-    <string name="onboarding_building_setting_up">We zetten alles\nvoor je klaar</string>
-    <string name="onboarding_building_finalizing">Resultaten afronden...</string>
-    <string name="onboarding_building_recommendation">Dagelijkse aanbeveling voor</string>
-
-    <string name="onboarding_plan_title">Jouw plan</string>
-    <string name="onboarding_plan_subtitle">Tik op een waarde om te bewerken</string>
-    <string name="onboarding_plan_daily_calories">dagelijkse calorieën</string>
-    <string name="onboarding_plan_doctor_title">Raadpleeg een arts</string>
-    <string name="onboarding_plan_doctor_message">De minimale aanbeveling is %1$sën per dag.</string>
     <string name="onboarding_minor_title">Alleen formules voor volwassenen</string>
     <string name="onboarding_minor_message">Deze app gebruikt calorieformules voor volwassenen. Ben je jonger dan 18? Vraag dan eerst een zorgverlener voordat je deze doelen gebruikt.</string>
     <string name="onboarding_minor_continue">Ik begrijp het</string>
@@ -487,7 +406,6 @@
     <string name="settings_battery_opt">Batterijoptimalisatie</string>
     <string name="settings_battery_opt_value">好好吃饭 op witte lijst</string>
 
-    <string name="settings_ai_model_unset">(stel hieronder een in)</string>
     <string name="settings_api_key">API-sleutel</string>
     <string name="settings_base_url">Basis-URL</string>
     <string name="settings_server_url">Server-URL</string>
@@ -534,8 +452,6 @@
     <string name="settings_health_unavailable">Health Connect is niet beschikbaar op dit apparaat. Vanaf Android 14 zit het in het systeem. Gebruik bestandsexport/-import als je ROM het niet blootstelt. 好好吃饭 vereist op Android 14+ geen Health Connect-app uit de Play Store.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">AI-provider</string>
-    <string name="sheet_model_footer">Of typ hieronder een aangepaste model-ID.</string>
     <string name="sheet_any_model_id">Elke model-ID</string>
     <string name="sheet_api_key_format">API-sleutel: %1$s</string>
     <string name="sheet_model_search_hint">Modellen zoeken</string>
@@ -596,8 +512,6 @@
     <string name="notif_summary_macros_net">P %1$d · C %2$d netto · F %3$d</string>
     <string name="notif_summary_of_goal">%1$s van %2$s doel</string>
 
-    <string name="onboarding_goal_optional">Doel (optioneel)</string>
-    <string name="onboarding_goal_set_later">Je kunt dit later in Instellingen instellen.</string>
     <string name="settings_goal_body_fat">Doelvetpercentage</string>
     <string name="settings_use_body_fat_bmr">Vetpercentage voor BMR gebruiken</string>
     <string name="settings_use_body_fat_bmr_subtitle">Aan = Katch-McArdle (gebruikt vetvrije massa voor een nauwkeuriger BMR). Uit = Mifflin-St Jeor (alleen lengte/gewicht/leeftijd). Uitschakelen als je vetpercentage verouderd is.</string>
@@ -618,10 +532,6 @@
     <string name="settings_custom_instructions_footer">Optionele context die met elk AI-verzoek wordt meegestuurd: regio, dieet, sportieve doelen, alles wat je anders elke keer zou herhalen. Laat leeg om uit te schakelen.</string>
     <string name="settings_save">Opslaan</string>
     <string name="settings_saved">Opgeslagen</string>
-    <string name="settings_section_fallback">Reserveprovider</string>
-    <string name="settings_enable_fallback">Reserve inschakelen</string>
-    <string name="settings_fallback_footer">Als je primaire provider faalt (overbelasting, snelheidslimiet, netwerkfout), probeert de app automatisch opnieuw met deze reserve. Dezelfde provider als de primaire is toegestaan, kies gewoon een ander model.</string>
-    <string name="settings_fallback_on_device_switch_notice">Wisselen van model op het apparaat is traag: het reservermodel moet helemaal opnieuw laden, tot een minuut of langer. Eén model aanhouden is meestal sneller.</string>
 
     <!-- Benoemde AI-profielen -->
     <string name="settings_ai_profile">AI-profiel</string>
@@ -629,8 +539,6 @@
     <string name="settings_profile_rename">Profiel hernoemen</string>
     <string name="settings_profile_delete">Profiel verwijderen</string>
     <string name="settings_profile_delete_confirm">Dit profiel verwijderen? De API-sleutel wordt ook verwijderd.</string>
-    <string name="settings_profile_fallback">Reserveprofiel</string>
-    <string name="settings_profile_fallback_none">Geen</string>
     <string name="sheet_profile_name">Profielnaam</string>
     <string name="queue_run_with">Uitvoeren met…</string>
     <string name="queue_last_attempt">Laatst geprobeerd: %1$s · %2$s</string>
@@ -641,11 +549,6 @@
     <string name="settings_needs_health_connect">Vereist Health Connect</string>
     <string name="settings_energy_goals_info">Indien ingeschakeld gebruikt 好好吃饭 je gemeten verbrande calorieën uit Health Connect, een 14-daags gemiddelde van actieve + basale energie, als onderhoudsanker (TDEE) bij het berekenen van doelen, in plaats van de formuleschatting. Er wordt geen AI gebruikt om je verbruik te lezen. Vereist Health Connect. Werkt met de knop Opnieuw berekenen en met adaptieve doelen.</string>
     <string name="settings_adaptive_goals_info">Ongeveer één keer per week, wanneer je de app opent, voert 好好吃饭 automatisch de volledige doelberekening opnieuw uit, dezelfde als de knop Opnieuw berekenen, op basis van je profiel, recent gelogde voeding en je gewichtstrend. Als energieverbruik aanstaat, wordt je gemeten verbruik gebruikt als onderhoudsanker. Als de AI niet beschikbaar is, wordt de run stilletjes overgeslagen. Bij uitschakelen worden de doelen hersteld van vóór de eerste wijziging door deze functie. Dit is geen medisch advies.</string>
-    <string name="onboarding_plan_adaptive_note">Je plan past zich wekelijks aan op basis van je logs. Zet adaptieve doelen uit in Instellingen om het vast te houden.</string>
-    <string name="onboarding_feature_snap">Maak een foto. De AI logt het.</string>
-    <string name="onboarding_feature_coach">Coach die je gegevens kent</string>
-    <string name="onboarding_feature_library">Health Connect voor weegschalen en wearables</string>
-    <string name="onboarding_feature_widgets">Widgets op het startscherm</string>
     <string name="whats_new_v30_workouts">Het Workouts-tabblad is verwijderd.</string>
     <string name="whats_new_v30_home">Home vernieuwd: snelheidsmeter voor calorieën, verticale macrobalken, vier voedingskaarten en een zwevende toevoegknop.</string>
     <string name="whats_new_v30_coach_voice">Stel de Coach een vraag met je stem via de nieuwe ingebouwde recorder.</string>
@@ -866,8 +769,6 @@
     <string name="ai_error_provider_error">De AI-provider gaf een fout terug.</string>
     <string name="ai_error_provider_overloaded">De AI-provider is nu overbelast. We hebben een paar keer opnieuw geprobeerd. Probeer het over een minuut nog eens of wissel van provider/model in Instellingen → AI-provider.</string>
     <string name="ai_error_rate_limit">Limiet bereikt voor je API-sleutel. Wacht een minuut of wissel van provider in Instellingen → AI-provider. Op de gratis laag heeft het Flash-Lite-model de hoogste quota.</string>
-    <string name="ai_model_tier_paid">Alleen betaald model (gratis laag bevat Pro niet meer)</string>
-    <string name="ai_model_tier_varies">Beschikbaarheid op de gratis laag verschilt per account en regio</string>
     <string name="ai_provider_on_device">Op apparaat (privé)</string>
     <string name="ai_reasoning_effort_auto">Auto</string>
     <string name="ai_reasoning_effort_high">Hoog</string>
@@ -1169,12 +1070,10 @@
     <string name="import_sync_failed">Sync-import mislukt: %1$s</string>
     <string name="import_sync_success">Sync-document geïmporteerd.</string>
     <string name="import_sync_title">Sync-JSON importeren</string>
-    <string name="keto_carb_manual_hint">Handmatig doel wordt begrensd tussen 20 en 50 g/dag netto koolhydraten.</string>
     <string name="keto_carb_mode_adaptive">Adaptieve koolhydraten</string>
     <string name="keto_carb_mode_adaptive_subtitle">Aanbevolen op basis van je profiel en doel.</string>
     <string name="keto_carb_mode_manual">Handmatige koolhydraten</string>
     <string name="keto_carb_mode_manual_subtitle">Stel je eigen netto-koolhydraatdoel in grammen in.</string>
-    <string name="keto_carb_setup_title">Keto-koolhydraatinstelling</string>
     <string name="label_date">Datum</string>
     <string name="label_derived">Afgeleid</string>
     <string name="label_time">Tijd</string>
@@ -1289,38 +1188,11 @@
     <string name="on_device_model_unload">Model verwijderen (maakt geheugen vrij)</string>
     <string name="on_device_model_verifying">Download verifiëren…</string>
     <string name="on_device_model_wifi_only">Alleen via wifi downloaden</string>
-    <string name="onboarding_accuracy_body">Fotoschattingen en vage hoeveelheden (handvol, kopje, portie) zijn vaak onnauwkeurig. Appsuggesties en zeker AI/LLM-output zijn alleen schattingen, geen medische feiten. Controleer belangrijke cijfers zelf.</string>
-    <string name="onboarding_accuracy_title">Nauwkeurigheidsverklaring</string>
     <string name="onboarding_ai_free_tier_note">De gratis laag dekt de Flash-modellen; Pro-modellen vereisen facturering op je AI Studio-project.</string>
-    <string name="onboarding_api_key_empty">Plak eerst een API-sleutel</string>
     <string name="onboarding_api_key_network">Netwerkfout. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="onboarding_api_key_rejected">Die API-sleutel is afgewezen. Maak een nieuwe sleutel aan in AI Studio en plak deze opnieuw.</string>
-    <string name="onboarding_api_key_test">Sleutel testen</string>
     <string name="onboarding_api_key_testing">Testen…</string>
     <string name="onboarding_api_key_works">Sleutel werkt</string>
-    <string name="onboarding_diet_mode_subtitle">Kies je standaard aanbevelingsstijl</string>
-    <string name="onboarding_diet_mode_title">Volg je een dieetmodus?</string>
-    <string name="onboarding_disclaimers_subtitle">Lees deze belangrijke mededelingen</string>
-    <string name="onboarding_disclaimers_title">Voordat je begint</string>
-    <string name="onboarding_privacy_cloud_coach">Coachchat, inclusief je profiel en recente logs</string>
-    <string name="onboarding_privacy_cloud_food">Voedselfoto\'s en maaltijdnotities (voedselanalyse)</string>
-    <string name="onboarding_privacy_cloud_goals">Je profiel wanneer AI doelen schat (plan, herberekening, adaptieve doelen)</string>
-    <string name="onboarding_privacy_cloud_lead">Met een cloudprovider verlaten deze gegevens je apparaat naar die provider:</string>
-    <string name="onboarding_privacy_cloud_title">Cloudproviders (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">Impact van «Wat als?», inclusief de dagtotalen van je dagboek</string>
-    <string name="onboarding_privacy_note">Geen advertenties, geen analyse, geen accounts. Je voedingslogboek en API-sleutels blijven op je apparaat.</string>
-    <string name="onboarding_privacy_note_cloud">Met een cloudprovider worden voedselfoto\'s, maaltijdnotities, chat en profielgegevens naar die provider gestuurd. Alleen de on-device Gemma 4-modellen houden alles op je telefoon.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama draait op je eigen computer. Er wordt niets naar een cloudprovider gestuurd.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 draait volledig op dit apparaat. Niets wat je typt of fotografeert wordt naar een server gestuurd.</string>
-    <string name="onboarding_privacy_ondevice_body">Voedselanalyse, «Wat als?» en doelschattingen draaien op deze telefoon; niets verlaat hem. Coach is nog niet beschikbaar on-device. De modeldownload komt van Hugging Face.</string>
-    <string name="onboarding_privacy_ondevice_title">On-device Gemma 4 (volledig privé)</string>
-    <string name="onboarding_privacy_title">Privacy en je AI-provider</string>
-    <string name="onboarding_safety_body">好好吃饭 is een trackinghulp, geen klinisch hulpmiddel. Heb je een voorgeschiedenis van eetstoornissen, of vergroot tracken de stress rond eten of lichaamsbeeld, neem dan een pauze en praat met een arts of therapeut voordat je doorgaat.</string>
-    <string name="onboarding_safety_low_bf">Let op bij laag lichaamsvet: te lang te mager blijven kan hormonen, herstel en de algehele gezondheid beïnvloeden, zowel bij vrouwen als mannen.</string>
-    <string name="onboarding_safety_not_medical">Dit is geen medisch advies. Formuleschattingen kunnen afwijken. Raadpleeg een diëtist, arts of sportgeneeskundige vóór ingrijpende dieetwijzigingen, vooral bij een medische aandoening, zwangerschap, borstvoeding of leeftijd onder 18.</string>
-    <string name="onboarding_safety_settings_hint">Je kunt de volledige veiligheids- en medische richtlijnen bekijken in Instellingen.</string>
-    <string name="onboarding_safety_title">Veiligheidsmededeling</string>
-    <string name="onboarding_safety_water">Hydratatiedoelen en drinkherinneringen zijn ruwe schattingen, geen medisch advies. Dorst is een betere gids dan elke app, en je arts weet wat voor jou goed is.</string>
     <plurals name="paste_n_entries">
         <item quantity="one">1 invoer plakken</item>
         <item quantity="other">%1$d invoeren plakken</item>
@@ -1908,8 +1780,6 @@
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s porties</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1920,7 +1790,6 @@
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -1948,8 +1817,6 @@
     <string name="lbs_per_week_format">%1$.2f lbs/wk</string>
     <string name="meal_lunch">Lunch</string>
     <string name="nutrition_label_cholesterol">Cholesterol</string>
-    <string name="onboarding_inches">Inch</string>
-    <string name="onboarding_pace_per_week">per week</string>
     <string name="settings_ai_model">Model</string>
     <string name="settings_ai_provider">Provider</string>
     <string name="settings_keto_carb_mode">Keto-koolhydraatmodus</string>
@@ -2217,7 +2084,6 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
     <string name="a11y_chart_inspection">%1$s op %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">Hoeveelheid van ingrediënt verlagen</string>
     <string name="cd_ingredient_increase">Hoeveelheid van ingrediënt verhogen</string>
-    <string name="onboarding_key_checking">Sleutel controleren…</string>
     <string name="sheet_serving_baseless_hint">Waarden per 100 g schalen mee met de portie.</string>
     <string name="body_metrics_height_hint">Voeg je lengte toe om taille-lengte-verhouding en lichaamsvetschattingen te zien.</string>
     <string name="settings_day_type_color">Kleur</string>
@@ -2269,8 +2135,6 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
     <string name="home_budget_clamped_ceiling_hint">Boven het veiligheidsplafond van %1$s.</string>
     <string name="home_budget_bf_stale">Vetmeting %1$d dagen oud — Mifflin-St Jeor wordt gebruikt</string>
     <string name="recalc_sheet_clamped_row">Veiligheidsgrens toegepast: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Aanbevolen</string>
-    <string name="onboarding_goal_suggested_bmi">Op basis van een BMI van %1$.1f</string>
     <!-- Progress v2: lichaamsoverlay, caloriecombinatie, doelfases, naleving. -->
     <string name="progress_body_section">Lichaam</string>
     <string name="progress_scale_metrics">Waalmetingen</string>
@@ -2367,8 +2231,6 @@ macro\'s opnieuw verdeeld over het nieuwe calorieëntotaal</string>
     <string name="mealie_token_label">API-token</string>
     <string name="nutrition_stale_composition">Geschat voor de eerdere samenstelling. De waarden komen mogelijk niet overeen met de bewerkte ingrediënten.</string>
     <string name="nutrition_stale_reestimate">Opnieuw schatten</string>
-    <string name="onboarding_home_look_subtitle">Een voorbeelddag, zodat je de caloriemeter, de voedingsstofkaarten en het voedingslogboek ziet voordat je iets logt.</string>
-    <string name="onboarding_home_look_title">Maak Home persoonlijk</string>
     <string name="plan_pick_day_title">Kies een dag</string>
     <string name="plan_week_add_meal">Maaltijd toevoegen</string>
     <string name="plan_week_range">%1$s – %2$s</string>

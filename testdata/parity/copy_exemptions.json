@@ -587,31 +587,11 @@
       ]
     },
     {
-      "key": "onboarding_building_calories",
-      "locales": [
-        "fr"
-      ]
-    },
-    {
-      "key": "onboarding_building_protein",
-      "locales": [
-        "az",
-        "de",
-        "tr"
-      ]
-    },
-    {
       "key": "onboarding_imperial",
       "locales": [
         "de",
         "es",
         "pl"
-      ]
-    },
-    {
-      "key": "onboarding_pace_per_week",
-      "locales": [
-        "nl"
       ]
     },
     {

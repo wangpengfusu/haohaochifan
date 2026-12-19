@@ -29,8 +29,6 @@
     <string name="action_info">Informacje</string>
     <string name="action_clear">Wyczyść</string>
     <string name="action_delete">Usuń</string>
-    <string name="action_continue">Kontynuuj</string>
-    <string name="action_get_started">Zacznij</string>
     <string name="action_log">Dodaj</string>
     <string name="action_logging">Dodawanie...</string>
     <string name="action_what_if">A co gdyby?</string>
@@ -55,7 +53,6 @@
     <string name="unit_cm">cm</string>
     <string name="unit_kg">kg</string>
     <string name="unit_lbs">lbs</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_serving">porcja</string>
@@ -278,47 +275,10 @@
     <string name="month_december">Grudzień</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">Wstecz</string>
-    <string name="onboarding_logo_description">Logo 好好吃饭</string>
-    <string name="onboarding_welcome_line1">Śledź posiłki,</string>
-    <string name="onboarding_welcome_line2">Zachowaj równowagę</string>
-    <string name="onboarding_welcome_subtitle">Dodawaj posiłki zdjęciem, głosem lub tekstem.\nTwoje odżywianie na pierwszy rzut oka.</string>
 
-    <string name="onboarding_gender_title">Jaka jest Twoja płeć?</string>
-    <string name="onboarding_gender_subtitle">Pomaga nam obliczyć Twój metabolizm</string>
-
-    <string name="onboarding_birthday_title">Kiedy masz urodziny?</string>
-    <string name="onboarding_birthday_subtitle">Służy do obliczania Twoich dziennych potrzeb</string>
-
-    <string name="onboarding_height_weight_title">Wzrost i waga</string>
-    <string name="onboarding_height_weight_subtitle">Zachowamy to w tajemnicy</string>
     <string name="onboarding_imperial">Imperial</string>
     <string name="onboarding_metric">Metryczne</string>
-    <string name="onboarding_height">Wzrost</string>
-    <string name="onboarding_weight">Waga</string>
-    <string name="onboarding_feet">Stopy</string>
-    <string name="onboarding_inches">Cale</string>
 
-    <string name="onboarding_activity_title">Jak aktywny jesteś?</string>
-    <string name="onboarding_activity_subtitle">Twój typowy tydzień</string>
-
-    <string name="onboarding_goal_title">Jaki jest Twój cel?</string>
-    <string name="onboarding_goal_subtitle">Możesz to zmienić w dowolnym momencie</string>
-    <string name="onboarding_diet_mode_title">Czy stosujesz tryb diety?</string>
-    <string name="onboarding_diet_mode_subtitle">Wybierz domyślny styl prowadzenia</string>
-    <string name="keto_carb_setup_title">Konfiguracja węglowodanów keto</string>
-    <string name="keto_carb_manual_hint">Ręczny cel jest ograniczony do 20 do 50 g węglowodanów netto dziennie.</string>
-
-    <string name="onboarding_desired_weight_title">Jaka jest Twoja\nwaga docelowa?</string>
-
-    <string name="onboarding_body_fat_title">Czy znasz swoją\nzawartość tkanki tłuszczowej?</string>
-    <string name="onboarding_body_fat_subtitle">Pomaga nam dokładniej obliczyć Twój metabolizm</string>
-    <string name="onboarding_yes">Tak</string>
-    <string name="onboarding_no">Nie</string>
-    <string name="onboarding_body_fat_ranges">Typowe zakresy: Mężczyźni 10 do 25%, Kobiety 18 do 35%</string>
-    <string name="onboarding_body_fat_no_worries">To nic. Użyjemy standardowego wzoru\nna podstawie wzrostu, wagi i wieku.</string>
-    <string name="onboarding_goal_optional">Cel (opcjonalnie)</string>
-    <string name="onboarding_goal_set_later">Możesz to ustawić później w Ustawieniach.</string>
     <string name="progress_metric_weight">Waga</string>
     <string name="progress_metric_body_fat">Tkanka tłuszczowa</string>
     <string name="progress_log_body_fat">Dodaj tkankę tłuszczową</string>
@@ -327,40 +287,10 @@
     <string name="saved_meals_search_placeholder">Szukaj zapisanych produktów</string>
     <string name="saved_meals_no_match">Brak pasujących produktów</string>
 
-    <string name="onboarding_pace_title_maintain">Twoje tempo</string>
-    <string name="onboarding_pace_subtitle_maintain">Ustawimy zrównoważony plan</string>
-    <string name="onboarding_pace_title_change">Jak szybko chcesz\nosiągnąć cel?</string>
-    <string name="onboarding_pace_subtitle_lose">Tempo utraty wagi tygodniowo</string>
-    <string name="onboarding_pace_subtitle_gain">Tempo przybierania tygodniowo</string>
-    <string name="onboarding_pace_balanced_set">Ustawiono zrównoważone tempo</string>
-    <string name="onboarding_pace_balanced_subtitle">Utrzymamy Twoje kalorie na stałym poziomie,\naby zachować obecną wagę.</string>
-    <string name="onboarding_pace_per_week">tygodniowo</string>
     <string name="onboarding_pace_slow">Wolne</string>
     <string name="onboarding_pace_recommended">Zalecane</string>
     <string name="onboarding_pace_fast">Szybkie</string>
-    <string name="onboarding_pace_reach_prefix">Cel osiągniesz za\ </string>
-    <string name="onboarding_pace_days_format">%1$d dni</string>
-    <string name="onboarding_pace_caption_slow">Łagodne i zrównoważone. Świetne na długoterminowe nawyki.</string>
-    <string name="onboarding_pace_caption_fast">Agresywne, ale wykonalne. Wymaga silnej dyscypliny.</string>
-    <string name="onboarding_pace_caption_recommended">Najbardziej zrównoważone tempo, motywujące i możliwe do utrzymania.</string>
-    <string name="onboarding_pace_capped">To tempo nie jest możliwe dla Twojej sylwetki bez zejścia poniżej szacowanego spoczynkowego wydatku energetycznego. Twój cel wyniesie %1$d %2$s.</string>
 
-    <string name="onboarding_notifications_title">Przypominaj o\nlogowaniu posiłków</string>
-    <string name="onboarding_notifications_subtitle">Delikatne przypomnienia o porach posiłków,\nżebyś nie zapominał o śledzeniu.</string>
-    <string name="onboarding_notifications_enabled">Przypomnienia włączone</string>
-    <string name="onboarding_notifications_allow">Zezwól na powiadomienia</string>
-    <string name="onboarding_notifications_change_anytime">Możesz to zmienić w dowolnym momencie w Ustawieniach.</string>
-
-    <string name="onboarding_health_title">Połącz z\nHealth Connect</string>
-    <string name="onboarding_health_subtitle">Synchronizuj automatycznie odżywianie i\npomiary ciała.</string>
-    <string name="onboarding_health_feature_nutrition">Dane odżywcze</string>
-    <string name="onboarding_health_feature_weight">Synchronizacja wagi</string>
-    <string name="onboarding_health_feature_body">Pomiary ciała</string>
-    <string name="onboarding_health_unavailable">Health Connect niedostępny</string>
-    <string name="onboarding_health_connected">Połączono</string>
-    <string name="onboarding_health_connect">Połącz</string>
-
-    <string name="onboarding_provider_title">Przynieś własne AI</string>
     <string name="onboarding_provider_recommended_title">Zalecane: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Darmowe i wysokiej jakości. Najlepsze do zdjęć jedzenia.</string>
     <string name="onboarding_provider_howto_title">Jak zdobyć darmowy klucz Google AI Studio</string>
@@ -368,41 +298,15 @@
     <string name="onboarding_provider_step_2">Zaloguj się przez Google i utwórz klucz API</string>
     <string name="onboarding_provider_step_3">Wklej go poniżej i stuknij Przetestuj klucz</string>
     <string name="onboarding_ai_free_tier_note">Darmowy poziom obejmuje modele Flash; modele Pro wymagają płatności w projekcie AI Studio.</string>
-    <string name="onboarding_skip_ai">Pomiń na razie</string>
-    <string name="onboarding_skip_ai_title">Kontynuować bez klucza chmurowego?</string>
-    <string name="onboarding_skip_ai_body">AI na urządzeniu jest prywatne, ale mniej dokładne niż modele chmurowe; spodziewaj się błędnych kalorii lub pominiętych pozycji. Darmowy klucz AI Studio dodasz w Ustawieniach w dowolnym momencie.</string>
-    <string name="onboarding_skip_ai_later_body">AI do zdjęć jedzenia i trener wymagają klucza API lub modelu na urządzeniu. Możesz skonfigurować jedno z nich w Ustawieniach w dowolnym momencie.</string>
-    <string name="onboarding_skip_ai_confirm">Kontynuuj mimo to</string>
-    <string name="onboarding_api_key_test">Przetestuj klucz</string>
     <string name="onboarding_api_key_testing">Testowanie…</string>
     <string name="onboarding_api_key_works">Klucz działa</string>
-    <string name="onboarding_api_key_empty">Najpierw wklej klucz API</string>
     <string name="onboarding_api_key_network">Błąd sieci. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="onboarding_api_key_rejected">Ten klucz API został odrzucony. Utwórz nowy klucz w AI Studio i wklej go ponownie.</string>
     <string name="onboarding_api_key_non_gemini_ok">Gotowe. Szybki test dotyczy tylko Gemini</string>
 
-    <string name="onboarding_building_calories">Kalorie</string>
-    <string name="onboarding_building_carbs">Węglowodany</string>
-    <string name="onboarding_building_protein">Białko</string>
-    <string name="onboarding_building_fats">Tłuszcze</string>
-    <string name="onboarding_building_health_score">Wskaźnik zdrowia</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
-    <string name="onboarding_building_setting_up">Konfigurujemy wszystko\ndla Ciebie</string>
-    <string name="onboarding_building_finalizing">Finalizowanie wyników...</string>
-    <string name="onboarding_building_recommendation">Dzienna rekomendacja dla</string>
-    <string name="onboarding_building_bullet">•</string>
-
-    <string name="onboarding_plan_title">Twój plan</string>
-    <string name="onboarding_plan_subtitle">Stuknij wartość, aby edytować</string>
-    <string name="onboarding_plan_daily_calories">dzienne kalorie</string>
-    <string name="onboarding_plan_doctor_title">Skonsultuj się z lekarzem</string>
-    <string name="onboarding_plan_doctor_message">Minimalna rekomendacja to %1$skalorii dziennie.</string>
     <string name="onboarding_minor_title">Tylko formuły dla dorosłych</string>
     <string name="onboarding_minor_message">Ta aplikacja używa formuł kalorycznych dla dorosłych. Jeśli masz mniej niż 18 lat, zapytaj specjalistę zdrowia, zanim użyjesz tych celów.</string>
     <string name="onboarding_minor_continue">Rozumiem</string>
-
-    <string name="onboarding_disclaimers_title">Zanim zaczniesz</string>
-    <string name="onboarding_disclaimers_subtitle">Przeczytaj te ważne informacje</string>
 
     <string name="onboarding_plan_field_calories">Dzienne kalorie</string>
     <string name="onboarding_plan_field_protein">Białko</string>
@@ -1120,9 +1024,6 @@
     <string name="settings_ai_vision_model_unset">(jak Model)</string>
     <string name="settings_ai_vision_model_footer">Zdjęcia używają tego modelu; tekst używa głównego modelu. Pozostaw puste, aby używać głównego modelu do wszystkiego.</string>
     <string name="settings_speech_language">Język</string>
-    <string name="settings_ai_model_unset">(ustaw poniżej)</string>
-    <string name="ai_model_tier_paid">Tylko płatne (darmowy poziom nie obejmuje już Pro)</string>
-    <string name="ai_model_tier_varies">Dostępność w darmowym poziomie zależy od konta i regionu</string>
     <string name="settings_api_key">Klucz API</string>
     <string name="settings_base_url">Bazowy URL</string>
     <string name="settings_server_url">URL serwera</string>
@@ -1194,19 +1095,12 @@
     <string name="settings_save">Zapisz</string>
     <string name="settings_saved">Zapisano</string>
 
-    <string name="settings_section_fallback">Dostawca zapasowy</string>
-    <string name="settings_enable_fallback">Włącz fallback</string>
-    <string name="settings_fallback_footer">Jeśli główny dostawca zawiedzie (przeciążenie, limit zapytań, błąd sieci), aplikacja automatycznie ponawia z tym fallbackiem. Dozwolony jest ten sam dostawca co główny. Wybierz tylko inny model.</string>
-    <string name="settings_fallback_on_device_switch_notice">Zmiana modelu na urządzeniu jest wolna: model zapasowy ładuje się od początku, do minuty lub dłużej. Używanie jednego modelu jest zwykle szybsze.</string>
-
     <!-- Nazwane profile AI -->
     <string name="settings_ai_profile">Profil AI</string>
     <string name="settings_profile_add">Dodaj profil</string>
     <string name="settings_profile_rename">Zmień nazwę profilu</string>
     <string name="settings_profile_delete">Usuń profil</string>
     <string name="settings_profile_delete_confirm">Usunąć ten profil? Jego klucz API również zostanie usunięty.</string>
-    <string name="settings_profile_fallback">Profil zapasowy</string>
-    <string name="settings_profile_fallback_none">Brak</string>
     <string name="sheet_profile_name">Nazwa profilu</string>
     <string name="queue_run_with">Uruchom z…</string>
     <string name="queue_last_attempt">Ostatnia próba: %1$s · %2$s</string>
@@ -1296,9 +1190,7 @@
     <string name="settings_health_unavailable">Health Connect nie jest dostępny na tym urządzeniu. Na Androidzie 14 i nowszych jest częścią systemu. Użyj eksportu/importu plików, jeśli Twój ROM go nie udostępnia. 好好吃饭 nigdy nie wymaga aplikacji Health Connect z Play Store na Androidzie 14+.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">Dostawca AI</string>
     <string name="sheet_model">Model</string>
-    <string name="sheet_model_footer">Albo wpisz dowolny niestandardowy identyfikator modelu poniżej.</string>
     <string name="sheet_any_model_id">Dowolny identyfikator modelu</string>
     <string name="sheet_api_key_format">Klucz API: %1$s</string>
     <string name="sheet_model_search_hint">Szukaj modeli</string>
@@ -1450,15 +1342,6 @@
     <string name="ai_error_grounded_on_device">Pętla narzędziowa Grounded nie jest dostępna dla modeli na urządzeniu.</string>
     <string name="settings_language_title">Język</string>
     <string name="settings_language_system">Domyślny systemowy</string>
-    <string name="onboarding_privacy_note">Bez reklam, bez analityki, bez kont. Twój dziennik jedzenia i klucze API pozostają na urządzeniu.</string>
-    <string name="onboarding_privacy_note_cloud">Przy dostawcy chmurowym zdjęcia jedzenia, notatki o posiłkach, czat i dane profilu są wysyłane do tego dostawcy. Tylko modele Gemma 4 na urządzeniu trzymają wszystko na telefonie.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 działa w całości na tym urządzeniu. Nic, co wpiszesz lub sfotografujesz, nie jest wysyłane na serwer.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama działa na Twoim komputerze. Nic nie jest wysyłane do dostawcy chmurowego.</string>
-    <string name="onboarding_plan_adaptive_note">Twój plan dostosowuje się co tydzień, gdy logujesz. Wyłącz cele adaptacyjne w Ustawieniach, aby go zablokować.</string>
-    <string name="onboarding_feature_snap">Zrób zdjęcie. AI je zaloguje.</string>
-    <string name="onboarding_feature_coach">Trener, który zna Twoje dane</string>
-    <string name="onboarding_feature_library">Health Connect dla wag i urządzeń noszonych</string>
-    <string name="onboarding_feature_widgets">Widżety ekranu głównego</string>
     <string name="whats_new_v30_home">Przebudowa ekranu głównego: prędkościomierz kalorii, pionowe paski makroskładników, cztery karty składników odżywczych i pływający przycisk dodawania.</string>
     <string name="whats_new_v30_coach_voice">Pytaj Trenera głosem dzięki nowemu wbudowanemu rejestratorowi.</string>
     <string name="whats_new_v30_share">Udostępnij dowolny posiłek jako link otwierany bezpośrednio w 好好吃饭 na iPhone lub Androidzie.</string>
@@ -1940,23 +1823,6 @@
     <string name="settings_safety_low_bf">Uwaga na niską tkankę tłuszczową: utrzymywanie bardzo niskiej tkanki przez długi czas może nieść ryzyko. U kobiet bardzo niska tkanka tłuszczowa może wpływać na zdrowie hormonalne i menstruacyjne. U mężczyzn może wpływać na hormony, nastrój, regenerację i wydolność.</string>
     <string name="settings_safety_escalate">Jeśli zauważysz zmęczenie, zawroty głowy, problemy ze snem, zmiany nastroju, zmiany menstruacyjne lub obniżone libido, niezwłocznie zasięgnij porady medycznej.</string>
     <string name="settings_safety_water">Cele nawodnienia i przypomnienia o piciu to szacunki, nie porada medyczna. Nigdy nie zastępują pragnienia ani zaleceń lekarza. Pij wystarczająco, nawet gdy aplikacja nie przypomina.</string>
-    <string name="onboarding_safety_title">Informacja o bezpieczeństwie</string>
-    <string name="onboarding_safety_body">好好吃饭 to pomocnik w śledzeniu, a nie narzędzie kliniczne. Jeśli masz historię zaburzeń odżywiania albo śledzenie zwiększa stres wokół jedzenia lub obrazu ciała, zrób przerwę i porozmawiaj z lekarzem lub terapeutą przed kontynuowaniem.</string>
-    <string name="onboarding_safety_low_bf">Uwaga na niską tkankę tłuszczową: utrzymywanie zbyt niskiej tkanki zbyt długo może wpływać na hormony, regenerację i ogólne zdrowie zarówno u kobiet, jak i mężczyzn.</string>
-    <string name="onboarding_safety_not_medical">To nie jest porada medyczna. Szacunki ze wzorów mogą być błędne. Skonsultuj się z dyplomowanym dietetykiem, lekarzem lub specjalistą medycyny sportowej przed znaczącymi zmianami diety, zwłaszcza jeśli masz schorzenie, jesteś w ciąży lub karmisz piersią albo masz mniej niż 18 lat.</string>
-    <string name="onboarding_safety_water">Cele nawodnienia i przypomnienia o piciu to przybliżone szacunki, nie porada medyczna. Pragnienie jest lepszym przewodnikiem niż jakakolwiek aplikacja, a Twój lekarz wie, co jest dla Ciebie właściwe.</string>
-    <string name="onboarding_safety_settings_hint">Pełne informacje Bezpieczeństwo i medycyna możesz przejrzeć w Ustawieniach.</string>
-    <string name="onboarding_accuracy_title">Zastrzeżenie o dokładności</string>
-    <string name="onboarding_accuracy_body">Szacunki ze zdjęć i nieprecyzyjne określenia ilości (garść, filiżanka, porcja) są często niedokładne. Sugestie aplikacji, a zwłaszcza wyniki AI/LLM, to tylko szacunki, a nie fakty medyczne. Ważne liczby sprawdzaj sam.</string>
-    <string name="onboarding_privacy_title">Prywatność i Twój dostawca AI</string>
-    <string name="onboarding_privacy_cloud_title">Dostawcy chmurowi (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_lead">Przy dostawcy chmurowym te dane opuszczają Twoje urządzenie i trafiają do niego:</string>
-    <string name="onboarding_privacy_cloud_food">Zdjęcia jedzenia i notatki o posiłkach (analiza jedzenia)</string>
-    <string name="onboarding_privacy_cloud_whatif">Wpływ posiłku „A co gdyby?”, w tym dzisiejsze sumy dziennika</string>
-    <string name="onboarding_privacy_cloud_coach">Czat z Trenerem, w tym Twój profil i ostatnie wpisy</string>
-    <string name="onboarding_privacy_cloud_goals">Twój profil, gdy AI szacuje cele (plan, przeliczanie, cele adaptacyjne)</string>
-    <string name="onboarding_privacy_ondevice_title">Gemma 4 na urządzeniu (w pełni prywatnie)</string>
-    <string name="onboarding_privacy_ondevice_body">Analiza jedzenia, „A co gdyby?” i szacunki celów działają na tym telefonie; nic go nie opuszcza. Trener nie jest jeszcze dostępny na urządzeniu. Pobieranie modelu pochodzi z Hugging Face.</string>
     <string name="settings_accuracy_title">Dokładność szacunków</string>
     <string name="settings_accuracy_body">Szacunki jedzenia ze zdjęć i nieprecyzyjne etykiety porcji są często błędne. Sugestie aplikacji, a zwłaszcza modeli AI, nie są faktami medycznymi.</string>
     <string name="settings_waist_cm_format">Talia %1$.0f cm</string>
@@ -2254,7 +2120,6 @@ makro rebalansowane do nowej sumy kalorii</string>
     <string name="a11y_chart_inspection">%1$s dnia %2$s: %3$s</string>
     <string name="cd_ingredient_decrease">Zmniejsz ilość składnika</string>
     <string name="cd_ingredient_increase">Zwiększ ilość składnika</string>
-    <string name="onboarding_key_checking">Sprawdzanie klucza…</string>
     <string name="sheet_serving_baseless_hint">Wartości na 100 g zmieniają się z porcją.</string>
     <string name="body_metrics_height_hint">Dodaj swój wzrost, zobaczyć stosunek talia-wzrost i szacunki tkanki tłuszczowej.</string>
     <string name="settings_day_type_color">Kolor</string>
@@ -2316,8 +2181,6 @@ makro rebalansowane do nowej sumy kalorii</string>
     <string name="home_budget_clamped_ceiling_hint">Powyżej bezpiecznego limitu %1$s.</string>
     <string name="home_budget_bf_stale">Pomiar tkanki tłuszczowej sprzed %1$d dni — użyto Mifflina-St Jeora</string>
     <string name="recalc_sheet_clamped_row">Zastosowano limit bezpieczeństwa: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Sugerowane</string>
-    <string name="onboarding_goal_suggested_bmi">Przy BMI %1$.1f</string>
     <!-- Progress v2: nakładka ciała, combo kalorii, fazy celów, realizacja. -->
     <string name="progress_body_section">Ciało</string>
     <string name="progress_scale_metrics">Pomiary wagi</string>
@@ -2413,8 +2276,6 @@ makro rebalansowane do nowej sumy kalorii</string>
     <string name="mealie_token_label">Token API</string>
     <string name="nutrition_stale_composition">Oszacowano dla poprzedniego składu. Wartości mogą nie odpowiadać edytowanym składnikom.</string>
     <string name="nutrition_stale_reestimate">Oszacuj ponownie</string>
-    <string name="onboarding_home_look_subtitle">Przykładowy dzień, dzięki któremu zobaczysz wskaźnik, karty składników i dziennik żywienia, zanim cokolwiek zalogujesz.</string>
-    <string name="onboarding_home_look_title">Dostosuj ekran główny</string>
     <string name="plan_pick_day_title">Wybierz dzień</string>
     <string name="plan_week_add_meal">Dodaj posiłek</string>
     <string name="plan_week_range">%1$s – %2$s</string>

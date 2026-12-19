@@ -21,8 +21,6 @@
     <string name="action_done">Hazır</string>
     <string name="action_clear">Təmizlə</string>
     <string name="action_delete">Sil</string>
-    <string name="action_continue">Davam Et</string>
-    <string name="action_get_started">Başla</string>
     <string name="action_log">Qeyd Et</string>
     <string name="action_analyze">Təhlil Et</string>
     <string name="action_discard">İmtina Et</string>
@@ -143,102 +141,21 @@
     <string name="month_december">Dekabr</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_back">Geri</string>
-    <string name="onboarding_logo_description">好好吃饭 loqosu</string>
-    <string name="onboarding_welcome_line1">Yeməkləri izlə,</string>
-    <string name="onboarding_welcome_line2">Balansı saxla</string>
-    <string name="onboarding_welcome_subtitle">Yeməkləri foto, səs və ya mətnlə qeyd et.\nQidalanman bir baxışda.</string>
 
-    <string name="onboarding_gender_title">Cinsin nədir?</string>
-    <string name="onboarding_gender_subtitle">Bu, metabolizmini hesablamağa kömək edir</string>
-
-    <string name="onboarding_birthday_title">Doğum günün nə vaxtdır?</string>
-    <string name="onboarding_birthday_subtitle">Gündəlik ehtiyaclarını hesablamaq üçün istifadə olunur</string>
-
-    <string name="onboarding_height_weight_title">Boy və Çəki</string>
-    <string name="onboarding_height_weight_subtitle">Bunu məxfi saxlayacağıq</string>
     <string name="onboarding_imperial">İmperial</string>
     <string name="onboarding_metric">Metrik</string>
-    <string name="onboarding_height">Boy</string>
-    <string name="onboarding_weight">Çəki</string>
-    <string name="onboarding_feet">Fut</string>
-    <string name="onboarding_inches">Düym</string>
 
-    <string name="onboarding_activity_title">Nə qədər aktivsən?</string>
-    <string name="onboarding_activity_subtitle">Tipik həftəniz</string>
-
-    <string name="onboarding_goal_title">Hədəfin nədir?</string>
-    <string name="onboarding_goal_subtitle">Bunu istənilən vaxt dəyişə bilərsən</string>
-
-    <string name="onboarding_desired_weight_title">İstədiyin\nçəki nədir?</string>
-
-    <string name="onboarding_body_fat_title">Bədən yağı %-nini
-bilirsən?</string>
-    <string name="onboarding_body_fat_subtitle">Metabolizmini daha dəqiq hesablamağa kömək edir</string>
-    <string name="onboarding_yes">Bəli</string>
-    <string name="onboarding_no">Xeyr</string>
-    <string name="onboarding_body_fat_ranges">Adi diapazonlar: Kişilər 10-25%, Qadınlar 18-35%</string>
-    <string name="onboarding_body_fat_no_worries">Narahat olma! Boy, çəki və yaşına əsasən\nstandart düstur istifadə edəcəyik.</string>
-
-    <string name="onboarding_pace_title_maintain">Sürətin</string>
-    <string name="onboarding_pace_subtitle_maintain">Balanslaşdırılmış plan təyin edəcəyik</string>
-    <string name="onboarding_pace_title_change">Hədəfinə nə qədər sürətlə\nçatmaq istəyirsən?</string>
-    <string name="onboarding_pace_subtitle_lose">Həftəlik çəki itkisi sürəti</string>
-    <string name="onboarding_pace_subtitle_gain">Həftəlik çəki artımı sürəti</string>
-    <string name="onboarding_pace_balanced_set">Balanslı sürət təyin edildi</string>
-    <string name="onboarding_pace_balanced_subtitle">Hazırkı çəkini qorumaq üçün\nkalorilərini sabit saxlayacağıq.</string>
-    <string name="onboarding_pace_per_week">həftədə</string>
     <string name="onboarding_pace_slow">Yavaş</string>
     <string name="onboarding_pace_recommended">Tövsiyə Olunur</string>
     <string name="onboarding_pace_fast">Sürətli</string>
-    <string name="onboarding_pace_reach_prefix">Hədəfinə bu müddətə çatacaqsan:\ </string>
-    <string name="onboarding_pace_days_format">%1$d gün</string>
-    <string name="onboarding_pace_caption_slow">Yumşaq və davamlı. Uzunmüddətli vərdişlər üçün əladır.</string>
-    <string name="onboarding_pace_caption_fast">Aqressiv, lakin mümkündür. Güclü intizam tələb edir.</string>
-    <string name="onboarding_pace_caption_recommended">Ən balanslı sürət, motivasiyaedici və davamlı.</string>
-    <string name="onboarding_pace_capped">Bu sürət, təxmini istirahət xərcinin altına düşmədən sənin bədən quruluşun üçün mümkün deyil. Hədəfin %1$d %2$s olacaq.</string>
 
-    <string name="onboarding_notifications_title">Yeməkləri qeyd etmək üçün\nxatırlatma al</string>
-    <string name="onboarding_notifications_subtitle">Yemək vaxtlarında yumşaq xatırlatmalar al\nki, izləməyi unutmayasan.</string>
-    <string name="onboarding_notifications_enabled">Xatırlatmalar aktivdir</string>
-    <string name="onboarding_notifications_allow">Bildirişlərə İcazə Ver</string>
-    <string name="onboarding_notifications_change_anytime">Bunu istənilən vaxt Parametrlərdə dəyişə bilərsən.</string>
-
-    <string name="onboarding_health_title">Health Connect-ə\nqoşulun</string>
-    <string name="onboarding_health_subtitle">Qidalanma və bədən ölçülərini\navtomatik olaraq sinxronlaşdır.</string>
-    <string name="onboarding_health_feature_nutrition">Qidalanma Məlumatları</string>
-    <string name="onboarding_health_feature_weight">Çəki Sinxronizasiyası</string>
-    <string name="onboarding_health_feature_body">Bədən Ölçüləri</string>
-    <string name="onboarding_health_unavailable">Health Connect əlçatan deyil</string>
-    <string name="onboarding_health_connected">Qoşuldu</string>
-    <string name="onboarding_health_connect">Qoşul</string>
-
-    <string name="onboarding_provider_title">Öz AI-nizi Gətirin</string>
     <string name="onboarding_provider_recommended_title">Tövsiyə olunur: Google AI Studio</string>
     <string name="onboarding_provider_recommended_subtitle">Pulsuz və yüksək keyfiyyət. Yemək fotoları üçün ən yaxşı.</string>
     <string name="onboarding_provider_howto_title">Pulsuz Google AI Studio açarını necə əldə etmək olar</string>
     <string name="onboarding_provider_step_1">aistudio.google.com/apikey aç (açmaq üçün toxun)</string>
     <string name="onboarding_provider_step_2">Google ilə daxil ol və API açarı yarat</string>
     <string name="onboarding_provider_step_3">Aşağıya yapışdır və Açarı yoxla düyməsinə toxun</string>
-    <string name="onboarding_skip_ai">Hələlik keç</string>
-    <string name="onboarding_skip_ai_title">Bulud açarı olmadan davam edilsin?</string>
-    <string name="onboarding_skip_ai_body">Cihazdakı AI telefonunda məxfi işləyir, amma Google AI Studio və digər bulud modellərindən çox daha az dəqiqdir. Yanlış kalori, buraxılmış elementlər və ya zəif foto oxunuşları gözlə. Pulsuz AI Studio açarını Parametrlərdə istənilən vaxt əlavə edə bilərsən.</string>
-    <string name="onboarding_skip_ai_later_body">Yemək foto AI və kouç üçün API açarı və ya cihaz modeli lazımdır. Hər ikisini Parametrlərdə istənilən vaxt quraşdıra bilərsən.</string>
-    <string name="onboarding_skip_ai_confirm">Yenə də davam et</string>
 
-    <string name="onboarding_building_calories">Kalorilər</string>
-    <string name="onboarding_building_carbs">Karbohidrat</string>
-    <string name="onboarding_building_fats">Yağlar</string>
-    <string name="onboarding_building_health_score">Sağlamlıq Balı</string>
-    <string name="onboarding_building_setting_up">Sənin üçün hər şeyi\nhazırlayırıq</string>
-    <string name="onboarding_building_finalizing">Nəticələr tamamlanır...</string>
-    <string name="onboarding_building_recommendation">Gündəlik tövsiyə</string>
-
-    <string name="onboarding_plan_title">Planın</string>
-    <string name="onboarding_plan_subtitle">Redaktə etmək üçün istənilən dəyərə toxun</string>
-    <string name="onboarding_plan_daily_calories">gündəlik kalorilər</string>
-    <string name="onboarding_plan_doctor_title">Zəhmət olmasa həkimlə məsləhətləşin</string>
-    <string name="onboarding_plan_doctor_message">Tövsiyə olunan minimum gündə %1$skaloridir.</string>
     <string name="onboarding_minor_title">Yalnız böyüklər üçün düsturlar</string>
     <string name="onboarding_minor_message">Bu tətbiq böyüklər üçün kalori düsturlarından istifadə edir. 18 yaşından kiçiksənsə, bu hədəfləri istifadə etməzdən əvvəl səhiyyə mütəxəssisindən soruş.</string>
     <string name="onboarding_minor_continue">Başa düşdüm</string>
@@ -509,7 +426,6 @@ bilirsən?</string>
     <string name="settings_battery_opt_value">好好吃饭-ı ağ siyahıya əlavə et</string>
 
     <string name="settings_ai_provider">Təminatçı</string>
-    <string name="settings_ai_model_unset">(aşağıda birini seç)</string>
     <string name="settings_api_key">API Açarı</string>
     <string name="settings_base_url">Əsas URL</string>
     <string name="settings_tap_to_edit">Redaktə etmək üçün toxun</string>
@@ -554,8 +470,6 @@ bilirsən?</string>
     <string name="settings_health_unavailable">Health Connect bu cihazda əlçatan deyil. Android 14 və sonrakı versiyalarda sistemlə gəlir. ROM onu təqdim etmirsə, fayl ixrac/idxalından istifadə et. 好好吃饭 Android 14+ üçün Play Store Health Connect tətbiqini tələb etmir.</string>
 
     <!-- Settings sheets / pickers -->
-    <string name="sheet_ai_provider">AI Təminatçısı</string>
-    <string name="sheet_model_footer">Və ya aşağıda istənilən fərdi model ID-sini yaz.</string>
     <string name="sheet_any_model_id">İstənilən model ID</string>
     <string name="sheet_api_key_format">API Açarı: %1$s</string>
     <string name="sheet_model_search_hint">Modelləri axtar</string>
@@ -617,8 +531,6 @@ bilirsən?</string>
     <string name="notif_summary_macros_net">P %1$d · C %2$d xalis · F %3$d</string>
     <string name="notif_summary_of_goal">%2$s hədəfdən %1$s</string>
 
-    <string name="onboarding_goal_optional">Hədəf (isteğe bağlı)</string>
-    <string name="onboarding_goal_set_later">Bunu sonra Tənzimləmələrdə təyin edə bilərsən.</string>
     <string name="settings_goal_body_fat">Hədəf bədən yağı</string>
     <string name="settings_use_body_fat_bmr">BMR üçün bədən yağını istifadə et</string>
     <string name="settings_use_body_fat_bmr_subtitle">Açıq = Katch-McArdle (daha dəqiq BMR üçün yağsız kütlədən istifadə edir). Bağlı = Mifflin-St Jeor (yalnız boy/çəki/yaş). Bədən yağı oxunuşun köhnəlibsə, bağla.</string>
@@ -639,10 +551,6 @@ bilirsən?</string>
     <string name="settings_custom_instructions_footer">Hər AI sorğusu ilə göndərilən isteğe bağlı kontekst: region, pəhriz, idman məqsədləri, hər dəfə təkrarlamalı olduğun hər şey. Söndürmək üçün boş burax.</string>
     <string name="settings_save">Yadda saxla</string>
     <string name="settings_saved">Yadda saxlanıldı</string>
-    <string name="settings_section_fallback">Ehtiyat Provayder</string>
-    <string name="settings_enable_fallback">Ehtiyatı aktivləşdir</string>
-    <string name="settings_fallback_footer">Əsas provayderin uğursuz olarsa (yüklənmə, sürət limiti, şəbəkə xətası), tətbiq avtomatik olaraq bu ehtiyat provayderlə yenidən cəhd edir. Əsas ilə eyni provayder seçilə bilər, sadəcə fərqli model seç.</string>
-    <string name="settings_fallback_on_device_switch_notice">Cihazdaxili modeli dəyişmək yavaşdır: ehtiyat model sıfırdan yüklənir, bir dəqiqə və ya daha çox çəkə bilər. Tək model saxlamaq adətən daha sürətlidir.</string>
 
     <!-- Adlı AI profilləri -->
     <string name="settings_ai_profile">AI profili</string>
@@ -650,8 +558,6 @@ bilirsən?</string>
     <string name="settings_profile_rename">Profilin adını dəyiş</string>
     <string name="settings_profile_delete">Profili sil</string>
     <string name="settings_profile_delete_confirm">Bu profil silinsin? Onun API açarı da silinəcək.</string>
-    <string name="settings_profile_fallback">Ehtiyat profil</string>
-    <string name="settings_profile_fallback_none">Yox</string>
     <string name="sheet_profile_name">Profil adı</string>
     <string name="queue_run_with">Bununla işə sal…</string>
     <string name="queue_last_attempt">Son cəhd: %1$s · %2$s</string>
@@ -662,11 +568,6 @@ bilirsən?</string>
     <string name="settings_needs_health_connect">Health Connect tələb olunur</string>
     <string name="settings_energy_goals_info">Aktiv olduqda 好好吃饭 Health Connect-dən ölçülmüş yandırılan kalorilərini, aktiv + bazal enerjinin 14 günlük ortalamasını, hədəfləri hesablayarkən düstur təxmini əvəzinə saxlanma (TDEE) istinadı kimi istifadə edir. Sərfiyyatını oxumaq üçün AI istifadə olunmur. Health Connect tələb olunur. Yenidən Hesabla düyməsi və adaptiv məqsədlər ilə işləyir.</string>
     <string name="settings_adaptive_goals_info">Təxminən həftədə bir dəfə, tətbiqi açanda 好好吃饭 profilinə, son qeyd olunmuş yeməklərə və çəki trendinə əsasən tam hədəf hesablamasını, Yenidən Hesabla düyməsinin istifadə etdiyi eyni hesablamanı, avtomatik yenidən işə salır. Enerji sərfi aktivdirsə, ölçülmüş sərfiyyatın saxlanma kalorisi üçün istinad kimi istifadə olunur. AI əlçatan olmadıqda addım səssizcə ötürülür. Bunu söndürdükdə bu funksiyanın ilk dəyişikliyindən əvvəlki hədəflər bərpa olunur. Bu, tibbi məsləhət deyil.</string>
-    <string name="onboarding_plan_adaptive_note">Planın qeydlərinə əsasən hər həftə avtomatik tənzimlənir. Sabit saxlamaq üçün Parametrlərdə adaptiv məqsədləri söndür.</string>
-    <string name="onboarding_feature_snap">Şəkil çək. AI qeyd edir.</string>
-    <string name="onboarding_feature_coach">Məlumatlarını bilən məşqçi</string>
-    <string name="onboarding_feature_library">Tərəzi və geyiləbilənlər üçün Health Connect</string>
-    <string name="onboarding_feature_widgets">Əsas ekran vidcetləri</string>
     <string name="whats_new_v30_workouts">Məşqlər tabı silindi.</string>
     <string name="whats_new_v30_home">Yenilənmiş Ana səhifə: spidometr kalori göstəricisi, şaquli makro zolaqları, dörd qida kartı və üzən əlavə düyməsi.</string>
     <string name="whats_new_v30_coach_voice">Yeni daxili yazıcı ilə Koça səslə sual ver.</string>
@@ -886,8 +787,6 @@ bilirsən?</string>
     <string name="ai_error_provider_error">AI provayderi xəta qaytardı.</string>
     <string name="ai_error_provider_overloaded">AI provayderi hazırda həddindən artıq yüklənib. Bir neçə dəfə cəhd etdik. Bir dəqiqədən sonra yenidən cəhd et və ya Parametrlər → AI Provayderi bölməsində provayderi/modeli dəyiş.</string>
     <string name="ai_error_rate_limit">API açarın üçün sorğu limiti dolub. Bir dəqiqə gözlə və ya Parametrlər → AI Provayderi bölməsində başqa provayderə keç. Pulsuz planda ən yüksək kvota Flash-Lite modelindədir.</string>
-    <string name="ai_model_tier_paid">Yalnız ödənişli model (pulsuz plan artıq Pro daxil etmir)</string>
-    <string name="ai_model_tier_varies">Pulsuz planda mövcudluq hesab və regiona görə dəyişir</string>
     <string name="ai_provider_on_device">Cihazda (özəl)</string>
     <string name="ai_reasoning_effort_auto">Avto</string>
     <string name="ai_reasoning_effort_high">Yüksək</string>
@@ -1191,12 +1090,10 @@ bilirsən?</string>
     <string name="import_sync_failed">Sinxronizasiya idxalı alınmadı: %1$s</string>
     <string name="import_sync_success">Sinxronizasiya sənədi idxal edildi.</string>
     <string name="import_sync_title">Sinxronizasiya JSON idxal et</string>
-    <string name="keto_carb_manual_hint">Əl ilə məqsəd gündə 20-50 q xalis karbohidrat arasında məhdudlaşdırılır.</string>
     <string name="keto_carb_mode_adaptive">Adaptiv karbohidratlar</string>
     <string name="keto_carb_mode_adaptive_subtitle">Profilin və məqsədindən tövsiyə olunur.</string>
     <string name="keto_carb_mode_manual">Əl ilə karbohidratlar</string>
     <string name="keto_carb_mode_manual_subtitle">Xalis karbohidrat məqsədini qramla özün təyin et.</string>
-    <string name="keto_carb_setup_title">Keto karbohidrat qurulumu</string>
     <string name="label_date">Tarix</string>
     <string name="label_derived">Törəmə</string>
     <string name="label_time">Vaxt</string>
@@ -1311,40 +1208,12 @@ bilirsən?</string>
     <string name="on_device_model_unload">Modeli boşalt (yaddaşı azad edir)</string>
     <string name="on_device_model_verifying">Endirmə yoxlanılır…</string>
     <string name="on_device_model_wifi_only">Yalnız Wi-Fi ilə endir</string>
-    <string name="onboarding_accuracy_body">Foto təxminləri və qeyri-müəyyən miqdar etiketləri (ovuc, fincan, porsiya) çox vaxt qeyri-dəqiqdir. Tətbiq təklifləri və xüsusilə AI/LLM nəticələri yalnız təxmindir, tibbi fakt deyil. Vacib rəqəmləri özün yoxla.</string>
-    <string name="onboarding_accuracy_title">Dəqiqlik bəyanatı</string>
     <string name="onboarding_ai_free_tier_note">Pulsuz plan Flash modellərini əhatə edir; Pro modellər AI Studio layihəndə ödəniş tələb edir.</string>
-    <string name="onboarding_api_key_empty">Əvvəlcə API açarı yapışdır</string>
     <string name="onboarding_api_key_network">Şəbəkə xətası. Bağlantını yoxlayıb yenidən cəhd et.</string>
     <string name="onboarding_api_key_rejected">Həmin API açarı rədd edildi. AI Studio-da yeni açar yaradıb yenidən yapışdır.</string>
-    <string name="onboarding_api_key_test">Açarı yoxla</string>
     <string name="onboarding_api_key_testing">Yoxlanılır…</string>
     <string name="onboarding_api_key_works">Açar işləyir</string>
-    <string name="onboarding_building_protein">Protein</string>
-    <string name="onboarding_diet_mode_subtitle">Standart tövsiyə üslubunu seç</string>
-    <string name="onboarding_diet_mode_title">Pəhriz rejiminə əməl edirsən?</string>
-    <string name="onboarding_disclaimers_subtitle">Bu vacib bildirişləri oxu</string>
-    <string name="onboarding_disclaimers_title">Başlamazdan əvvəl</string>
     <string name="onboarding_plan_field_protein">Protein</string>
-    <string name="onboarding_privacy_cloud_coach">Məşqçi söhbəti, profilin və son qeydlərin daxil olmaqla</string>
-    <string name="onboarding_privacy_cloud_food">Yemək şəkilləri və yemək qeydləri (qida analizi)</string>
-    <string name="onboarding_privacy_cloud_goals">AI məqsədləri təxmin edərkən profilin (plan, yenidən hesablama, adaptiv məqsədlər)</string>
-    <string name="onboarding_privacy_cloud_lead">Bulud provayderi ilə bu məlumatlar cihazından həmin provayderə gedir:</string>
-    <string name="onboarding_privacy_cloud_title">Bulud provayderləri (Gemini, OpenAI, Claude, …)</string>
-    <string name="onboarding_privacy_cloud_whatif">«Nə olardı?»: bugünkü jurnal cəmləri daxil olmaqla yeməyin təsiri</string>
-    <string name="onboarding_privacy_note">Reklam, analitika və hesab yoxdur. Yemək jurnalın və API açarların cihazında qalır.</string>
-    <string name="onboarding_privacy_note_cloud">Bulud provayderi ilə yemək şəkilləri, qeydlər, söhbət və profil məlumatları həmin provayderə göndərilir. Yalnız cihazdaxili Gemma 4 modelləri hər şeyi telefonunda saxlayır.</string>
-    <string name="onboarding_privacy_note_ollama">Ollama öz kompüterində işləyir. Heç nə bulud provayderinə göndərilmir.</string>
-    <string name="onboarding_privacy_note_ondevice">Gemma 4 tamamilə bu cihazda işləyir. Yazdığın və ya şəklini çəkdiyin heç nə serverə göndərilmir.</string>
-    <string name="onboarding_privacy_ondevice_body">Qida analizi, «Nə olardı?» və məqsəd təxminləri bu telefonda işləyir; heç nə onu tərk etmir. Məşqçi hələlik cihazda mövcud deyil. Model endirməsi Hugging Face-dən gəlir.</string>
-    <string name="onboarding_privacy_ondevice_title">Cihazdaxili Gemma 4 (tam məxfi)</string>
-    <string name="onboarding_privacy_title">Məxfilik və AI provayderin</string>
-    <string name="onboarding_safety_body">好好吃饭 izləmə köməkçisidir, klinik alət deyil. Yemək pozğunluğu tarixçən varsa və ya izləmə yemək və ya bədən imici ətrafında narahatlığı artırırsa, davam etməzdən əvvəl fasilə verib həkim və ya terapevtlə danış.</string>
-    <string name="onboarding_safety_low_bf">Aşağı bədən yağı xəbərdarlığı: çox uzun müddət arıq qalmaq həm qadınlarda, həm kişilərdə hormonlara, bərpaya və ümumi sağlamlığa təsir edə bilər.</string>
-    <string name="onboarding_safety_not_medical">Bu tibbi məsləhət deyil. Formula təxminləri səhv ola bilər. Ciddi pəhriz dəyişikliklərindən əvvəl dietoloq, həkim və ya idman həkimi ilə məsləhətləşin, xüsusən tibbi vəziyyət, hamiləlik, ana südü və ya 18 yaşdan kiçiksənsə.</string>
-    <string name="onboarding_safety_settings_hint">Tam Təhlükəsizlik və Tibb rəhbərliyini Parametrlərdə nəzərdən keçirə bilərsən.</string>
-    <string name="onboarding_safety_title">Təhlükəsizlik bildirişi</string>
-    <string name="onboarding_safety_water">Hidratasiya məqsədləri və içmə xatırlatmaları təxmini qiymətləndirmədir, tibbi məsləhət deyil. Susuzluq hər hansı tətbiqdən daha yaxşı bələdçidir və həkimin sənin üçün nəyin doğru olduğunu bilir.</string>
     <plurals name="paste_n_entries">
         <item quantity="one">1 qeyd yapışdır</item>
         <item quantity="other">%1$d qeyd yapışdır</item>
@@ -1923,8 +1792,6 @@ bilirsən?</string>
     <string name="manual_zero_placeholder">0</string>
     <string name="nutrient_short_b12">B12</string>
     <string name="nutrition_em_dash">-</string>
-    <string name="onboarding_building_bullet">•</string>
-    <string name="onboarding_building_percent_format">%1$d%%</string>
     <string name="recipe_builder_scale_format">%1$.2fx</string>
     <string name="recipe_servings_format">%1$s porsiya</string>
     <string name="speech_provider_assemblyai">AssemblyAI</string>
@@ -1935,7 +1802,6 @@ bilirsən?</string>
     <string name="unit_celsius">°C</string>
     <string name="unit_cm">cm</string>
     <string name="unit_fl_oz">fl oz</string>
-    <string name="unit_ft">ft</string>
     <string name="unit_ft_in">ft / in</string>
     <string name="unit_g">g</string>
     <string name="unit_in">in</string>
@@ -2219,7 +2085,6 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
     <string name="a11y_chart_inspection">%2$s tarixində %1$s: %3$s</string>
     <string name="cd_ingredient_decrease">Tərkib miqdarını azalt</string>
     <string name="cd_ingredient_increase">Tərkib miqdarını artır</string>
-    <string name="onboarding_key_checking">Açar yoxlanılır…</string>
     <string name="sheet_serving_baseless_hint">100 q dəyərləri porsiyaya görə miqyaslana bilir.</string>
     <string name="body_metrics_height_hint">Bel-boy nisbətini və bədən yağını görmək üçün boyunuzu əlavə edin.</string>
     <string name="settings_day_type_color">Rəng</string>
@@ -2271,8 +2136,6 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
     <string name="home_budget_clamped_ceiling_hint">%1$s təhlükəsizlik tavanının üstündə.</string>
     <string name="home_budget_bf_stale">Yağ ölçmə %1$d gün əvvəl — Mifflin-St Jeor istifadə olunur</string>
     <string name="recalc_sheet_clamped_row">Təhlükəsizlik həddi tətbiq edildi: %1$s → %2$s</string>
-    <string name="onboarding_goal_suggested">Təklif olunur</string>
-    <string name="onboarding_goal_suggested_bmi">BMI %1$.1f əsasında</string>
     <!-- Progress v2: bədən örtüyü, kaloriya kombinasiyası, məqsəd fazaları, uyğunluq. -->
     <string name="progress_body_section">Bədən</string>
     <string name="progress_scale_metrics">Tərəzi göstəriciləri</string>
@@ -2368,8 +2231,6 @@ makrolar yeni kalori cəminə uyğun yenidən tarazlaşdırılır</string>
     <string name="mealie_token_label">API token</string>
     <string name="nutrition_stale_composition">Əvvəlki tərkibə görə təxmin edilib. Dəyərlər redaktə olunmuş inqrediyentlərə uyğun gəlməyə bilər.</string>
     <string name="nutrition_stale_reestimate">Yenidən təxmin et</string>
-    <string name="onboarding_home_look_subtitle">Nümunə gün — heç nə qeyd etməzdən əvvəl göstəricini, qida maddəsi kartlarını və yemək jurnalını görə bilərsən.</string>
-    <string name="onboarding_home_look_title">Ana səhifə sənin olsun</string>
     <string name="plan_pick_day_title">Gün seç</string>
     <string name="plan_week_add_meal">Yemək əlavə et</string>
     <string name="plan_week_range">%1$s – %2$s</string>

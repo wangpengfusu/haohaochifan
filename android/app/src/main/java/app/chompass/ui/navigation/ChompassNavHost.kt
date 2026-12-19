@@ -57,7 +57,6 @@ import app.chompass.ui.coach.CoachScreen
 import app.chompass.ui.home.HomeScreen
 import app.chompass.ui.home.FitnessPlanScreen
 import app.chompass.ui.home.PlanWeekScreen
-import app.chompass.ui.onboarding.OnboardingScreen
 import app.chompass.ui.onboarding.WelcomeScreen
 import app.chompass.ui.progress.BodyMeasurementsScreen
 import app.chompass.ui.progress.ProgressScreen
