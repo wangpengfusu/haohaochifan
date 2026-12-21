@@ -319,6 +319,29 @@ class PlanMigrationTest {
         assertEquals(4L, archive.snapshot.state.planRevision)
     }
 
+    @Test fun rejectsUnsafeDraftsAndEditedTargetsBeforeAnyPlanOrReceiptWrite() = runBlocking {
+        fun target(kcal: Int) = draft.copy(nutrition = PlanNutrition(kcal, 0, kcal / 4, 0, "test"))
+        for (kcal in listOf(100, 1199, 6001)) {
+            assertTrue(runCatching { prefs.storeCoachPlanDraft(target(kcal)) }.isFailure)
+        }
+        for (kcal in listOf(1200, 6000)) prefs.storeCoachPlanDraft(target(kcal))
+        prefs.completeWelcome(draft)
+        prefs.setUserProfile(profile)
+        assertTrue(runCatching { prefs.storeCoachPlanDraft(target(1200)) }.isFailure)
+        assertTrue(runCatching { prefs.storeCoachPlanDraft(target(6000)) }.isFailure)
+        prefs.storeCoachPlanDraft(draft)
+        val id = requireNotNull(prefs.planPreview.first()?.id)
+        val before = prefs.planBaseline()
+        for (through in listOf(null, LocalDate.now())) {
+            for (kcal in listOf(100, 1200, 6000)) {
+                assertTrue(runCatching { prefs.confirmCoachPlan(draft, target(kcal), id, nutritionThrough = through) }.isFailure)
+            }
+        }
+        assertEquals(before, prefs.planBaseline())
+        assertEquals(draft, prefs.coachPlanDraft.first())
+        assertNull(plans.dao.receipt(id))
+    }
+
     @Test fun temporaryNutritionHasItsOwnExpiryAndDoesNotReplaceTrainingOrProfile() = runBlocking {
         val today = LocalDate.now()
         prefs.completeWelcome(draft)

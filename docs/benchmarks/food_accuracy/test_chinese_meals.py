@@ -19,6 +19,12 @@ class ChineseMealTest(unittest.TestCase):
         self.assertTrue(report["samples"]["rice"]["before"]["photo"]["hit"])
         self.assertIsNone(report["accuracy_gate"])
 
+    def test_portion_uses_served_reference(self):
+        after = {"rice": {"portion": macros(690)}}
+        result = compare({"rice": self.row}, self.before, after, "demo")["samples"]["rice"]
+        self.assertEqual("missing", result["before"]["portion"]["failure"])
+        self.assertEqual(0, result["after"]["portion"]["error_kcal"])
+
     def test_missing_and_timeout_stay_in_denominator(self):
         for candidate in ({}, {"rice": {"confirmed": "timeout"}}):
             group = compare({"rice": self.row}, self.before, candidate, "demo")["groups"]["all"]

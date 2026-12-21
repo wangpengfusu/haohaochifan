@@ -1003,6 +1003,7 @@ fun HomeScreen(
                         container.prefs.chatStore.database.evidence().observe(selectedDate.toString())
                     }.collectAsState(initial = null)
                     val hasMeals = ui.todayEntries.any { !it.planned }
+                    val coverageError = stringResource(R.string.coverage_error)
                     val choices = mapOf(
                         "unknown" to R.string.coverage_unknown, "partial" to R.string.coverage_partial,
                         if (hasMeals) "complete" to R.string.coverage_complete else "fasted" to R.string.coverage_fasted,
@@ -1022,7 +1023,7 @@ fun HomeScreen(
                                             container.prefs.markCoverage(selectedDate, status)
                                         } catch (_: Exception) {
                                             ensureActive()
-                                            snackbarHostState.showSnackbar(ctx.getString(R.string.coverage_error))
+                                            snackbarHostState.showSnackbar(coverageError)
                                         }
                                     }
                                 })

@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.chompass.R
 import app.chompass.AppContainer
+import app.chompass.data.planHistory
 import app.chompass.export.DiaryExporter
 import app.chompass.export.DiaryFormat
 import app.chompass.export.DiaryRange
@@ -145,6 +146,9 @@ fun ExportDiarySheet(
                     val entries = container.foodRepository.entries.first()
                     val notes = container.notesRepository.notes.first()
                     val goalJournal = container.prefs.goalJournal.first()
+                    val history = container.prefs.planHistory.first()
+                    val today = LocalDate.now()
+                    val resolveTargets = { day: LocalDate -> history.targetsOn(day, today, profile, goalJournal) }
                     val untrackedIso = container.prefs.untrackedDays.first()
                     val untrackedKcalIso = container.prefs.untrackedKcalByDay.first()
                     val (lo, hi) = DiaryExporter.resolveRange(range, customStart, customEnd, entries)
@@ -168,7 +172,7 @@ fun ExportDiarySheet(
                                     output = tmp,
                                     entries = entries, start = lo, end = hi, format = format,
                                     profile = profile, mealDisplay = { mealNames[it] ?: it },
-                                    notes = notes, goalJournal = goalJournal,
+                                    notes = notes, resolveTargets = resolveTargets,
                                     untrackedDates = untrackedDates, untrackedKcalByDay = untrackedKcalByDay,
                                     photoFilesByEntryId = photoFilesByEntryId,
                                 )
@@ -196,7 +200,7 @@ fun ExportDiarySheet(
                                 entries = entries, start = lo, end = hi, format = format,
                                 profile = profile, mealDisplay = { mealNames[it] ?: it },
                                 notes = notes,
-                                goalJournal = goalJournal,
+                                resolveTargets = resolveTargets,
                                 untrackedDates = untrackedDates,
                                 untrackedKcalByDay = untrackedKcalByDay,
                             )

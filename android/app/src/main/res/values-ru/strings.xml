@@ -2212,13 +2212,13 @@
         <item quantity="other">Заполнить %1$d приёмов пищи на устройстве?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
-        <item quantity="one">Обновить также 1 сегодняшнюю запись</item>
+        <item quantity="one">Обновить также %1$d сегодняшнюю запись</item>
         <item quantity="few">Обновить также %1$d сегодняшние записи</item>
         <item quantity="many">Обновить также %1$d сегодняшних записей</item>
         <item quantity="other">Обновить также %1$d сегодняшних записей</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
-        <item quantity="one">Заполнена 1 запись</item>
+        <item quantity="one">Заполнена %1$d запись</item>
         <item quantity="few">Заполнено %1$d записи</item>
         <item quantity="many">Заполнено %1$d записей</item>
         <item quantity="other">Заполнено %1$d записей</item>

@@ -1,0 +1,9 @@
+<resources>
+    <string name="starter_pending">Preview · Not started</string>
+    <string name="starter_adopt">Start plan</string>
+    <string name="starter_preview">Workout preview</string>
+    <string name="starter_today">Try a workout today</string>
+    <string name="bailian_data_usage">Bailian (Beijing) bills your account. Food photos and descriptions, chat, custom instructions and relevant records may be sent.</string>
+    <string name="food_companion_title">Luli food costumes and stories</string>
+    <string name="food_companion_hint">When enabled, the last meal or chat photo is sent again to Bailian for decoration and may incur extra charges. Nutrition analysis works with this off.</string>
+</resources>

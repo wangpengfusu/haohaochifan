@@ -1,5 +1,6 @@
 // @ts-check
 import { captureRerender } from "../lib/ui/rerender.js";
+import { clearCompanion } from "../lib/ai/food-companion.js";
 import { APP_VERSION } from "../lib/version.js";
 import { openCoachMemory } from "./coach-memory.js";
 import {
@@ -13,13 +14,16 @@ import {
   goalJournal,
   untrackedDays,
   clearAllUserData,
+  getDatabase,
 } from "../lib/db.js";
 import {
   dailyTargets,
   bmr,
   tdee,
   safetyFloorKcal,
+  CALORIE_ABSOLUTE_FLOOR_KCAL,
   CALORIE_PARSER_CEILING_KCAL,
+  inCalorieRange,
   effectiveProteinG,
   proteinTargetBasisKg,
   fatFloorGrams,
@@ -28,6 +32,7 @@ import {
 import { rebalanceGoalMacros } from "../lib/chompass-core/macro-balance.js";
 import { clampNoteText } from "../lib/chompass-core/clamp-note.js";
 import { computeWeightForecast } from "../lib/chompass-core/forecast.js";
+import { reviewDuplicates } from "../features/settings/meal-import.js";
 import { exportDiaryFile, exportBodyFile, importBodyFile, importDiaryFile } from "../features/settings/data-files.js";
 import { CAFFEINE_QUICK_KINDS, NICOTINE_QUICK_KINDS } from "../lib/chompass-core/models.js";
 import { PROVIDERS, modelSelectOptionsHtml, resolveProviderModel, visionModelOptionsHtml, isInsecureHttpUrl } from "../lib/ai/providers.js";
@@ -521,7 +526,7 @@ export class SettingsView extends HTMLElement {
           </div>
           <div class="field">
             <label for="customCalories">${t("settings.goals.custom_calories")}</label>
-            <input id="customCalories" name="customCalories" type="number" min="0" max="${CALORIE_PARSER_CEILING_KCAL}" value="${p.customCalories ?? ""}" placeholder="${targets.calories}" />
+            <input id="customCalories" name="customCalories" type="number" min="${CALORIE_ABSOLUTE_FLOOR_KCAL}" max="${CALORIE_PARSER_CEILING_KCAL}" value="${p.customCalories ?? ""}" placeholder="${targets.calories}" />
           </div>
         </div>
         <p style="color:var(--muted);font-size:0.82rem;margin:0 0 0.5rem;">${t("settings.goals.formula_targets", { kcal: formatNumber(energyQuantity(targets.calories, energyUnit)), unit: energyUnitLabel(energyUnit), protein: Math.round(targets.proteinG), carbs: Math.round(targets.carbsG), fat: Math.round(targets.fatG) })}</p>
@@ -645,6 +650,10 @@ export class SettingsView extends HTMLElement {
         customCalories != null || customProtein != null || customCarbs != null || customFat != null;
       const ketoMode = fd.get("ketoMode") === "true";
       const baseCalories = customCalories ?? targets.calories;
+      if (anyCustom && !inCalorieRange(baseCalories)) {
+        /** @type {HTMLInputElement} */ (this.querySelector("#customCalories")).focus();
+        return;
+      }
       const fatFloorG = fatFloorGrams(p, baseCalories);
       const usesRateMode = proteinTargetMode !== "gramsPerDay";
       const proteinIn =
@@ -1772,6 +1781,7 @@ export class SettingsView extends HTMLElement {
         </div>
         <div class="btn-row">
           <button class="btn btn--ghost" id="export-diary" type="button">${t("settings.data.export_diary")}</button>
+          <button class="btn btn--ghost" id="review-duplicates" type="button">${zh ? "核对重复餐食" : "Review duplicates"}</button>
           <label class="btn btn--ghost" style="cursor:pointer;">${t("settings.data.import_diary")}
             <input type="file" accept="application/json" id="import-diary" style="display:none;" />
           </label>
@@ -1789,8 +1799,8 @@ export class SettingsView extends HTMLElement {
             <input type="file" accept="application/json" id="import-body" style="display:none;" />
           </label>
         </div>
-        <p>${zh ? "Luli 备份包含聊天、记忆、个人资料、计划、打卡和记录完整度。" :
-          "Luli backups include chats, memory, profile, plans, check-ins and diary coverage."}</p>
+        <p>${zh ? "Luli 备份包含聊天、记忆、个人资料、计划、打卡、记录完整度、餐食任务、关联餐食及保存在本机的餐食照片。已下载的备份需自行管理。" :
+          "Luli backups include chats, memory, profile, plans, check-ins, diary coverage, meal tasks, linked entries and locally saved meal photos. Manage downloaded copies separately."}</p>
         <div class="btn-row">
           <button class="btn btn--ghost" id="export-diagnostics" type="button">${zh ? "导出 Luli 请求编号、来源统计和预算" : "Export Luli request IDs, counts and budgets"}</button>
           <button class="btn btn--ghost" id="export-luli" type="button">${zh ? "导出 Luli 备份" : "Export Luli backup"}</button>
@@ -1813,6 +1823,14 @@ export class SettingsView extends HTMLElement {
     this.querySelector("#export-diary")?.addEventListener("click", () =>
       exportDiaryFile(choice("export-format"), choice("export-range")));
     this.querySelector("#export-body")?.addEventListener("click", () => exportBodyFile(choice("body-format")));
+    this.querySelector("#review-duplicates")?.addEventListener("click", async () => {
+      try {
+        const count = await reviewDuplicates(await getDatabase(), zh);
+        status.textContent = zh ? "已删除重复副本 " + count + " 条。" : "Copies removed: " + count;
+      } catch {
+        status.textContent = zh ? "日记已变化，请重新核对。" : "Diary changed. Please try again.";
+      }
+    });
     this.querySelector("#import-diary")?.addEventListener("change", ev => importDiaryFile(ev.target, status));
     this.querySelector("#import-body")?.addEventListener("change", ev => importBodyFile(ev.target, status));
     this.querySelector("#clear-all")?.addEventListener("click", async () => {
@@ -1919,6 +1937,7 @@ export class SettingsView extends HTMLElement {
   }
 
   async renderAi() {
+    const zh = getActiveLocale().startsWith("zh");
     const configuredProviders = await listConfiguredProviders();
     const p = await prefs.load();
     const initialProvider = "bailian";
@@ -1940,10 +1959,12 @@ export class SettingsView extends HTMLElement {
       ${subpageBar(t("settings.hub.ai"), { backHref: SETTINGS_PARENT.ai })}
       <div class="card">
         <p style="color:var(--muted);margin:0 0 0.6rem;font-size:0.85rem;">
-          密钥加密保存在此浏览器中，仅用于连接阿里云百炼。
+          ${zh ? "密钥加密保存在此浏览器中。AI 使用北京地域的阿里云百炼，用量计入你的百炼账户。"
+            : "Your key is encrypted in this browser. AI usage is billed to your Alibaba Cloud Bailian account in Beijing."}
         </p>
         <p style="color:var(--muted);margin:0 0 0.6rem;font-size:0.85rem;">
-          照片、饮食描述及教练所需上下文将发送给阿里云百炼。
+          ${zh ? "识别餐食会发送所选照片或描述，可能附带自定义指令。Luli 对话还可能附带相关记忆、个人资料及近期记录。"
+            : "Food analysis sends selected photos or descriptions and may include custom instructions. Chat may include relevant memories, your profile and recent logs."}
         </p>
         <form class="entry-form" id="ai-key-form">
           <div class="field">
@@ -1953,7 +1974,7 @@ export class SettingsView extends HTMLElement {
             </label>
             <p class="field-hint">${escapeHtml(t("settings.ai.ai_features_hint"))}</p>
           </div>
-          <p>阿里云百炼 · 北京</p>
+          <p>${zh ? "阿里云百炼 · 北京" : "Alibaba Cloud Bailian · Beijing"}</p>
           <input id="ai-provider" name="provider" type="hidden" value="bailian" />
           <div class="field">
             <div class="ai-key-label-row">
@@ -1983,6 +2004,14 @@ export class SettingsView extends HTMLElement {
         </p>
       </div>
       <form class="entry-form card" id="ai-extra-form">
+        <div class="field">
+          <label class="checkbox-row">
+            <input type="checkbox" name="foodCompanionEnabled" value="true" ${p.foodCompanionEnabled === true ? "checked" : ""} />
+            <span>${zh ? "Luli 食物头套与起源故事" : "Luli food costumes and origin stories"}</span>
+          </label>
+          <p class="field-hint">${zh ? "开启后，记餐或聊天会将最后一张照片额外发送给百炼一次，可能产生额外费用。关闭后仍可估算营养。"
+            : "When enabled, logging or chat sends the last photo to Bailian in an extra request that may incur charges. Nutrition analysis works with this off."}</p>
+        </div>
         <div class="field">
           <label for="userContext">${t("settings.ai.custom_instructions")}</label>
           <textarea id="userContext" name="userContext" rows="3" placeholder="${t("settings.ai.custom_instructions_placeholder")}">${escapeAttr(p.userContext || "")}</textarea>
@@ -2062,10 +2091,12 @@ export class SettingsView extends HTMLElement {
       const fd = new FormData(/** @type {HTMLFormElement} */ (ev.target));
       await prefs.save({
         aiFeaturesEnabled: /** @type {HTMLInputElement} */ (this.querySelector('[name="aiFeaturesEnabled"]')).checked,
+        foodCompanionEnabled: fd.get("foodCompanionEnabled") === "true",
         userContext: String(fd.get("userContext") || ""),
         mealConstituentsEnabled: fd.get("mealConstituentsEnabled") === "true",
         fillMissingRemindersEnabled: fd.get("fillMissingRemindersEnabled") === "true",
       });
+      if (!fd.has("foodCompanionEnabled")) clearCompanion();
       // Keep the banner's localStorage gate in step with the pref (Android
       // setFillMissingBannerDisabled parity) — on save, not render.
       const reminders = /** @type {HTMLFormElement} */ (ev.target).elements.namedItem("fillMissingRemindersEnabled");

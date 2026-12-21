@@ -1,4 +1,6 @@
 // @ts-check
+import { dailyTargets, hasCalorieProfile, inCalorieRange } from "../../lib/chompass-core/formulas.js";
+import { resolveDayJournaled } from "../../lib/chompass-core/macro-plan.js";
 import { trainingDay } from "../../domain/queries/training-day.js";
 import { commitAfterReads } from "../../../vendor/idb.js";
 import { shiftDate, todayIso } from "../../lib/date.js";
@@ -66,8 +68,36 @@ export function planOn(versions, day, completed) {
   const base = latestVersion(versions, day, false)?.content;
   if (!base) return null;
   const override = trainingDay(versions, day).prescription?.content;
-  const nutrition = temporaryOn(versions, day, true)?.content?.nutrition ?? base.nutrition;
+  const { nutrition } = activeNutrition(versions, day, base);
   return { ...(override ?? base), nutrition, paused: base.paused };
+}
+
+/** @param {Version[]} versions @param {string} day @param {Plan|null|undefined} base */
+function activeNutrition(versions, day, base) {
+  const override = base && temporaryOn(versions, day, true)?.content?.nutrition;
+  const selected = override ?? base?.nutrition;
+  const needsReview = Boolean(selected && !inCalorieRange(selected.calories));
+  const nutrition = needsReview ? null : selected;
+  return { nutrition, temporary: Boolean(override && nutrition), needsReview };
+}
+
+/** Resolve the dated food budget independently of the workout or calories burned.
+ * @param {Version[]} versions
+ * @param {import("../../lib/chompass-core/models.js").UserProfile|null|undefined} profile
+ * @param {import("../../lib/chompass-core/macro-plan.js").GoalJournalEntry[]} journal
+ * @param {string} day @param {string} today */
+export function resolveNutritionDay(versions, profile, journal, day, today) {
+  const plan = latestVersion(versions, day, false)?.content;
+  const { nutrition, temporary, needsReview } = activeNutrition(versions, day, plan);
+  const approved = nutrition?.effectiveFrom && day >= nutrition.effectiveFrom ? nutrition : null;
+  const useProfile = profile && !temporary && (hasCalorieProfile(profile) || profile.customCalories != null);
+  const base = useProfile ? dailyTargets(profile) : approved;
+  // Today's journal can be stale after confirming a plan. Freeze only past dates.
+  const history = day < today ? journal : [];
+  const resolved = resolveDayJournaled(history, useProfile ? profile.macroPlan ?? null : null,
+    base ?? { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }, day, today);
+  const valid = inCalorieRange(resolved.targets.calories);
+  return { temporary, dayResolved: valid ? resolved : null, needsReview: needsReview || (!valid && !!base) };
 }
 
 // A changed plan can have more than one feedback row for a date. Session IDs sort lexically.

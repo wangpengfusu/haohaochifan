@@ -186,6 +186,9 @@ internal class FoodStore(private val prefs: PreferencesStore, private val databa
             meals.receipt(change.receipt)
             change.invalidatedDates.forEach { database.evidence().invalidate(it) }
         }
+        // A task-level undo has already returned its task to PLANNED/CLOSED.
+        // Retain hash-only receipts to reject a replay of the deleted operation.
+        if (command.replaceAll || command.removals.isNotEmpty()) meals.clearDeletedMeals()
         dao.save(next)
         prefs.foodPersistence.afterStage?.invoke("diary-transaction")
         next

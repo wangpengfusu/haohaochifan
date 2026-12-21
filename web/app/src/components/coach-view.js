@@ -82,6 +82,10 @@ export class CoachView extends HTMLElement {
       const menu = this.querySelector(".coach-attach-menu[open]");
       if (menu && event.target instanceof Node && !menu.contains(event.target)) menu.removeAttribute("open");
     }, { signal: this.connection.signal });
+    // Keep the speech timer alive through draft, upload and message rerenders.
+    this.conversation = document.createElement("div");
+    this.conversation.className = "coach-conversation";
+    this.replaceChildren(document.createElement("food-companion"), this.conversation);
     this._memoryChanged = () => { this.memorySources = []; this.pendingProposals = []; this.memoryProposal = null; if (!this.sending) this.render(); };
     window.addEventListener("coach-memory-changed", this._memoryChanged);
     this.render();
@@ -156,7 +160,7 @@ export class CoachView extends HTMLElement {
       </div>
     </details>`;
     if (!this.activeProvider) {
-      this.innerHTML = `<food-companion></food-companion>
+      this.conversation.innerHTML = `
         <div class="coach-log">${this.history.filter(m => m.text).map(renderBubble).join("")}
           ${renderBubble({role:"assistant",text:"把你的百炼 Key 发给我吧。"})}</div>
         <form class="coach-input coach-composer" id="coach-form">
@@ -171,8 +175,7 @@ export class CoachView extends HTMLElement {
       this.querySelector("#coach-form").addEventListener("submit", ev => this.onSend(ev));
       return;
     }
-    this.innerHTML = `
-      <food-companion></food-companion>
+    this.conversation.innerHTML = `
       <div class="coach-log" id="coach-log">
         ${this.history.filter(m => m.text).map(renderBubble).join("")}
         ${askDetails ? `${renderBubble({role:"assistant",text:"要告诉我一点你的身体信息吗？也可以跳过。"})}
@@ -534,10 +537,13 @@ export class CoachView extends HTMLElement {
       if (!config) throw new Error(t("errors.key_missing"));
       config.model = resolveProviderModel(this.activeProvider, config.model, "primary");
 
-      if (image) void updateFoodCompanion({providerId:this.activeProvider, config, image, signal:this.connection.signal});
+      const settings = await prefs.load();
+      if (image && settings.aiFeaturesEnabled !== false && settings.foodCompanionEnabled === true) {
+        void updateFoodCompanion({ providerId: this.activeProvider, config, image, signal: this.connection.signal });
+      }
       const context = await prepareContext(userText, input.id, memorySelection.map(row => row.id));
       const history = this.history.slice(0, -1).filter(m => !m.localOnly && (m.memoryContextKey ?? "") === historyKey);
-      const guide = (await prefs.load()).coachGuide ?? { stage: "profile" };
+      const guide = settings.coachGuide ?? { stage: "profile" };
       const result = await runCoachTurn({
         providerId: this.activeProvider,
         config,

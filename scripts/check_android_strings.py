@@ -70,6 +70,9 @@ def load_strings(path: Path) -> tuple[dict[str, str], dict[str, list[str]], dict
     each <plurals> to its quantity tokens for the CLDR gate.
     """
     tree = ET.parse(path)
+    meal_settings = path.with_name("meal_settings.xml")
+    if meal_settings.is_file():
+        tree.getroot().extend(ET.parse(meal_settings).getroot())
     texts: dict[str, str] = {}
     array_items: dict[str, list[str]] = {}
     plural_quantities: dict[str, set[str]] = {}
@@ -131,6 +134,7 @@ def main() -> int:
 
     ph_errors = 0
     missing_report: list[tuple[str, int]] = []
+    missing_by_locale: dict[str, set[str]] = {}
     copy_report: list[tuple[str, list[str]]] = []
     compact_violations: list[tuple[str, str, str, str]] = []
     compact_missing: list[tuple[str, str]] = []
@@ -172,6 +176,7 @@ def main() -> int:
         strings, arrays, plural_qs = load_strings(path)
         missing = sorted(k for k in en if k not in strings)
         missing_report.append((loc["id"], len(missing)))
+        missing_by_locale[loc["id"]] = set(missing)
         # CLDR plural quantities: getQuantityText falls through to <item
         # quantity="other"> when a form is absent, which renders wrong text for
         # whole numeric ranges — so the language's required set must be present.
@@ -299,6 +304,20 @@ def main() -> int:
         bad = [(lid, n) for lid, n in missing_report if n > args.max_missing]
         if bad:
             print(f"locales over --max-missing {args.max_missing}: {bad}", file=sys.stderr)
+            return 1
+
+    # Lint only knows complete vs. missing. Check the narrower per-key fallback policy
+    # separately so a locale regression cannot disappear behind a fallback marker.
+    default_resources = ET.parse(RES / "values" / "strings.xml").getroot()
+    fallback_keys = {
+        el.attrib["name"] for el in default_resources
+        if el.attrib.get("{http://schemas.android.com/tools}ignore") == "MissingTranslation"
+    }
+    for locale, missing_keys in missing_by_locale.items():
+        allowed = set() if locale in {"de", "zh-CN"} else fallback_keys | set(en_arrays)
+        unexpected = missing_keys - allowed
+        if unexpected:
+            print(f"{locale}: unapproved English fallback: {sorted(unexpected)}", file=sys.stderr)
             return 1
 
     # Per-locale caps from the parity contract (locales.json maxMissing):

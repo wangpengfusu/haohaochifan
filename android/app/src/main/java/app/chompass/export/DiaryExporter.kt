@@ -8,6 +8,7 @@ import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.GoalJournalEntry
 import app.chompass.models.MacroPlanResolver
+import app.chompass.models.ResolvedDayTargets
 import app.chompass.models.ServingUnitOption
 import app.chompass.models.UserProfile
 import kotlinx.serialization.Serializable
@@ -90,6 +91,7 @@ object DiaryExporter {
         untrackedDates: Set<LocalDate> = emptySet(),
         untrackedKcalByDay: Map<LocalDate, Int> = emptyMap(),
         photoRefsByEntryId: Map<String, List<String>> = emptyMap(),
+        resolveTargets: ((LocalDate) -> ResolvedDayTargets)? = null,
     ): Pair<String, String>? {
         val lo = if (start.isAfter(end)) end else start
         val hi = if (start.isAfter(end)) start else end
@@ -111,7 +113,8 @@ object DiaryExporter {
         if (byDay.isEmpty() && noteByDay.isEmpty() && untrackedInRange.isEmpty()) return null
 
         val targetsForDay: (LocalDate) -> Targets = { date ->
-            val resolved = MacroPlanResolver.targetsForJournaled(goalJournal, profile, date, today)
+            val resolved = resolveTargets?.invoke(date)
+                ?: MacroPlanResolver.diaryTargets(goalJournal, profile, date, today)
             Targets(
                 calories = resolved.targets.calories,
                 protein = resolved.targets.proteinG.toDouble(),
@@ -151,6 +154,7 @@ object DiaryExporter {
         untrackedDates: Set<LocalDate> = emptySet(),
         untrackedKcalByDay: Map<LocalDate, Int> = emptyMap(),
         photoFilesByEntryId: Map<String, List<File>> = emptyMap(),
+        resolveTargets: ((LocalDate) -> ResolvedDayTargets)? = null,
     ): String? {
         // Pre-pass: hash every candidate photo, dropping unreadable files and
         // duplicate refs so identical bytes produce a single ZIP entry.
@@ -170,7 +174,7 @@ object DiaryExporter {
         val (jsonName, json) = build(
             entries, start, end, format, profile, mealDisplay,
             notes, goalJournal, today, untrackedDates, untrackedKcalByDay,
-            photoRefsByEntryId = refsByEntryId,
+            photoRefsByEntryId = refsByEntryId, resolveTargets = resolveTargets,
         ) ?: return null
         val zipName = jsonName.removeSuffix(".${format.ext}") + ".zip"
         runCatching {
@@ -285,6 +289,7 @@ object DiaryExporter {
         // time are its rendering in the exporting device's zone. Older readers
         // that only know wall clock keep working unchanged.
         timestamp = e.timestamp.toString(),
+        entry_id = e.id.toString(),
         source = sourceLabel(e.source),
         note = e.customNote?.takeIf { it.isNotBlank() },
         photos = photos,
@@ -388,6 +393,7 @@ object DiaryExporter {
         val vitamin_e_mg: Double? = null, val vitamin_k_mcg: Double? = null,
         val folate_mcg: Double? = null, val omega3_g: Double? = null,
         val caffeine_mg: Double? = null,
+        val entry_id: String,
         val time: String, val timestamp: String? = null, val source: String, val note: String? = null,
         val photos: List<String>? = null,
         val grounding: GroundingDto? = null,
@@ -423,6 +429,7 @@ object DiaryExporter {
         val meals: List<MealDto>, val note: String? = null,
         val untracked: Boolean? = null,
         val untracked_kcal: Int? = null,
+        val target_unset: Boolean? = null,
     )
     @Serializable private data class RangeDto(val start: String, val end: String)
     @Serializable private data class MealCatalogDto(val id: String, val label: String)
@@ -468,6 +475,7 @@ object DiaryExporter {
                 meals = mealDtos,
                 note = noteByDay[date]?.text,
                 untracked = true.takeIf { date in untrackedDates },
+                target_unset = true.takeIf { dayTarget.calories == 0 },
                 untracked_kcal = untrackedKcalByDay[date],
             )
         }
@@ -505,10 +513,11 @@ object DiaryExporter {
             val dayTarget = t(date)
             sb.append("\n## ${dayFmt.format(date)}\n")
             sb.append("Totals:\n")
-            sb.append("- Calories: ${tot[0].roundToInt()} / ${dayTarget.calories} kcal\n")
-            sb.append("- Protein: ${r1(tot[1])} / ${dayTarget.protein.roundToInt()} g\n")
-            sb.append("- Carbs: ${r1(tot[2])} / ${dayTarget.carbs.roundToInt()} g\n")
-            sb.append("- Fat: ${r1(tot[3])} / ${dayTarget.fat.roundToInt()} g\n")
+            fun target(value: Number) = if (dayTarget.calories > 0) value.toDouble().roundToInt().toString() else "—"
+            sb.append("- Calories: ${tot[0].roundToInt()} / ${target(dayTarget.calories)} kcal\n")
+            sb.append("- Protein: ${r1(tot[1])} / ${target(dayTarget.protein)} g\n")
+            sb.append("- Carbs: ${r1(tot[2])} / ${target(dayTarget.carbs)} g\n")
+            sb.append("- Fat: ${r1(tot[3])} / ${target(dayTarget.fat)} g\n")
             for ((mt, items) in meals(dayEntries)) {
                 sb.append("### ${mealDisplay(mt)}\n")
                 sb.append("| Time | Food | Weight | Calories | Protein (g) | Carbs (g) | Fat (g) | Sugar (g) | Added sugar (g) | Fiber (g) | Saturated fat (g) | Monounsaturated fat (g) | Polyunsaturated fat (g) | Cholesterol (mg) | Sodium (mg) | Potassium (mg) | Trans fat (g) | Calcium (mg) | Iron (mg) | Magnesium (mg) | Zinc (mg) | Vitamin A (mcg) | Vitamin C (mg) | Vitamin D (mcg) | Vitamin B12 (mcg) | Vitamin E (mg) | Vitamin K (mcg) | Folate (mcg) | Omega-3 (g) | Caffeine (mg) | Source |\n")

@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Aperçu · À démarrer</string>
+    <string name="starter_adopt">Commencer</string>
+    <string name="starter_preview">Aperçu de la séance</string>
+    <string name="starter_today">Séance découverte aujourd’hui</string>
+    <string name="bailian_data_usage">Bailian (Pékin) facture votre compte. Les photos, descriptions de repas, conversations, consignes et données utiles peuvent être envoyées.</string>
+    <string name="food_companion_title">Costumes et histoires culinaires de Luli</string>
+    <string name="food_companion_hint">La dernière photo du repas ou du chat est renvoyée à Bailian si cette option est activée. Des frais peuvent s’ajouter. L’analyse nutritionnelle fonctionne sans cette option.</string>
+    <string name="companion_replay">Réafficher le message de Luli</string>
+</resources>

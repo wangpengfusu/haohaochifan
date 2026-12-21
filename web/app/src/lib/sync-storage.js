@@ -145,7 +145,9 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
   const ids = inputs.map(item => kind === journal ? goalJournalIdFor(item.key) : item.key);
   const guard = options.guard;
   const stores = new Set([name, "entityRevisions", "collectionEpochs", "commandReceipts", ...(guard?.stores ?? [])]);
+  const removed = new Set(inputs.filter(item => kind === "food" && !item.entry).map(item => item.key));
   if (kind === "food") stores.add("diaryCoverage");
+  if (removed.size) stores.add("mealTasks");
   const tx = db.transaction([...stores], "readwrite");
   const revisions = tx.objectStore("entityRevisions");
   const epochs = tx.objectStore("collectionEpochs");
@@ -171,12 +173,30 @@ export async function writeBatch(db, name, kind, changes, options = {}) {
     if (options.expectedEpoch != null && (scope?.epoch ?? 0) !== options.expectedEpoch) throw new WriteConflict();
     const changed = inputs.map((input, index) =>
       writeChange(tx, name, kind, input, ids[index], previous[index]));
+    if (removed.size) removeLinkedTasks(tx, removed, options.deletedTasks);
+    guard?.afterWrite?.(tx, changed);
     bumpEpoch(epochs, scope, kind);
     bumpEpoch(epochs, sync, "sync");
     const receipt = { operationId, commandType: name, committedAt: new Date().toISOString(), changed };
     receipts.add({ operationId, payloadHash: hash, receipt });
     return receipt;
   });
+}
+
+// Scan only on deletion. The task date can differ from the edited diary date.
+// Receipts retain only identifiers and a hash, so a delayed retry cannot recreate a deleted task.
+function removeLinkedTasks(tx, deletedIds, undo) {
+  const cursor = tx.objectStore("mealTasks").openCursor();
+  cursor.onsuccess = () => {
+    const row = cursor.result;
+    if (!row) return;
+    const task = row.value;
+    if (task.stage === "eaten" && deletedIds.has(task.entryId)) {
+      undo?.push(task);
+      row.delete();
+    }
+    row.continue();
+  };
 }
 
 export function writeChange(tx, name, kind, { key, entry, expectedRevision = undefined }, entityId, old) {
@@ -192,7 +212,7 @@ export function writeChange(tx, name, kind, { key, entry, expectedRevision = und
 }
 
 /** The settings file import must commit every collection, day flag and revision together. */
-export async function importRecords(db, records, operationId = crypto.randomUUID()) {
+export async function importRecords(db, records, operationId = crypto.randomUUID(), foodPlan = null) {
   const input = structuredClone(records);
   const days = input.untrackedDays ?? [];
   const groups = [];
@@ -207,7 +227,7 @@ export async function importRecords(db, records, operationId = crypto.randomUUID
     }
     groups.push({ name, kind, rows });
   }
-  if (!groups.length && !days.length) return;
+  if (!groups.length && !days.length && !foodPlan?.links.size) return;
   const hash = await payloadHash({ command: "import", input });
   const stores = ["entityRevisions", "collectionEpochs", "commandReceipts", ...groups.map(group => group.name)];
   if (days.length) stores.push("untrackedDays");
@@ -216,6 +236,7 @@ export async function importRecords(db, records, operationId = crypto.randomUUID
   const revisions = tx.objectStore("entityRevisions");
   const epochs = tx.objectStore("collectionEpochs");
   const receipts = tx.objectStore("commandReceipts");
+  const foodEpoch = foodPlan && epochs.get("food");
   const pending = groups.map(({ name, kind, rows }) => ({
     name, kind, scope: epochs.get(kind),
     changes: Array.from(rows, ([key, entry]) => ({ key, entry, old: revisions.get([kind, key]), before:kind === 'food' ? tx.objectStore(name).get(key) : null })),
@@ -227,6 +248,10 @@ export async function importRecords(db, records, operationId = crypto.randomUUID
       return prior.receipt;
     }
     const changed = [];
+    if (foodPlan) {
+      foodPlan.commit(tx, foodEpoch.result);
+      if (foodPlan.links.size && !input.foodEntries?.length) bumpEpoch(epochs, foodEpoch.result, "food");
+    }
     for (const { name, kind, scope, changes } of pending) {
       const count = changed.length;
       for (const { key, entry, old, before } of changes) {
@@ -289,7 +314,7 @@ export function readSyncSnapshot(db) {
 /** Re-read and merge inside one write transaction. Skip local winners to preserve local-only fields. */
 export function mergeRemoteSyncDocument(db, incoming) {
   format.parseSyncDocument(incoming);
-  const tx = db.transaction([...SYNC_STORES, "diaryCoverage"], "readwrite");
+  const tx = db.transaction([...SYNC_STORES, "diaryCoverage", "mealTasks"], "readwrite");
   return readSnapshot(tx, (local, revisions, epochs, foods) => {
     const existing = new Map(foods.map(row => [row.id,row]));
     const document = mergeSyncDocuments(local, incoming);
@@ -319,6 +344,8 @@ export function mergeRemoteSyncDocument(db, incoming) {
       if (entries.length !== live.length) throw new Error("远端记录格式错误。");
       if (kind === "food") {
         const coverage = tx.objectStore("diaryCoverage");
+        const deleted = new Set([...deletedIds, ...removed]);
+        if (deleted.size) removeLinkedTasks(tx, deleted);
         for (const id of [...deletedIds,...removed,...entries.map(entry => entry.id)]) {
           const old = existing.get(id);
           if (old?.planned) throw new WriteConflict();

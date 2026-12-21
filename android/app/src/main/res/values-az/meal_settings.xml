@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Önbaxış · Başlanmayıb</string>
+    <string name="starter_adopt">Plana başla</string>
+    <string name="starter_preview">Məşqə önbaxış</string>
+    <string name="starter_today">Bu gün məşqi sına</string>
+    <string name="bailian_data_usage">Bailian (Pekin) ödənişi hesabınızdan tutur. Yemək şəkilləri, təsvirlər, söhbətlər, təlimatlar və müvafiq qeydlər göndərilə bilər.</string>
+    <string name="food_companion_title">Luli yemək geyimləri və hekayələri</string>
+    <string name="food_companion_hint">Aktiv olduqda yeməyin və ya söhbətin son şəkli Bailian xidmətinə yenidən göndərilir. Əlavə ödəniş ola bilər. Qida təhlili bu seçim olmadan da işləyir.</string>
+    <string name="companion_replay">Lulinin mesajını yenidən göstər</string>
+</resources>

@@ -227,8 +227,9 @@ function constituentsFromWire(arr) {
 }
 
 /** @param {import('./models.js').FoodEntry} item */
-function itemToWire(item) {
+export function itemToWire(item) {
   const wire = {
+    entry_id: item.id,
     name: item.name,
     quantity_g: item.quantityG ?? null,
     calories: Math.round(item.calories),
@@ -265,7 +266,7 @@ function itemFromWire(wire, date, mealType, idGen) {
   // fallback (writer-zone wall clock, no offset), kept for 1.7-and-older docs.
   const instant = wallClockFromInstant(wire.timestamp);
   const entry = {
-    id: idGen(),
+    id: wire.entry_id ?? idGen(),
     name: wire.name,
     quantityG: wire.quantity_g ?? null,
     calories: wire.calories,
@@ -344,12 +345,14 @@ export function exportDiary({ entries, targets = {}, dateRange, notes = [], meal
       carbs_g: round1(target.carbsG),
       fat_g: round1(target.fatG),
     };
-    const remaining = {
+    // Preserve the numeric 1.x shape, marking days with no target explicitly.
+    const hasTarget = targetWire.calories > 0;
+    const remaining = hasTarget ? {
       calories: targetWire.calories - totals.calories,
       protein_g: round1(targetWire.protein_g - totals.protein_g),
       carbs_g: round1(targetWire.carbs_g - totals.carbs_g),
       fat_g: round1(targetWire.fat_g - totals.fat_g),
-    };
+    } : { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
 
     const mealOrder = [];
     for (const e of dayEntries) {
@@ -363,6 +366,7 @@ export function exportDiary({ entries, targets = {}, dateRange, notes = [], meal
     }));
 
     const day = { date, totals, targets: targetWire, remaining, meals, note: noteByDate.get(date) ?? null };
+    if (!hasTarget) day.target_unset = true;
     if (untrackedByDate.has(date)) {
       day.untracked = true;
       const kcal = untrackedByDate.get(date);
@@ -402,10 +406,16 @@ export function importDiary(doc, idGen = () => crypto.randomUUID()) {
 
   /** @type {import('./models.js').FoodEntry[]} */
   const entries = [];
+  const seen = new Set();
   for (const day of doc.days ?? []) {
     for (const meal of day.meals ?? []) {
       for (const item of meal.items ?? []) {
-        entries.push(itemFromWire(item, day.date, meal.type, idGen));
+        const entry = itemFromWire(item, day.date, meal.type, idGen);
+        if (typeof entry.id !== "string" || !/^[a-zA-Z0-9_:.-]{1,128}$/.test(entry.id) || seen.has(entry.id)) {
+          throw new UnsupportedFormatError("Invalid or duplicate diary entry ID");
+        }
+        seen.add(entry.id);
+        entries.push(entry);
       }
     }
   }

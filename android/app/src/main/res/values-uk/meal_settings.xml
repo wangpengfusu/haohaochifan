@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Перегляд · Не розпочато</string>
+    <string name="starter_adopt">Почати план</string>
+    <string name="starter_preview">Огляд тренування</string>
+    <string name="starter_today">Сьогодні пробне тренування</string>
+    <string name="bailian_data_usage">Bailian (Пекін) списує плату з вашого рахунку. Можуть передаватися фото й описи їжі, чати, інструкції та відповідні записи.</string>
+    <string name="food_companion_title">Костюми й історії про їжу від Luli</string>
+    <string name="food_companion_hint">Після ввімкнення останнє фото їжі або чату надсилається до Bailian повторно. Можлива додаткова плата. Аналіз харчування працює й без цієї опції.</string>
+    <string name="companion_replay">Знову показати повідомлення Luli</string>
+</resources>

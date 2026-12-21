@@ -514,7 +514,7 @@ fun AmbientBackground(
                 radius = TouchRadiusFraction * min(size.width, size.height),
                 heat = heat,
             )
-            if (shader != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
                 drawRect(shader.brushFor(wax, waxColors, waxAlpha, size, influence, contrast))
             } else {
                 drawSoftWax(

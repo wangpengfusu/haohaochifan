@@ -154,6 +154,9 @@ internal interface MealDao {
     suspend fun noteDates(start: String, end: String): List<String>
     @Upsert suspend fun put(row: MealRow)
     @Insert suspend fun receipt(receipt: MealReceipt)
+    @Query("""DELETE FROM meal_tasks WHERE stage='EATEN' AND NOT EXISTS
+        (SELECT 1 FROM food_entries WHERE id=meal_tasks.entryId)""")
+    suspend fun clearDeletedMeals()
     @Query("DELETE FROM meal_tasks") suspend fun clear()
     @Query("DELETE FROM meal_receipts") suspend fun clearReceipts()
 }

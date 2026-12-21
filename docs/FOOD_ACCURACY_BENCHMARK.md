@@ -15,8 +15,8 @@ python3 -B -m unittest discover -s docs/benchmarks/food_accuracy -p 'test_chines
 ```
 
 1. 采集前按菜谱、同锅餐划分 `cluster`，分组后锁定编号。参考表记录称量来源编号 `source`、复核人 `reviewer`、原始中文描述和口语份量回答。`served` 用上桌整份，`consumed` 用实吃份量。两者均填写热量 kcal 和三大营养素 g。保留用料、食用油、可食部、分餐和余量的原始称量记录供复核。
-2. 固定两次构建、模型、提示词、时区、图片和回答。两版本按编号各录一次纯照片 `photo`、纯文字 `text`、实吃确认 `confirmed`。每项填同结构的数值对象，例如 `{"calories":610,"protein_g":25,"carbs_g":70,"fat_g":22}`，或明确的失败原因 `timeout`、`parse_error`、`pending`、`abandoned`。模型输入仅使用原始餐食信息和预采集回答。
-3. 封存组改用 `--split blind`。比较实吃确认误差在 ±20% 内的餐数，失败计未达标，任一版的实吃结果缺行或为 `missing` 时整组无法通过。门槛为至少 60/80 餐达标且同餐净增至少 4 餐。报告包含每组失败、有效预测的绝对误差与偏差、逐餐结果、输入 SHA-256 和按餐配对自助抽样 2,000 次的净提升百分点 95% 区间。照片与文字单列。开发组和示例组只给统计。
+2. 固定两次构建、模型、提示词、时区、图片和回答。两版本按编号各录一次纯照片 `photo`、同一照片补充上桌份量回答 `portion`、纯文字 `text`、实吃确认 `confirmed`。每项填同结构的数值对象，例如 `{"calories":610,"protein_g":25,"carbs_g":70,"fat_g":22}`，或明确的失败原因 `timeout`、`parse_error`、`pending`、`abandoned`。模型输入仅使用原始餐食信息和预采集回答。
+3. 封存组改用 `--split blind`。比较实吃确认误差在 ±20% 内的餐数，失败计未达标，任一版的实吃结果缺行或为 `missing` 时整组无法通过。门槛为至少 60/80 餐达标且同餐净增至少 4 餐。报告包含每组失败、有效预测的绝对误差与偏差、逐餐结果、输入 SHA-256 和按餐配对自助抽样 2,000 次的净提升百分点 95% 区间。照片、补充份量和纯文字均按上桌整份单列，实吃确认按实际吃下的量评分。旧记录缺少补充份量步骤时计为 missing。开发组和示例组只给统计。
 4. [Android 固定回放](../android/app/src/test/java/app/chompass/data/IngredientSelectionTest.kt) 用六组各 20 个条件检查别名、转述、期限、撤销、证据与新词。独立的 120 条真实对话验收需另行封存和调用模型。
 
 ## Quick start

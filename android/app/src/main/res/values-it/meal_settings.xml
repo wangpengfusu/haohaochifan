@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Anteprima · Da avviare</string>
+    <string name="starter_adopt">Inizia piano</string>
+    <string name="starter_preview">Anteprima allenamento</string>
+    <string name="starter_today">Prova un allenamento oggi</string>
+    <string name="bailian_data_usage">Bailian (Pechino) addebita i costi sul tuo account. Può ricevere foto e descrizioni dei pasti, chat, istruzioni e dati pertinenti.</string>
+    <string name="food_companion_title">Costumi e storie di cibo di Luli</string>
+    <string name="food_companion_hint">Se attiva, l’opzione reinvia a Bailian l’ultima foto del pasto o della chat e può comportare costi extra. L’analisi nutrizionale funziona anche senza.</string>
+    <string name="companion_replay">Mostra di nuovo il messaggio di Luli</string>
+</resources>

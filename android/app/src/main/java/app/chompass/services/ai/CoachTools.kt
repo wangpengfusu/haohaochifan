@@ -1,6 +1,8 @@
 package app.chompass.services.ai
 
 import app.chompass.data.PreferencesStore
+import app.chompass.data.planHistory
+import kotlinx.coroutines.flow.first
 import app.chompass.data.withFoodRead
 import app.chompass.data.DiarySummary
 import app.chompass.models.BodyFatEntry
@@ -163,9 +165,20 @@ class CoachTools(
             val day = food.timestamp.atZone(zone).toLocalDate().toString()
             daily[day] = (daily[day] ?: 0) + food.calories
         }
+        val history = diary?.planHistory?.first()
+        val profile = diary?.userProfile?.first()
+        val journal = diary?.goalJournal?.first().orEmpty()
         val arr = JSONArray()
         for ((day, kcal) in daily) {
-            arr.put(JSONObject().apply { put("date", day); put("kcal", kcal) })
+            val target = history?.targetsOn(LocalDate.parse(day), today, profile, journal)?.targets
+            arr.put(JSONObject().apply {
+                put("date", day)
+                put("kcal", kcal)
+                if (target != null && target.calories > 0) {
+                    put("target_kcal", target.calories)
+                    put("remaining_kcal", target.calories - kcal)
+                }
+            })
         }
         val complete = daily.filterKeys { runCatching { LocalDate.parse(it) }.getOrNull()?.let { d -> d < today } == true }
         val avg = if (complete.isEmpty()) JSONObject.NULL else complete.values.sum() / complete.size

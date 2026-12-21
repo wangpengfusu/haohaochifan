@@ -8,8 +8,7 @@
 - **No analytics** - No usage tracking, crash analytics, or telemetry SDKs are bundled.
 - **No accounts** - There is no sign-in or central user database. Optional **user-hosted sync** (WebDAV / sync JSON) is configured by you against your own server; 好好吃饭 does not operate a sync backend.
 - **Local storage** - Food logs, weight history, profile, and Coach chat are stored on your device (or in the browser for the PWA).
-- **Bring your own AI key** - API keys are encrypted at rest on your device before storage. AI requests go from your device to the provider you choose, not through a 好好吃饭 server. What each feature sends is listed in [AI data sharing by feature](#ai-data-sharing-by-feature).
-- **On-Device (Private)** - On Android, optional Gemma 4 is the **only fully private configuration**: food analysis, "What if?", and goal estimates run on the device and nothing is uploaded for those paths.
+- **Bring your own Bailian key** — Android and the PWA connect directly to Alibaba Cloud Bailian (Beijing). Model usage is charged to the account associated with your key. The optional image request for Luli costumes and food stories is off by default. See [AI data sharing by feature](#ai-data-sharing-by-feature).
 
 ## API keys
 
@@ -18,7 +17,7 @@
 | **Android** | EncryptedSharedPreferences with an AES-256 master key in the Android Keystore. The keychain file is excluded from cloud backup and device transfer. |
 | **PWA** | Web Crypto AES-GCM with a non-extractable wrapping key; ciphertext is kept in IndexedDB. |
 
-Keys are decrypted in memory when you use AI features, then sent only to the provider you configure. Encryption protects keys at rest on disk. It does not protect against malware, a rooted/jailbroken device, or a compromised browser page that can run as the app.
+Keys are decrypted in memory when you use AI features, then sent to Bailian for authentication. Encryption protects keys at rest on disk. It does not protect against malware, a rooted/jailbroken device, or a compromised browser page that can run as the app.
 
 Clearing app data (Android) or site data (browser) removes stored keys. Reinstalling the Android app after a Keystore mismatch can also wipe keys.
 
@@ -41,7 +40,7 @@ The app stores locally:
 
 | Feature | What is sent | Where |
 |---------|----------------|-------|
-| AI features (see [AI data sharing by feature](#ai-data-sharing-by-feature)) | Food photos, meal text, chat context, profile, and diary totals, depending on the feature | Your configured AI provider |
+| AI features (see [AI data sharing by feature](#ai-data-sharing-by-feature)) | Food photos, meal text, chat context, profile, and diary totals, depending on the feature | Alibaba Cloud Bailian (Beijing) |
 | Barcode scan | Scanned barcode. When Open Food Facts has a front product photo, it is also fetched from Open Food Facts' image CDN for display on your device | Open Food Facts public API / image CDN |
 | Offline barcode packs (Android) | Nothing about your scans. A one-off download fetches a static pack file (barcode → name, brand, per-100g macros) from the upstream Codeberg releases — only when you tap Download in Settings → Food & Entry → Offline product data, Wi-Fi-only by default. Scans themselves never query anywhere new | Codeberg release assets |
 | Packaged-product search (Android) | The product or brand search string you type, while Open Food Facts search is on (on by default; switch it off in Settings or on the Add Food sheet's databases heading). Query only, never diary data | Open Food Facts public API |
@@ -50,7 +49,7 @@ The app stores locally:
 | Voice entry (cloud STT providers) | The recorded audio clip, only when you select Whisper / Gemini / Deepgram / AssemblyAI in Settings | Your configured STT provider. **Default voice input is on-device and sends nothing.** |
 | Health Connect | Nutrition, weight, body fat, height (write); bone mass, body water, lean body mass, sleep, resting heart rate, hydration, steps, energy (read) if you enable sync | Google Health Connect **on-device** (Android 14+: system module; Android 13 and lower: optional Play Store APK). No 好好吃饭 cloud. |
 | User-hosted sync | Sync document (diary, metrics, water, favorites, recipes; not API keys or food photos) | WebDAV URL you configure |
-| App update check | Nothing app-specific: one anonymous request for the latest release tag, compared locally. Runs at app start and when you open Settings → About | 好好吃饭 GitHub releases API |
+| App update check | Nothing app-specific: an anonymous check for releases in your update channel, compared locally. Runs at app start and when you open Settings → About | 好好吃饭 GitHub releases API |
 
 Optional **Health Connect background sync** (off by default, requires an explicit background-read permission) only reads from Health Connect on-device on a periodic schedule; it sends nothing off the device. User-hosted WebDAV sync runs when you tap **Sync now**, or optionally once per day when you open the app if you enable **Sync on open**. The Android local backup option writes a sync document without photo refs as `Chompass-sync.json` in a folder you choose; depending on the provider you pick, that folder can be on this device or in a cloud service, and that provider may upload the diary. It writes on demand or once per day when you open the app and does not import the file.
 
@@ -59,22 +58,19 @@ On Android 14+, Health Connect is a system/Mainline module. 好好吃饭 never r
 
 ## AI data sharing by feature
 
-好好吃饭 routes all AI features to the provider you choose in **Settings → AI Provider**. With a **cloud provider** (Gemini, OpenAI, Anthropic, xAI, OpenRouter, Together AI, Groq, Hugging Face, Fireworks, DeepInfra, Mistral, Ollama pointed at a remote server, or a custom OpenAI-compatible endpoint), the following data leaves your device when you use each feature:
+The current Android and PWA food and chat flows use Alibaba Cloud Bailian in Beijing. A connection test sends a short text request. Turning off AI features in Settings disables food analysis and coach requests. You can still log meals manually.
 
-| Feature | What is sent to the cloud provider |
-|---------|-------------------------------------|
-| Food analysis (photo or note) | The food photo(s) and/or meal text you submit |
-| "What if?" meal impact | The meal being reviewed, today's logged diary totals before/after, and your profile |
-| Coach chat | Your message, chat history, your profile, and recent food/weight/body-fat logs the Coach reads to answer |
-| AI goal estimation (onboarding plan, Settings → Recalculate, weekly Adaptive Goals) | Your profile (gender, age, weight, height, body fat, activity, goal, diet mode) and logged food/weight trends |
-| Optional nutrient goals | Your profile |
-| Gemini Google Search (if enabled) | The AI request context is additionally sent to Google Search |
+| Feature | What is sent to Bailian |
+|---------|--------------------------|
+| Food analysis | Submitted food photos or text, potentially including your custom instructions |
+| Menu recognition | The menu image and instructions for transcribing dishes and prices |
+| Luli costume and origin story (off by default) | If enabled in AI settings, a separate request sends the last photo from a meal analysis or chat message. It may incur additional charges. Nutrition estimation works independently. |
+| "What if?" meal impact | The meal being reviewed, diary totals and your profile |
+| Coach chat | Your message and attached image, relevant conversation history, selected memories, custom instructions, profile and recent logs as needed |
+| AI goal estimation | Profile, food and weight trends, and any custom instructions |
+| Optional nutrient goals | Profile information |
 
-Your API key goes only to the provider you configured; 好好吃饭 has no server in between. Providers' own privacy policies govern how they store or train on data you send them.
-
-**On-device Gemma 4 (Android) is the only fully private configuration.** Food analysis, "What if?", and goal estimates run on your phone and nothing is uploaded for those paths. Coach, meal ingredient breakdown, and grounded entry are not available on-device yet. The model file itself is downloaded from Hugging Face, a third-party host.
-
-If you enable the **Fallback Provider** setting, failed requests are retried with a second provider, and the same data goes to whichever provider actually answers. Local Ollama (localhost) sends requests to your own machine, not a cloud provider.
+Bailian processes requests under its service terms. A setting to save a meal photo locally controls retention on your device. Choosing to analyze the photo sends it to Bailian regardless of local retention. Exported backups may include saved photos and conversation images. Keep a copy only where you intend to share that information.
 
 ## Meal sharing
 

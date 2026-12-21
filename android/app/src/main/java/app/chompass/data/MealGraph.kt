@@ -82,16 +82,16 @@ internal data class MealComparison(val rows: List<MealSample>, val used: Boolean
     private val modify = known.filter { it.remove }
     private val directDone = direct.count { it.outcome == "done" }
     private val modifyDone = modify.count { it.outcome == "done" }
-    private val unknown = rows.count { it.outcome == "unknown" }
-    private val external = rows.count { it.outcome == "external" }
+    val unknown = rows.count { it.outcome == "unknown" }
+    val external = rows.count { it.outcome == "external" }
     private fun enough(group: List<MealSample>) = group.size >= 4 &&
         group.map { it.date.minusDays(it.date.dayOfWeek.value - 1L) }.distinct().size >= 2
     val eligible = enough(direct) && enough(modify) && directDone * modify.size > modifyDone * direct.size &&
         modify.any { it.reason == "forgot" || it.reason == "hard" }
     val key = "${direct.size}-$directDone-${modify.size}-$modifyDone-${known.maxOfOrNull { it.date }}"
-    private fun ratio(done: Int, total: Int) = if (total == 0) "暂无" else "$done/$total"
-    val summary = "近 28 天加班晚餐 · 汤面\n免备注照做 ${ratio(directDone, direct.size)} · " +
-        "需备注 ${ratio(modifyDone, modify.size)} · 未知 $unknown · 门店原因 $external"
+    private fun ratio(done: Int, total: Int) = if (total == 0) "—" else "$done/$total"
+    val directRatio = ratio(directDone, direct.size)
+    val modifyRatio = ratio(modifyDone, modify.size)
 
     fun available(state: CoachMemoryState) = eligible && state.mealDecision == key && !used && state.mealTrial != null
 }

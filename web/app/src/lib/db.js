@@ -514,6 +514,7 @@ export const profile = {
  * @property {string[]} [caffeineQuickKinds] Diary caffeine +1 chips (unset = coffee/tea/energy)
  * @property {string[]} [nicotineQuickKinds] Diary nicotine +1 chips (unset = cigarette/vape/pouch)
  * @property {OptionalNutrientGoals} [optionalNutrientGoals]
+ * @property {boolean} [foodCompanionEnabled] Send the last image separately for an optional Luli costume and origin story
  * @property {string} [userContext]
  * @property {boolean} [aiFallbackEnabled]
  * @property {string} [fallbackAiProvider]
@@ -563,6 +564,7 @@ export const DEFAULT_PREFS = /** @type {AppPrefs} */ ({
   showNotes: ANDROID_PREF_DEFAULTS.showNotes,
   coachTabEnabled: true,
   aiFeaturesEnabled: true,
+  foodCompanionEnabled: false,
   allowInsecureHttp: ANDROID_PREF_DEFAULTS.allowInsecureHttp,
   calorieGaugeMode: "static",
   calorieGaugeFullCredit: false,

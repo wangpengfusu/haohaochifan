@@ -4976,6 +4976,8 @@ fitness-plan-view { display: block; }
 .fitness-overview > p { color: #f0d097; font-weight: 700; font-size: 12px; margin-bottom: 4px; }
 .fitness-overview h2 { position: relative; max-width: 72%; min-height: 32px; font-size: clamp(21px,4vw,33px); line-height: 1.2; overflow-wrap: anywhere; }
 .fitness-overview > img { position: absolute; z-index: -1; right: 12px; top: 2px; width: clamp(74px,24%,124px); transform: rotate(-8deg); filter: drop-shadow(0 6px 7px #13271f48); }
+.fitness-overview__adopt { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 14px; }
+.fitness-overview__adopt button { background: #d7f5c4; color: #20392f; flex-shrink: 0; }
 .fitness-overview__metrics { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #f4fae62b; background: #1b322aca; border-radius: 13px; margin-top: 12px; }
 .fitness-overview__metrics button { background: transparent; border: 0; position: relative; color: #d7e1d0; padding: 8px 10px; text-align: left; font-size: 12px; cursor: pointer; }
 .fitness-overview__metrics button:hover { background: #f4fae616; }
@@ -5228,55 +5230,108 @@ coach-view:has([data-attachment]) .coach-log { margin-bottom: 11rem; }
 
 /* Luli speaks from a dedicated module above the conversation. */
 food-companion {
-  display: flex;
-  align-items: center;
-  gap: 9px;
+  position: relative;
+  display: grid;
+  grid-template-rows: 0fr;
+  flex: none;
   min-width: 0;
-  padding: 7px 9px;
-  margin-bottom: 9px;
-  border-radius: 17px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--line);
+  z-index: 2;
+  transition: grid-template-rows 180ms ease;
 }
-.food-companion__avatar { position: relative; width: 66px; height: 57px; flex: 0 0 66px; display: grid; place-items: center; animation: companion-sway 4s ease-in-out infinite; }
+food-companion[speaking] { grid-template-rows: 1fr; }
+.food-companion__wrap {
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  opacity: 0;
+  transition: visibility 180ms, opacity 180ms ease;
+}
+food-companion[speaking] .food-companion__wrap { visibility: visible; opacity: 1; }
+.food-companion__frame {
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 7px 9px 7px 56px;
+  border-radius: 21px;
+  background: var(--surface);
+}
+.food-companion__replay {
+  position: absolute;
+  z-index: 1;
+  left: 2px;
+  top: max(0px, 50% - 29px);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.food-companion__avatar { position: relative; width: 33px; height: 28.5px; }
 .food-companion__avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .food-companion__origin {
+  --speech-bg: color-mix(in srgb, var(--nav-pill) 65%, var(--bg-elevated));
   position: relative;
-  flex: 1;
-  min-width: 0;
-  padding: 7px 9px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 88%, var(--text) 12%);
-  font-size: 12px;
-  line-height: 1.45;
+  padding: 6px 13px;
+  border-radius: 16px;
+  background: var(--speech-bg);
+  font-size: 14px;
+  line-height: 20px;
   color: var(--text);
   overflow-wrap: anywhere;
 }
 .food-companion__origin::before {
   content: '';
   position: absolute;
-  left: -6px;
+  left: -7px;
   top: calc(50% - 5px);
   border-top: 5px solid transparent;
   border-bottom: 5px solid transparent;
-  border-right: 6px solid color-mix(in srgb, var(--bg) 88%, var(--text) 12%);
+  border-right: 7px solid var(--speech-bg);
 }
 .food-companion__origin p { margin: 0; }
-.food-companion__hood{position:absolute;left:14px;right:14px;top:2px;height:19px;border:2px solid #826449;background:var(--hood);border-radius:60% 60% 15% 15%;box-shadow:0 4px 0 #9db16a}
+.food-companion__hood {
+  position: absolute;
+  left: 7px;
+  top: 1px;
+  width: 38px;
+  height: 19px;
+  transform: scale(.5);
+  transform-origin: top left;
+  border: 2px solid #826449;
+  background: var(--hood);
+  border-radius: 60% 60% 15% 15%;
+  box-shadow: 0 4px 0 #9db16a;
+}
 .food-companion__hood[data-shape=bun]:after{content:'•••';position:absolute;inset:0;text-align:center;color:#fff1c9;letter-spacing:4px;font-size:12px}
 .food-companion__hood[data-shape=bowl]{border-radius:10% 10% 50% 50%;box-shadow:0 -3px 0 #e5c69c}
 .food-companion__hood[data-shape=round]{border-radius:50%;height:24px;top:-1px;box-shadow:none}
 .food-companion__hood[data-shape=leaf]{border-radius:90% 10% 80% 20%;box-shadow:none}
 .food-companion__hood[data-shape=slice]{clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0;height:25px;top:-2px;box-shadow:none}
 .welcome-view__mascot img { display: block; max-width: 100%; height: auto; }
-@keyframes companion-sway{0%,100%{transform:rotate(-2deg) translateY(1px)}50%{transform:rotate(2deg) translateY(-2px)}}
-@media(prefers-reduced-motion:reduce){.food-companion__avatar{animation:none}}
+@media (prefers-reduced-motion: no-preference) {
+  food-companion[speaking] .food-companion__avatar { animation: companion-nod 460ms ease-in-out; }
+}
+@keyframes companion-nod {
+  42% { transform: rotate(-8deg); }
+  75% { transform: rotate(4deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  food-companion, .food-companion__wrap { transition: none; }
+}
 /* Let chat fill the available screen below the compact companion. */
 main.view:has(coach-view){max-width:none;width:100%;box-sizing:border-box}
 coach-view{display:flex;flex-direction:column;min-height:calc(100dvh - var(--chrome-bottom) - 5rem)}
-coach-view>.coach-log{flex:1;align-content:start}
-coach-view > food-companion { flex: 0 0 auto; position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 2; }
-coach-view>.coach-input{left:calc(var(--rail-w) + 1rem);right:1rem}
+coach-view .coach-conversation { display: contents; }
+coach-view .coach-log { flex: 1; align-content: start; }
+coach-view > food-companion[speaking] { position: sticky; top: max(8px, env(safe-area-inset-top)); }
+coach-view .coach-log > :first-child {
+  margin-left: 52px;
+  max-width: min(85%, calc(100% - 52px));
+}
+coach-view .coach-input { left: calc(var(--rail-w) + 1rem); right: 1rem; }
 
 /* Weekly review */
 .fitness-plan-view .week-entry {

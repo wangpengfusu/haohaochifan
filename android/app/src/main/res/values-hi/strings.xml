@@ -2119,11 +2119,11 @@
         <item quantity="other">डिवाइस पर %1$d भोजन भरें?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
-        <item quantity="one">आज की 1 प्रविष्टि भी अपडेट करें</item>
+        <item quantity="one">आज की %1$d प्रविष्टि भी अपडेट करें</item>
         <item quantity="other">आज की %1$d प्रविष्टियाँ भी अपडेट करें</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
-        <item quantity="one">1 प्रविष्टि भरी गई</item>
+        <item quantity="one">%1$d प्रविष्टि भरी गई</item>
         <item quantity="other">%1$d प्रविष्टियाँ भरी गईं</item>
     </plurals>
     <string name="fill_gaps_empty">अभी कुछ भी गुम नहीं है</string>

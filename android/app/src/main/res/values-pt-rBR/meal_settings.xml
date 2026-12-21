@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Prévia · Não iniciado</string>
+    <string name="starter_adopt">Iniciar plano</string>
+    <string name="starter_preview">Prévia do treino</string>
+    <string name="starter_today">Experimente um treino hoje</string>
+    <string name="bailian_data_usage">O Bailian (Pequim) cobra na sua conta. Fotos e descrições das refeições, conversas, instruções e registros relevantes podem ser enviados.</string>
+    <string name="food_companion_title">Fantasias e histórias de comida da Luli</string>
+    <string name="food_companion_hint">Ao ativar, a última foto da refeição ou do chat é reenviada ao Bailian e pode gerar cobrança extra. A análise nutricional funciona com a opção desativada.</string>
+    <string name="companion_replay">Mostrar a mensagem da Luli novamente</string>
+</resources>

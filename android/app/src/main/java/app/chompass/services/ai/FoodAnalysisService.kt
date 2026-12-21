@@ -154,8 +154,7 @@ class FoodAnalysisService(
     internal var goalTierOverrideForTest: GoalRecalcTier? = null
 
     fun updateFoodCompanion(imageBytes: ByteArray, profileOverride: AiProfile? = null) {
-        FoodCompanionStore.update {
-            if (prefs?.aiFeaturesEnabled?.first() == false) return@update null
+        FoodCompanionStore.update(allowed = { prefs?.foodCompanionAllowed() == true }) {
             FoodCompanion.parse(callAi(FoodCompanion.PROMPT, imageBytes,
                 op = "foodCompanion", reportPhases = false, profileOverride = profileOverride))
         }

@@ -212,22 +212,28 @@ private fun UpdateRow(
         )
         is AndroidUpdateState.Available -> AboutRow(
             icon = Icons.Filled.SystemUpdate,
-            label = stringResource(R.string.about_update_available),
+            label = stringResource(if (state.preview) R.string.about_preview_available else R.string.about_update_available),
             subtitle = stringResource(R.string.about_update_details_format, state.current, state.latest),
             showDot = true,
             onClick = {
                 ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AndroidUpdateChecker.RELEASES_URL)))
             }
         )
+        is AndroidUpdateState.NoRelease -> AboutRow(
+            icon = Icons.Filled.Sync,
+            label = stringResource(if (state.preview) R.string.about_no_preview else R.string.about_no_stable),
+            subtitle = stringResource(R.string.about_version_format, state.current),
+            onClick = onRefresh
+        )
         is AndroidUpdateState.Failed -> AboutRow(
             icon = Icons.Filled.Sync,
-            label = stringResource(R.string.about_check_updates),
+            label = stringResource(R.string.about_update_failed),
             subtitle = stringResource(R.string.about_version_format, state.current),
             onClick = onRefresh
         )
         is AndroidUpdateState.UpToDate -> AboutRow(
             icon = Icons.Filled.CheckCircle,
-            label = stringResource(R.string.about_app_version),
+            label = stringResource(R.string.about_up_to_date),
             trailing = {
                 Text(
                     state.current,

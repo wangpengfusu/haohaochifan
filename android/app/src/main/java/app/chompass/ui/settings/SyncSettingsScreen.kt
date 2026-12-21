@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,7 @@ fun SyncSettingsScreen(
     var syncMessage by remember { mutableStateOf<String?>(null) }
     var localBackupMessage by remember { mutableStateOf<String?>(null) }
     val activityContext = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -62,11 +64,11 @@ fun SyncSettingsScreen(
         lastSyncAt = container.prefs.lastSyncAt.first()
         syncMessage = when (container.prefs.syncPendingReason.first()) {
             null -> null
-            "missing_etag", "weak_or_invalid_etag" -> activityContext.getString(R.string.sync_error_strong_etag)
-            "conflict" -> activityContext.getString(R.string.sync_error_conflict_persisted)
-            "invalid_document" -> activityContext.getString(R.string.sync_error_remote_invalid)
-            "local_changes" -> activityContext.getString(R.string.sync_pending_local_changes)
-            else -> activityContext.getString(R.string.error_webdav_sync_failed)
+            "missing_etag", "weak_or_invalid_etag" -> resources.getString(R.string.sync_error_strong_etag)
+            "conflict" -> resources.getString(R.string.sync_error_conflict_persisted)
+            "invalid_document" -> resources.getString(R.string.sync_error_remote_invalid)
+            "local_changes" -> resources.getString(R.string.sync_pending_local_changes)
+            else -> resources.getString(R.string.error_webdav_sync_failed)
         }
         localFolderName = if (container.prefs.localBackupTreeUri.first().isNotBlank()) {
             container.prefs.localBackupFolderName.first()
@@ -87,7 +89,7 @@ fun SyncSettingsScreen(
             activityContext.contentResolver.takePersistableUriPermission(uri, flags)
         }.isSuccess
         if (!granted) {
-            localBackupMessage = activityContext.getString(R.string.settings_local_backup_folder_failed)
+            localBackupMessage = resources.getString(R.string.settings_local_backup_folder_failed)
             return@rememberLauncherForActivityResult
         }
         scope.launch {
@@ -102,7 +104,7 @@ fun SyncSettingsScreen(
                 }
             }
             localFolderName = name
-            localBackupMessage = activityContext.getString(R.string.settings_local_backup_saved)
+            localBackupMessage = resources.getString(R.string.settings_local_backup_saved)
         }
     }
 
@@ -116,14 +118,14 @@ fun SyncSettingsScreen(
                     ?: ""
                 when (val result = container.syncRepository.importDocumentJson(text)) {
                     is SyncRepository.SyncResult.Success ->
-                        syncMessage = activityContext.getString(R.string.import_sync_success)
+                        syncMessage = resources.getString(R.string.import_sync_success)
                     is SyncRepository.SyncResult.Failed ->
-                        syncMessage = activityContext.getString(R.string.import_sync_failed, result.message)
+                        syncMessage = resources.getString(R.string.import_sync_failed, result.message)
                 }
             }.onFailure { t ->
-                syncMessage = activityContext.getString(
+                syncMessage = resources.getString(
                     R.string.import_sync_failed,
-                    t.localizedMessage ?: activityContext.getString(R.string.error_unknown),
+                    t.localizedMessage ?: resources.getString(R.string.error_unknown),
                 )
             }
         }
@@ -153,7 +155,7 @@ fun SyncSettingsScreen(
                     container.prefs.setWebDavUrl(normalized)
                     container.prefs.setWebDavUsername(webDavUsername)
                     container.keyStore.setWebDavPassword(webDavPassword)
-                    syncMessage = activityContext.getString(R.string.settings_webdav_saved)
+                    syncMessage = resources.getString(R.string.settings_webdav_saved)
                 }
             },
             onWebDavAutoSyncChange = { enabled ->
@@ -177,12 +179,12 @@ fun SyncSettingsScreen(
                             fileName = "好好吃饭-sync.json",
                             content = content,
                             mimeType = "application/json",
-                            chooserTitle = activityContext.getString(R.string.export_sync_title),
+                            chooserTitle = resources.getString(R.string.export_sync_title),
                         )
                     }.onFailure { t ->
-                        syncMessage = activityContext.getString(
+                        syncMessage = resources.getString(
                             R.string.export_sync_failed,
-                            t.localizedMessage ?: activityContext.getString(R.string.error_unknown),
+                            t.localizedMessage ?: resources.getString(R.string.error_unknown),
                         )
                     }
                 }

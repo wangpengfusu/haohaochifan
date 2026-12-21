@@ -42,21 +42,12 @@ internal class DataFileActions(private val container: AppContainer, private val 
                     container.prefs.setMealCatalog(merged)
                     CurrentMealCatalog.value = merged
                 }
-                // Restore archived photo bytes before persisting; refs missing
-                // from the ZIP import without a photo.
-                val entriesToImport = if (archive != null && result.photosByEntryId.isNotEmpty()) {
-                    val photoBytes = archive.second
-                    result.entries.map { entry ->
-                        val bytesForRef = result.photosByEntryId[entry.id.toString()]
-                            ?.firstNotNullOfOrNull { ref -> photoBytes[ref] }
-                        if (bytesForRef == null) entry
-                        else container.imageStore.storeBytes(bytesForRef, entry.id)
-                            ?.let { fn -> entry.copy(imageFilename = fn) }
-                            ?: entry
-                    }
-                } else result.entries
-                val imported = if (entriesToImport.isEmpty()) 0
-                    else container.foodRepository.importEntries(entriesToImport)
+                // Check IDs inside the diary lock before installing any ZIP images.
+                val imported = container.foodRepository.importEntries(result.entries) { entry ->
+                    result.photosByEntryId[entry.id.toString()]
+                        ?.firstNotNullOfOrNull { ref -> archive?.second?.get(ref) }
+                        ?.let { container.imageStore.storeBytes(it, entry.id) }
+                }
                 if (result.untrackedDates.isNotEmpty()) {
                     val existing = container.prefs.untrackedDays.first().toMutableSet()
                     val kcal = container.prefs.untrackedKcalByDay.first().toMutableMap()

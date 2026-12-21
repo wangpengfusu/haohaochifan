@@ -77,6 +77,19 @@ class AiFeaturesGateTest {
   """.trimIndent()
 
     @Test
+    fun companionRequiresBothExplicitOptInAndMasterSwitch() = runBlocking {
+        assertEquals(false, prefs.foodCompanionAllowed())
+        try {
+            prefs.setFoodCompanionEnabled(true)
+            assertTrue(prefs.foodCompanionAllowed())
+            prefs.setAiFeaturesEnabled(false)
+            assertEquals(false, prefs.foodCompanionAllowed())
+        } finally {
+            prefs.setFoodCompanionEnabled(false)
+        }
+    }
+
+    @Test
     fun aiFeaturesEnabled_defaultsTrue_andPersists() = runBlocking {
         assertTrue(prefs.aiFeaturesEnabled.first())
 

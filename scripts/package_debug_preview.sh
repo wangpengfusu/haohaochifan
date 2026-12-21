@@ -117,12 +117,17 @@ run_check offline-manifest node web/offline-manifest.mjs --check
 run_check browser-data-offline node tools/ui-tests/data-offline-browser.mjs
 run_check browser-memory node tools/ui-tests/coach-memory-graph-browser.mjs
 run_check browser-tests node tools/ui-tests/coach-photo-browser.mjs
-run_check android-tests "$gradle" --project-dir android --offline --no-daemon :app:testDebugUnitTest --rerun
+# Full history gives each fast-forward a strictly larger code, including same-day builds.
+[[ "$(git --no-pager rev-parse --is-shallow-repository)" == false ]] || fail "Preview builds need full Git history."
+preview_code=$((1000000 + $(git --no-pager rev-list --count HEAD)))
+preview_property="-PpreviewVersionCode=$preview_code"
+run_check android-lint "$gradle" "$preview_property" --project-dir android --offline --no-daemon :app:lintDebug
+run_check android-tests "$gradle" "$preview_property" --project-dir android --offline --no-daemon :app:testDebugUnitTest --rerun
 grep -qx '> Task :app:testDebugUnitTest' "$logs/android-tests.log" ||
   fail "The Android test task did not run. See $logs/android-tests.log."
 require_frozen_source
 
-run_check android-build "$gradle" --project-dir android --offline --no-daemon :app:assembleDebug
+run_check android-build "$gradle" "$preview_property" --project-dir android --offline --no-daemon :app:assembleDebug
 build_config=android/app/build/generated/source/buildConfig/debug/app/chompass/BuildConfig.java
 for key in GEMINI_API_KEY JEV_API_KEY; do
   grep -Eq "[[:space:]]$key[[:space:]]*=[[:space:]]*\"\"[[:space:]]*;" "$build_config" ||
@@ -145,7 +150,7 @@ cp "$apk" "$staging/$apk_name"
 run_check apk-signature "$build_tools/apksigner" verify --verbose --print-certs "$staging/$apk_name"
 run_check apk-badging "$build_tools/aapt" dump badging "$staging/$apk_name"
 run_check apk-alignment "$build_tools/zipalign" -c -P 16 -v 4 "$staging/$apk_name"
-run_check apk-metadata "$schema_python" -B - "$source_sha" "$staging" "$logs" "$apk_name" <<'PY'
+run_check apk-metadata "$schema_python" -B - "$source_sha" "$staging" "$logs" "$apk_name" "$preview_code" <<'PY'
 import hashlib
 import json
 import re
@@ -156,7 +161,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-sha, staging_path, logs_path, apk_name = sys.argv[1:]
+sha, staging_path, logs_path, apk_name, preview_code = sys.argv[1:]
 staging = Path(staging_path)
 logs = Path(logs_path)
 apk = staging / apk_name
@@ -178,6 +183,7 @@ badging = (logs / "apk-badging.log").read_text()
 package = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
 min_sdk = re.search(r"^sdkVersion:'(\d+)'", badging, re.M)
 require(package and package[1] == "app.chompass.debug" and package[3].endswith("-debug"), "Unexpected debug APK package.")
+require(package[2] == preview_code, "Preview version code mismatch.")
 require(min_sdk is not None, "APK minimum SDK is missing.")
 
 with zipfile.ZipFile(apk) as archive:
@@ -218,6 +224,7 @@ summary = {
     "zip_alignment_16_kib": "passed",
     "signature_v2": "passed",
     "debug_build_config_api_keys_empty": True,
+    "android_lint": "passed",
     "android_jvm": {"suites": len(suites), "timezone": "UTC", **counts},
     "web_tests": "passed",
     "typescript": "passed",

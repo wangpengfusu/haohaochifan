@@ -50,7 +50,7 @@ const dateLabel = date => {
   return Number(month) + " 月 " + Number(day) + " 日";
 };
 
-function welcomePlan(schedule) {
+export function welcomePlan(schedule) {
   return schedule.versions.filter(v => !v.validTo).at(-1)?.source === "welcome";
 }
 

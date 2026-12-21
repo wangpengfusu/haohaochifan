@@ -15,15 +15,15 @@ import kotlin.math.roundToInt
  * See [docs/CALCULATION_METHODS.md].
  */
 object CalorieSafety {
-    const val ABSOLUTE_FLOOR_KCAL = 1_200
-    const val PARSER_CEILING_KCAL = 6_000
+    const val ABSOLUTE_FLOOR_KCAL = PlanNutrition.MIN_KCAL
+    const val PARSER_CEILING_KCAL = PlanNutrition.MAX_KCAL
     const val ADULT_MIN_AGE = 18
     private const val AUTO_TDEE_CEILING_MULT = 1.5
 
     /** Bounds for a hand-entered calorie target: manual pins are not CAL-SAFE clamped, so the
      *  picker spans the parser envelope rather than the auto floor/ceiling. Saving under the
      *  auto floor still asks for confirmation. */
-    val MANUAL_TARGET_RANGE_KCAL = ABSOLUTE_FLOOR_KCAL..PARSER_CEILING_KCAL
+    val MANUAL_TARGET_RANGE_KCAL = PlanNutrition.CALORIE_RANGE
 
     fun floorKcal(bmr: Double): Int = max(bmr.roundToInt(), ABSOLUTE_FLOOR_KCAL)
 

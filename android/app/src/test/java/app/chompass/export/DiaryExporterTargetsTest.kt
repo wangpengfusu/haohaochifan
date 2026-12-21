@@ -1,5 +1,7 @@
 package app.chompass.export
 
+import app.chompass.models.MacroPlanResolver
+import app.chompass.models.PlanNutrition
 import app.chompass.models.FoodEntry
 import app.chompass.models.FoodSource
 import app.chompass.models.GoalJournalEntry
@@ -136,7 +138,38 @@ class DiaryExporterTargetsTest {
     }
 
     @Test
-    fun nullProfileExportsZeroTargetsEvenWithAJournal() {
+    fun approvedPlanExportsWithoutProfileAndOldExtremeTargetsRemainInactive() {
+        val nutrition = PlanNutrition(2000, 120, 245, 60, "test", today.toString())
+        val resolve = { date: LocalDate -> MacroPlanResolver.diaryTargets(emptyList(), null, date, today, nutrition) }
+        val yesterday = today.minusDays(1)
+        val (_, content) = DiaryExporter.build(
+            entries = listOf(entry(yesterday, 600), entry(today, 600)),
+            start = yesterday, end = today, format = DiaryFormat.JSON,
+            profile = null, mealDisplay = { it }, resolveTargets = resolve,
+        ) ?: error("expected export")
+        val days = Json.parseToJsonElement(content).jsonObject["days"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("true", days[0]["target_unset"].toString())
+        assertEquals("0", days[0]["remaining"]!!.jsonObject["calories"].toString())
+        assertEquals("2000", days[1]["targets"]!!.jsonObject["calories"].toString())
+        assertEquals("1400", days[1]["remaining"]!!.jsonObject["calories"].toString())
+        val invalid = nutrition.copy(calories = 100, proteinG = 5, carbsG = 11, fatG = 4)
+        assertEquals(0, MacroPlanResolver.diaryTargets(emptyList(), null, today, today, invalid).targets.calories)
+    }
+
+    @Test
+    fun pastJournalWinsOverTemporaryNutritionButTodayUsesLiveTargets() {
+        val day = today.minusDays(1)
+        val nutrition = PlanNutrition(2000, 120, 245, 60, "test", day.toString())
+        val history = listOf(journalEntry(day, 2100, 150, 160, 78))
+        fun resolve(asOf: LocalDate) = MacroPlanResolver.diaryTargets(
+            history, profile(cyclePlan()), day, asOf, nutrition, temporary = true,
+        ).targets.calories
+        assertEquals(2100, resolve(today))
+        assertEquals(2000, resolve(day))
+    }
+
+    @Test
+    fun nullProfileExportsFrozenJournalTargets() {
         val journal = listOf(journalEntry(LocalDate.of(2026, 7, 23), 2100, 150, 160, 78))
         val (_, content) = DiaryExporter.build(
             entries = listOf(entry(LocalDate.of(2026, 7, 23), 1800)),

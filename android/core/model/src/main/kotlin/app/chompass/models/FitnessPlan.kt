@@ -39,8 +39,17 @@ data class PlanNutrition(
     val guidance: String,
     val effectiveFrom: String? = null,
 ) {
+    companion object {
+        const val MIN_KCAL = 1_200
+        const val MAX_KCAL = 6_000
+        val CALORIE_RANGE = MIN_KCAL..MAX_KCAL
+    }
+
     fun validated(): PlanNutrition {
-        require(calories in 1..10000 && proteinG in 0..1000 && carbsG in 0..2000 && fatG in 0..1000) {
+        require(calories in CALORIE_RANGE) {
+            "每日热量应为 $MIN_KCAL–$MAX_KCAL kcal，请修改后确认。"
+        }
+        require(proteinG in 0..1000 && carbsG in 0..2000 && fatG in 0..1000) {
             "请检查饮食目标的数值。"
         }
         require(kotlin.math.abs(proteinG * 4 + carbsG * 4 + fatG * 9 - calories) <= maxOf(100, calories / 10)) {

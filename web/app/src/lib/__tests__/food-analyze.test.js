@@ -105,6 +105,37 @@ test("analyzeFoodEntry_sendsAllImagesOnMessage", async () => {
   }
 });
 
+test("companion is opt-in and only receives the last image, even if it fails", async () => {
+  const original = PROVIDERS.bailian.send;
+  const images = ["first", "last"].map(base64 => ({ mimeType: "image/jpeg", base64 }));
+  const decorations = [];
+  PROVIDERS.bailian.send = async (_config, request) => {
+    if (request.systemPrompt.includes("头套")) {
+      decorations.push(request.messages[0].image);
+      throw new Error("Simulated decoration failure");
+    }
+    assert.deepEqual(request.messages[0].images, images);
+    return {
+      text: JSON.stringify({ name: "Salad", calories: 250, proteinG: 12, carbsG: 20, fatG: 10 }),
+      toolCalls: [],
+    };
+  };
+  try {
+    for (const enabled of [undefined, false, true]) {
+      const result = await analyzeFoodEntry({
+        providerId: "bailian",
+        config: { apiKey: "test-key" },
+        images,
+        prefsOverride: /** @type {any} */ ({ foodCompanionEnabled: enabled }),
+      });
+      assert.equal(result.calories, 250);
+      assert.deepEqual(decorations, enabled ? [images[1]] : []);
+    }
+  } finally {
+    PROVIDERS.bailian.send = original;
+  }
+});
+
 test("analyzeFoodEntry_singleImageUsesSingularField", async () => {
   const original = PROVIDERS.bailian.send;
   /** @type {any} */

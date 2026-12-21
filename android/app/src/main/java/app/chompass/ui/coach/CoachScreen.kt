@@ -206,9 +206,6 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = {
-            FoodCompanionHeader()
-        }
     ) { padding ->
         // The app is edge-to-edge, so the IME would otherwise overlay the input bar.
         // Lift the whole column above the keyboard (imePadding) with a small gap; when
@@ -230,9 +227,9 @@ fun CoachScreen(container: AppContainer, onPlan: () -> Unit = {}, onDiary: (java
                         .only(WindowInsetsSides.Bottom)
                 )
         ) {
-            // Top region — empty state OR message list
-            Box(
-                Modifier
+            CompanionConversation(
+                listState = listState,
+                modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .pointerInput(Unit) {

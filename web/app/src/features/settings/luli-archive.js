@@ -8,6 +8,7 @@ import { validatePlan } from "../../lib/coach-plan.js";
 import { shiftDate } from "../../lib/date.js";
 import { downloadJson } from "../../lib/download.js";
 import { openConfirm } from "../../lib/ui/dialog.js";
+import { describeImport, prepareMealImport } from "./meal-import.js";
 import { APP_VERSION } from "../../lib/version.js";
 
 const fields = ["fitnessPlan", "planRevision", "profileRevision", "coachGuide", "coachPlanDraft", "fitnessCompletedDates"];
@@ -38,10 +39,31 @@ function read(tx, apply) {
   });
 }
 
-async function snapshot() {
+// Old releases could leave an eaten task with a photo after deleting its entry.
+function filterTasks(data, keep) {
+  if (!data.mealTasks) return;
+  data.mealTasks = data.mealTasks.filter(keep);
+  const ids = new Set(data.mealTasks.map(task => task.id));
+  data.receipts = data.receipts.filter(({ receipt }) => receipt.commandType !== "meal" || ids.has(receipt.taskId));
+}
+
+async function snapshot(clean = false, unlinked = []) {
   await chat.load(); // Assign stable IDs to legacy messages before the snapshot.
   const db = await getDatabase();
-  return read(db.transaction(stores, "readonly"), rows => rows);
+  const tx = db.transaction(stores, clean ? "readwrite" : "readonly");
+  return read(tx, (rows, prefs, receipts, local) => {
+    if (clean) {
+      const live = new Set(rows.mealEntries.map(food => food.id));
+      const deleted = new Set(local.revisions.filter(r => r.kind === "food" && r.deletedAt).map(r => r.entityId));
+      filterTasks(rows, task => {
+        if (task.stage !== "eaten" || live.has(task.entryId)) return true;
+        if (deleted.has(task.entryId)) tx.objectStore("mealTasks").delete(task.id);
+        else unlinked.push([task.date, task.confirmedName || task.draft?.name].filter(Boolean).join(" "));
+        return false;
+      });
+    }
+    return rows;
+  });
 }
 
 function requireValid(condition) {
@@ -81,14 +103,14 @@ function validate(data) {
     if (version.content) {
       // Legacy training schedules predate the required coach title and description.
       const { title, instructions } = version.content;
-      validatePlan({ ...version.content, title: title || "Legacy", instructions: instructions || "Legacy" });
+      validatePlan({ ...version.content, title: title || "Legacy", instructions: instructions || "Legacy" }, { archived: true });
     } else requireValid(version.validTo == null);
     revisions.add(version.revision);
     latest = version.revision;
   }
   requireValid(canonical(base) === canonical(settings.fitnessPlan));
   if (latest >= 0) requireValid(latest === (settings.planRevision ?? 0));
-  if (settings.coachPlanDraft) validatePlan(settings.coachPlanDraft);
+  if (settings.coachPlanDraft) validatePlan(settings.coachPlanDraft, { archived: true });
   const days = [];
   for (const row of sessionCompletions) {
     requireValid(validDate(row.localDate) && (row.planRevision == null || revisions.has(row.planRevision)));
@@ -137,7 +159,7 @@ function validate(data) {
 }
 
 export async function exportLuli() {
-  const data = await snapshot();
+  const data = await snapshot(true);
   validate(data);
   const sourceSha = document.querySelector('meta[name="source-sha"]')?.getAttribute("content") ?? null;
   const archive = { formatVersion: 1, schemaVersion: 15, appVersion: APP_VERSION, sourceSha,
@@ -145,7 +167,34 @@ export async function exportLuli() {
   return { archive, digest: await payloadHash(archive) };
 }
 
-export async function previewLuli(envelope) {
+export async function confirmLuliExport(zh, confirm = openConfirm) {
+  const unlinked = [];
+  const preview = await snapshot(true, unlinked);
+  const tasks = preview.mealTasks.length;
+  const entries = preview.mealEntries.length;
+  const photos = preview.mealTasks.filter(task => task.draft?.image || task.planned?.image).length;
+  let message = zh
+    ? `关联餐食 ${entries} 条，餐食任务 ${tasks} 条，其中 ${photos} 条带照片。已下载的副本需自行管理。`
+    : `${entries} linked entries and ${tasks} meal tasks, ${photos} with photos. Manage downloaded copies separately.`;
+  if (unlinked.length) {
+    const examples = unlinked.slice(0, 3).join("、");
+    message += zh
+      ? `有 ${unlinked.length} 条已吃任务找不到日记，仅保存在本机。请核对 ${examples}。`
+      : ` Review ${unlinked.length} unmatched eaten tasks kept on this device only, including ${examples}.`;
+  }
+  const accepted = await confirm({
+    title: zh ? "导出 Luli 备份" : "Export Luli backup",
+    message,
+    confirmLabel: zh ? "导出" : "Export",
+    cancelLabel: zh ? "取消" : "Cancel",
+  });
+  if (!accepted) return null;
+  const file = await exportLuli();
+  if (canonical(preview) !== canonical(file.archive.data)) throw new Error("Backup changed");
+  return file;
+}
+
+export async function previewLuli(envelope, choose = undefined) {
   const { archive, digest } = structuredClone(envelope);
   requireValid(archive.formatVersion === 1 && [13, 14, 15].includes(archive.schemaVersion) && await payloadHash(archive) === digest);
   if (archive.schemaVersion === 15) requireValid([archive.data.mealTasks, archive.data.trainingFeedback,
@@ -153,7 +202,25 @@ export async function previewLuli(envelope) {
   validate(archive.data);
   const expected = canonical(await snapshot());
   const data = archive.data;
+  const plan = await prepareMealImport(await getDatabase(), data.mealEntries ?? [], choose);
+  const accepted = new Set((data.mealEntries ?? []).map(food => food.id).filter(id => !plan.skippedIds.has(id)));
+  const rejectedTasks = new Set();
+  const skippedDates = new Set();
+  filterTasks(data, task => {
+    if (task.stage !== "eaten" || accepted.has(task.entryId)) return true;
+    rejectedTasks.add(task.id);
+    skippedDates.add(task.date);
+    return false;
+  });
+  for (const food of data.mealEntries ?? []) {
+    if (plan.skippedIds.has(food.id)) skippedDates.add(food.date);
+  }
+  for (const task of data.mealTasks ?? []) {
+    if (plan.links.has(task.entryId)) task.entryId = plan.links.get(task.entryId);
+  }
   return {
+    summary: describeImport(plan),
+    excluded: rejectedTasks.size,
     meals: data.mealTasks?.length ?? 0,
     messages: data.conversation?.messages.length ?? 0, versions: data.planRevisions.length,
     async restore() {
@@ -161,6 +228,7 @@ export async function previewLuli(envelope) {
       const tx = db.transaction([...stores, "contextManifests"], "readwrite");
       await read(tx, (current, prefs, receipts, local) => {
         if (canonical(current) !== expected) throw new Error("Local data changed");
+        plan.commit(tx, local.foodEpoch);
         const settings = { ...prefs, id: "singleton", planProposal: null };
         for (const field of fields) {
           if (data.settings[field] == null) delete settings[field];
@@ -169,25 +237,27 @@ export async function previewLuli(envelope) {
         tx.objectStore("prefs").put(settings);
         const revisions = new Map(local.revisions.filter(row => row.kind === "food").map(row => [row.entityId,row]));
         const restored = new Map();
-        for (const food of data.mealEntries ?? []) {
-          const live = local.entries.find(row => row.id === food.id);
-          if (live) {
-            requireValid(canonical(live) === canonical(food));
-          } else {
-            const result = writeChange(tx, "foodEntries", "food", { key:food.id,entry:food }, food.id, revisions.get(food.id));
-            restored.set(food.id, result.revision);
-          }
+        for (const food of plan.entries) {
+          const result = writeChange(tx, "foodEntries", "food", { key:food.id,entry:food }, food.id, revisions.get(food.id));
+          restored.set(food.id, result.revision);
         }
-        if (restored.size) {
-          const epochs = tx.objectStore("collectionEpochs");
-          bumpEpoch(epochs,local.foodEpoch,"food");
-          bumpEpoch(epochs,local.syncEpoch,"sync");
-        }
+        const epochs = tx.objectStore("collectionEpochs");
+        if (restored.size || plan.links.size) bumpEpoch(epochs,local.foodEpoch,"food");
+        if (restored.size) bumpEpoch(epochs,local.syncEpoch,"sync");
+        // Keep the matching task and count when a user declines an overwrite.
+        const preserved = current.mealTasks.filter(task => rejectedTasks.has(task.id) &&
+          local.entries.some(row => row.id === task.entryId));
+        const incoming = { ...data, mealTasks: data.mealTasks?.concat(preserved) };
+        const preservedIds = new Set(preserved.map(task => task.id));
+        incoming.receipts = data.receipts.concat(receipts.filter(row => row.receipt.commandType === "meal" &&
+          preservedIds.has(row.receipt.taskId)));
+        incoming.diaryCoverage = data.diaryCoverage.filter(mark => !skippedDates.has(mark.date))
+          .concat(current.diaryCoverage.filter(mark => skippedDates.has(mark.date)));
         for (const name of collections) {
-          if (!data[name]) continue;
+          if (!incoming[name]) continue;
           const store = tx.objectStore(name);
           store.clear();
-          for (const row of data[name]) {
+          for (const row of incoming[name]) {
             if (name !== "mealTasks") { store.add(row); continue; }
             const previous = current.mealTasks.find(t => t.id === row.id);
             store.add({ ...row, revision:Math.max(previous?.revision ?? 0,row.revision)+1,
@@ -210,7 +280,7 @@ export async function previewLuli(envelope) {
           if (row.receipt.commandType === "meal" && !data.mealTasks) continue;
           journal.delete(row.operationId);
         }
-        for (const row of data.receipts) journal.add(row);
+        for (const row of incoming.receipts) journal.add(row);
         tx.objectStore("contextManifests").clear();
         tx.objectStore("collectionEpochs").put({ scope: "context", epoch: 0, lineage: crypto.randomUUID() });
       });
@@ -240,7 +310,9 @@ export function bindLuliArchive(root, zh) {
   });
   root.querySelector("#export-luli").addEventListener("click", async () => {
     try {
-      await downloadJson(await exportLuli(), "Luli-web.json");
+      const file = await confirmLuliExport(zh);
+      if (!file) return;
+      await downloadJson(file, "Luli-web.json");
       status.textContent = zh ? "已生成 Luli 备份。" : "Luli backup ready.";
     } catch { status.textContent = failure; }
   });
@@ -253,8 +325,8 @@ export function bindLuliArchive(root, zh) {
       const preview = await previewLuli(JSON.parse(await file.text()));
       const ok = await openConfirm({
         title: zh ? "恢复 Luli 备份" : "Restore Luli backup",
-        message: zh ? `备份含 ${preview.messages} 条消息和 ${preview.versions} 个计划版本。含 ${preview.meals} 条餐食任务。替换聊天、记忆、个人资料、计划、打卡、反馈、任务和记录完整度，补回关联餐食？` :
-          `${preview.messages} messages and ${preview.versions} plan versions. Replace chats, memory, profile, plans, check-ins, feedback, meal tasks and coverage, and restore missing linked meals?`,
+        message: zh ? `${preview.summary} 排除 ${preview.excluded} 条未关联任务。备份含 ${preview.messages} 条消息和 ${preview.versions} 个计划版本。含 ${preview.meals} 条餐食任务。替换聊天、记忆、个人资料、计划、打卡、反馈、任务和记录完整度，补回关联餐食？` :
+          `${preview.summary} Excluded ${preview.excluded} unlinked tasks. ${preview.messages} messages and ${preview.versions} plan versions. Replace chats, memory, profile, plans, check-ins, feedback, meal tasks and coverage, and restore missing linked meals?`,
         danger: true, confirmLabel: zh ? "替换并恢复" : "Replace and restore", cancelLabel: zh ? "取消" : "Cancel",
       });
       if (!ok) return;

@@ -224,6 +224,15 @@ android {
     }
 }
 
+// Only distributed debug builds use the independent preview version sequence.
+providers.gradleProperty("previewVersionCode").orNull?.let { value ->
+    val code = value.toInt()
+    require(code in 1_000_001..2_100_000_000)
+    androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
+        variant.outputs.forEach { it.versionCode.set(code) }
+    }
+}
+
 // Cross-app parity fixtures live at repo-root testdata/parity/ (shared with the PWA).
 tasks.withType<Test>().configureEach {
     val parityDir = rootProject.projectDir.resolve("../testdata/parity").normalize()

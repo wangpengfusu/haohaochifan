@@ -265,7 +265,7 @@ async function readSse(res, onData) {
 /**
  * @typedef {Object} ProviderMeta
  * @property {string} label
- * @property {(config: any, req: any) => Promise<AiResponse>} send
+ * @property {(config: any, req: AiRequest) => Promise<AiResponse>} send
  * @property {string} defaultModel
  * @property {string} [defaultFallbackModel]
  * @property {string[]} models

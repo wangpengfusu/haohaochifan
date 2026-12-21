@@ -4,17 +4,38 @@ import { getActiveLocale } from '../lib/i18n/index.js';
 
 export class FoodCompanion extends HTMLElement {
   connectedCallback() {
-    this.innerHTML = `<div class="food-companion__avatar"><img src="./icons/luli.png" alt="Luli" width="88" height="76"><div class="food-companion__hood" hidden></div></div><div class="food-companion__origin" aria-live="polite"></div>`;
+    const chinese = getActiveLocale().startsWith('zh');
+    this.innerHTML = `
+      <button type="button" class="food-companion__replay"
+          aria-label="${chinese ? '重播 Luli 的话' : 'Show Luli’s message again'}">
+        <span class="food-companion__avatar">
+          <img src="./icons/luli.png" alt="">
+          <span class="food-companion__hood" hidden></span>
+        </span>
+      </button>
+      <div class="food-companion__wrap">
+        <div class="food-companion__frame">
+          <div class="food-companion__origin" aria-live="polite"></div>
+        </div>
+      </div>`;
+    this.querySelector('button').onclick = () => this.speak();
     this.refresh = () => this.render();
     window.addEventListener('food-companion-changed', this.refresh);
-    this.render();
+    this.render(true);
   }
 
   disconnectedCallback() {
+    window.clearTimeout(this.hideTimer);
     window.removeEventListener('food-companion-changed', this.refresh);
   }
 
-  render() {
+  speak() {
+    window.clearTimeout(this.hideTimer);
+    this.setAttribute('speaking', '');
+    this.hideTimer = window.setTimeout(() => this.removeAttribute('speaking'), 3000);
+  }
+
+  render(initial = false) {
     const data = companionSnapshot();
     const hood = /** @type {HTMLElement} */ (this.querySelector('.food-companion__hood'));
     const content = this.querySelector('.food-companion__origin');
@@ -33,6 +54,13 @@ export class FoodCompanion extends HTMLElement {
       p.textContent = sentence;
       return p;
     }));
+    if (initial || data || companionLoading()) {
+      this.speak();
+    } else {
+      // Clearing an old photo or receiving a non-food result is silent.
+      window.clearTimeout(this.hideTimer);
+      this.removeAttribute('speaking');
+    }
   }
 }
 customElements.define('food-companion', FoodCompanion);

@@ -191,6 +191,7 @@ internal object Keys {
         /** Codeberg #20 (phase 2): master AI-features switch; default ON. When off,
          *  no data is sent to any LLM provider and AI entry points are hidden. */
         val AI_FEATURES_ENABLED = booleanPreferencesKey("aiFeaturesEnabled")
+        val FOOD_COMPANION_ENABLED = booleanPreferencesKey("foodCompanionEnabled")
         val APP_THEME_COLOR = stringPreferencesKey("appThemeColor")
         /** Codeberg #158: bottom navigation style — pill (default) or classic docked bar. */
         /** Frosted-glass blur behind floating panels (Morphe traits); default ON.

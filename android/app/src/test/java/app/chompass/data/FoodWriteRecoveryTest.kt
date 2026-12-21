@@ -179,6 +179,26 @@ class FoodWriteRecoveryTest {
         assertTrue(store.mealFromText("刚才那份吃了一半", day.plusDays(91)).isEmpty())
     }
 
+    @Test fun diaryImportRespectsEditsAndDeletionsBeforeWritingPhotos() = runBlocking {
+        val store = prefs()
+        val repo = FoodRepository(store)
+        val food = entry()
+        assertEquals(1, repo.importEntries(listOf(food, food)))
+        val eaten = MealTask(stage = MealStage.EATEN, entryId = food.id.toString(),
+            draft = MealDraft(name = food.name), confirmedName = food.name)
+        val dao = store.chatStore.database.meals()
+        dao.put(eaten.row())
+        assertEquals(0, repo.importEntries(listOf(food.copy(name = "stale"))) { error("duplicate photo") })
+        assertEquals(food.name, store.foodEntries.first().single().name)
+        repo.deleteEntry(food)
+        assertTrue(dao.get(eaten.id) == null)
+        assertEquals(0, repo.importEntries(listOf(food)) { error("deleted photo") })
+        val images = FoodImageStore(RuntimeEnvironment.getApplication())
+        dao.put(eaten.row())
+        val snapshot = FoodArchive.create(store, images)
+        assertTrue(snapshot.entries.isEmpty() && snapshot.tasks.isEmpty() && snapshot.images.isEmpty())
+    }
+
     @Test fun olderTaskJsonStillRoundTripsAcrossNewOptionalFields() = runBlocking {
         val store = prefs()
         val legacy = store.commitMeal(MealTask(draft = MealDraft(name = "旧菜单")), MealAction.SAVE).row()

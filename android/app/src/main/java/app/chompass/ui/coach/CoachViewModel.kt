@@ -3,6 +3,7 @@ package app.chompass.ui.coach
 import app.chompass.data.coachPlanDraft
 import app.chompass.data.planPreview
 import app.chompass.data.coachBaseline
+import app.chompass.data.PlanTargetError
 import app.chompass.data.planHistory
 import app.chompass.services.ai.coachContext
 import app.chompass.services.WeightForecast
@@ -13,6 +14,7 @@ import app.chompass.data.confirmCoachPlan
 import app.chompass.data.storeCoachPlanDraft
 import app.chompass.models.CoachGuide
 import app.chompass.models.FitnessPlan
+import app.chompass.models.PlanNutrition
 import app.chompass.data.coachGuide
 import app.chompass.models.Bailian
 import android.util.Log
@@ -341,6 +343,8 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 val heightMetric = container.prefs.heightUnit.first() == "cm"
                 val weightMetric = container.prefs.weightUnit.first() == "kg"
 
+                val currentPlan = container.prefs.planHistory.first().on(today)
+                val activeNutrition = currentPlan?.nutrition?.takeIf { it.calories in PlanNutrition.CALORIE_RANGE }
                 val result = container.chatService.sendMessage(
                     history = turn.history,
                     newUserMessage = text,
@@ -355,7 +359,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                     context = context,
                     memoryData = listOf(context.prompt, memory.promptRows(memorySelection),
                         container.prefs.coachGuide.first().facts(),
-                        "Current fitness plan DATA: " + container.prefs.planHistory.first().on(today).toString(),
+                        "Current fitness plan DATA: " + currentPlan?.copy(nutrition = activeNutrition).toString(),
                         "Current fitness draft DATA: " + container.prefs.coachPlanDraft.first().toString()
                     ).filter(String::isNotBlank).joinToString("\n"),
                     assertMemoryContext = {
@@ -382,6 +386,9 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 onComplete(true)
             } catch (_: ChatChanged) {
                 _ui.value = _ui.value.copy(sending = false, error = null, errorRes = R.string.coach_history_changed)
+                onComplete(false)
+            } catch (e: PlanTargetError) {
+                _ui.value = _ui.value.copy(sending = false, error = e.message, errorRes = null)
                 onComplete(false)
             } catch (e: PlanConflict) {
                 _ui.value = _ui.value.copy(sending = false, error = e.message, errorRes = null)
@@ -544,7 +551,7 @@ class CoachViewModel(private val container: AppContainer) : ViewModel() {
                 _ui.value = _ui.value.copy(savedNotice = receipt)
             } catch (e: Exception) {
                 ensureActive()
-                _ui.value = _ui.value.copy(error = if (e is PlanConflict) e.message else "保存失败，请重新确认。")
+                _ui.value = _ui.value.copy(error = if (e is PlanConflict || e is PlanTargetError) e.message else "保存失败，请重新确认。")
             } finally { _ui.value = _ui.value.copy(sending = false) }
         }
     }

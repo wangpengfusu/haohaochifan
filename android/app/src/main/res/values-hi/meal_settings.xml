@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">पूर्वावलोकन · शुरू नहीं हुआ</string>
+    <string name="starter_adopt">योजना शुरू करें</string>
+    <string name="starter_preview">व्यायाम की झलक</string>
+    <string name="starter_today">आज अभ्यास आज़माएँ</string>
+    <string name="bailian_data_usage">Bailian (बीजिंग) आपके खाते से शुल्क लेता है। भोजन की तस्वीरें और विवरण, चैट, निर्देश और संबंधित रिकॉर्ड भेजे जा सकते हैं।</string>
+    <string name="food_companion_title">Luli की भोजन वेशभूषा और कहानियाँ</string>
+    <string name="food_companion_hint">चालू करने पर भोजन या चैट की आखिरी तस्वीर दोबारा Bailian को भेजी जाती है। अतिरिक्त शुल्क लग सकता है। इसके बिना भी पोषण विश्लेषण चलता है।</string>
+    <string name="companion_replay">Luli का संदेश फिर से दिखाएँ</string>
+</resources>

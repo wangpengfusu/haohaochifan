@@ -1,16 +1,17 @@
 // @ts-check
 import {
-  getDatabase, profile as profileStore, foodEntries, dailyNotes, goalJournal,
+  getDatabase, profile as profileStore, prefs, foodEntries, dailyNotes, goalJournal,
   untrackedDays, weights, bodyFat, measurements, bodyComposition,
 } from "../../lib/db.js";
 import { importRecords } from "../../lib/sync-storage.js";
 import { dailyNoteIdFor } from "../../lib/chompass-core/models.js";
-import { dailyTargets } from "../../lib/chompass-core/formulas.js";
-import { resolveDayJournaled } from "../../lib/chompass-core/macro-plan.js";
+import { resolveNutritionDay } from "../fitness/history.js";
 import { todayIso, shiftDate } from "../../lib/date.js";
-import { t } from "../../lib/i18n/index.js";
+import { t, getActiveLocale } from "../../lib/i18n/index.js";
 import { downloadJson, downloadText } from "../../lib/download.js";
-import { exportDiary, importDiary, importDiaryUntracked } from "../../lib/chompass-core/diary-format.js";
+import { openConfirm } from "../../lib/ui/dialog.js";
+import { diaryRows, prepareMealImport, describeImport } from "./meal-import.js";
+import { exportDiary, importDiaryUntracked } from "../../lib/chompass-core/diary-format.js";
 import { exportBodyMetrics, importBodyMetrics } from "../../lib/chompass-core/body-metrics-format.js";
 import {
   exportDiaryMarkdown,
@@ -36,27 +37,21 @@ export async function exportDiaryFile(format = "json", range = "all") {
     await downloadText(exportDiaryCsv(entries), `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.csv`, "text/csv");
     return;
   }
-  const prof = await profileStore.load();
-  const targets = prof ? dailyTargets(prof) : null;
+  const [prof, { versions }, journal] = await Promise.all([profileStore.load(), prefs.schedule(), goalJournal.all()]);
+  /** @type {Record<string, import("../../lib/chompass-core/macro-plan.js").DayTargets>} */
+  const targetsByDay = {};
+  const dates = new Set([...entries, ...notes, ...untracked].map(row => row.date));
+  for (const date of dates) {
+    const { dayResolved } = resolveNutritionDay(versions, prof, journal, date, today);
+    if (dayResolved) targetsByDay[date] = dayResolved.targets;
+  }
   if (format === "md") {
     await downloadText(
-      exportDiaryMarkdown(entries, dateRange, targets, notes),
+      exportDiaryMarkdown(entries, dateRange, day => targetsByDay[day], notes),
       `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.md`,
       "text/markdown"
     );
     return;
-  }
-  /** @type {Record<string, {calories: number, proteinG: number, carbsG: number, fatG: number}>} */
-  const targetsByDay = {};
-  const journal = await goalJournal.all();
-  if (prof && targets) {
-    // Day types (#60): journal-first (frozen actuals for past days), live
-    // resolution for gaps/today — matches the Android DiaryExporter.
-    for (const e of entries) {
-      if (!targetsByDay[e.date]) {
-        targetsByDay[e.date] = resolveDayJournaled(journal, prof.macroPlan ?? null, targets, e.date, today).targets;
-      }
-    }
   }
   const doc = exportDiary({ entries, targets: targetsByDay, dateRange, notes, untrackedDays: untracked });
   await downloadJson(doc, `好好吃饭-Food-Diary-${dateRange.start}_to_${dateRange.end}.json`);
@@ -92,7 +87,8 @@ async function importFile(input, status, save) {
 
 export function importDiaryFile(input, status) {
   return importFile(input, status, async doc => {
-    const entries = importDiary(doc);
+    const db = await getDatabase();
+    const entries = await diaryRows(doc);
     const { dates, kcalByDate } = importDiaryUntracked(doc);
     const notes = [];
     for (const { date, note } of doc.days ?? []) {
@@ -103,11 +99,20 @@ export function importDiaryFile(input, status) {
         notes.push({ id: dailyNoteIdFor(date), date, text: note.trim().slice(0, 1000) });
       }
     }
-    await importRecords(await getDatabase(), {
-      foodEntries: entries, dailyNotes: notes,
+    const plan = await prepareMealImport(db, entries);
+    const zh = getActiveLocale().startsWith("zh");
+    if ((plan.skipped || plan.conflicts) && !await openConfirm({
+      title: zh ? "确认导入日记" : "Import diary?",
+      message: describeImport(plan),
+      confirmLabel: zh ? "确认导入" : "Import",
+      cancelLabel: zh ? "取消" : "Cancel",
+    })) return zh ? "已取消导入。" : "Import cancelled.";
+    await importRecords(db, {
+      foodEntries: plan.entries, dailyNotes: notes,
       untrackedDays: dates.map(date => ({ date, kcal: kcalByDate[date] ?? null })),
-    });
-    return t("settings.data.imported_entries", { count: entries.length });
+    }, undefined, plan);
+    return zh ? '已写入 ' + plan.entries.length + ' 条，跳过 ' + plan.skipped + ' 条。' :
+      t("settings.data.imported_entries", { count: plan.entries.length });
   });
 }
 

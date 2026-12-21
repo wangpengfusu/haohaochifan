@@ -1,0 +1,9 @@
+<resources>
+    <string name="starter_pending">体验计划 · 待采用</string>
+    <string name="starter_adopt">采用计划</string>
+    <string name="starter_preview">训练预览</string>
+    <string name="starter_today">今天有体验训练</string>
+    <string name="bailian_data_usage">北京地域的阿里云百炼会将用量计入你的账户。可能发送餐食照片、描述、对话、自定义指令和相关记录。</string>
+    <string name="food_companion_title">Luli 食物头套与起源故事</string>
+    <string name="food_companion_hint">开启后，记餐或聊天会将最后一张照片额外发送给百炼一次，可能产生额外费用。关闭后仍可估算营养。</string>
+</resources>

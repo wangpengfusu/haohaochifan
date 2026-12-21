@@ -39,7 +39,7 @@ internal data class WeeklyReview(
     val average: Int?, val finished: Int, val due: Int, val outcomes: Map<String, Int>,
     val missingPlan: Int, val recommendations: Int, val executed: Int, val pendingNutrition: Int,
     val feedback: Int, val comparison: MealComparison? = null, val legacy: Int = 0,
-    val orderSummary: String? = null,
+    val orderSummary: OrderSummary? = null,
     val foodDays: List<String> = emptyList(),
 )
 
@@ -50,10 +50,15 @@ internal fun MealTask.shownInWeek(days: List<LocalDate>, zone: ZoneId, learning:
     return learning != null && selected.learning == learning && inWeek(selected.shownAt)
 }
 
+internal data class OrderSummary(
+    val selected: Int, val shown: Int, val changed: Int,
+    val notes: String, val followed: String, val unknown: Int,
+)
+
 internal fun orderSummary(
     tasks: List<MealTask>, linked: Map<String, app.chompass.models.FoodEntry>, learning: String,
     days: List<LocalDate>, zone: ZoneId,
-): String? {
+): OrderSummary? {
     val shown = tasks.flatMap { task -> task.offers.filter {
         it.learning == learning && Instant.ofEpochMilli(it.shownAt).atZone(zone).toLocalDate() in days
     } }.distinctBy { it.id }
@@ -67,9 +72,8 @@ internal fun orderSummary(
     val noted = done + responses.count { it == "kitchen" }
     val known = noted + responses.count { it == "forgot" }
     val changed = selected.count { (it.note ?: it.draft).identity == "changed" }
-    fun ratio(n: Int, d: Int) = if (d == 0) "暂无" else "$n/$d"
-    return "选中建议 ${selected.size}/${shown.size} · 换菜 $changed\n" +
-        "写了备注 ${ratio(noted, known)} · 店家照做 ${ratio(done, noted)} · 结果未知 ${responses.size - known}"
+    fun ratio(n: Int, d: Int) = if (d == 0) "—" else "$n/$d"
+    return OrderSummary(selected.size, shown.size, changed, ratio(noted, known), ratio(done, noted), responses.size - known)
 }
 
 internal suspend fun PreferencesStore.weeklyReview(history: PlanHistory, monday: LocalDate, today: LocalDate) = withFoodRead {

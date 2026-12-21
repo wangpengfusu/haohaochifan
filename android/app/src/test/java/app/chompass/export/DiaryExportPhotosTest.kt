@@ -73,6 +73,8 @@ class DiaryExportPhotosTest {
         val item = doc.getJSONArray("days").getJSONObject(0)
             .getJSONArray("meals").getJSONObject(0)
             .getJSONArray("items").getJSONObject(0)
+        assertEquals(e.id.toString(), item.getString("entry_id"))
+        assertEquals(e.id, (DiaryImporter.parse(result.second) as DiaryImportResult.Success).entries.single().id)
         assertEquals(listOf("photos/0123456789abcdef.jpg"), item.getJSONArray("photos").let { a -> (0 until a.length()).map { a.getString(it) } })
     }
 
@@ -177,6 +179,20 @@ class DiaryExportPhotosTest {
         assertEquals(1, success.entries.size)
         val refs = success.photosByEntryId[success.entries[0].id.toString()]
         assertEquals(listOf("photos/0123456789abcdef.jpg", "photos/deadbeefdeadbeef.jpg"), refs)
+    }
+
+    @Test
+    fun legacyWebIdsAreStableAcrossFilesAndInvalidIdsAreRejected() {
+        fun parse(items: String) = DiaryImporter.parse(
+            """{"export":{"app":"Chompass","format_version":"1.6"},"days":[
+                {"date":"2026-07-20","meals":[{"type":"lunch","items":[$items]}]}]}""",
+        )
+        val salad = """{"entry_id":"web:salad.1","name":"Salad","calories":100}"""
+        val first = parse(salad) as DiaryImportResult.Success
+        val edited = parse(salad.replace("100", "150")) as DiaryImportResult.Success
+        assertEquals(first.entries.single().id, edited.entries.single().id)
+        assertTrue(parse("$salad,$salad") is DiaryImportResult.Malformed)
+        assertTrue(parse("""{"entry_id":12,"name":"Salad"}""") is DiaryImportResult.Malformed)
     }
 
     @Test

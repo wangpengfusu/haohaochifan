@@ -2,7 +2,6 @@ package app.chompass.ui.components
 
 import android.graphics.RuntimeShader
 import android.os.Build
-import androidx.annotation.RequiresApi
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -18,8 +17,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], application = android.app.Application::class)
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Config(sdk = [Build.VERSION_CODES.TIRAMISU], application = android.app.Application::class)
 class AmbientShaderCompileTest {
     @Test
     fun shader_compiles() {

@@ -1,0 +1,9 @@
+<resources>
+    <string name="starter_pending">Vorschau · Noch nicht gestartet</string>
+    <string name="starter_adopt">Plan starten</string>
+    <string name="starter_preview">Trainingsvorschau</string>
+    <string name="starter_today">Heute Probetraining</string>
+    <string name="bailian_data_usage">Bailian (Peking) rechnet über dein Konto ab. Essensfotos, Beschreibungen, Chats, eigene Anweisungen und relevante Einträge können gesendet werden.</string>
+    <string name="food_companion_title">Lulis Essenskostüme und Geschichten</string>
+    <string name="food_companion_hint">Aktiviert sendet die App das letzte Essens- oder Chatfoto erneut an Bailian. Es können Mehrkosten entstehen. Die Nährwertanalyse funktioniert auch ohne diese Option.</string>
+</resources>

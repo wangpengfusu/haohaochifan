@@ -2075,13 +2075,13 @@ LBM = вага × (1 − %жиру)</string>
         <item quantity="other">Заповнити %1$d прийомів їжі на пристрої?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
-        <item quantity="one">Оновити також 1 сьогоднішній запис</item>
+        <item quantity="one">Оновити також %1$d сьогоднішній запис</item>
         <item quantity="few">Оновити також %1$d сьогоднішні записи</item>
         <item quantity="many">Оновити також %1$d сьогоднішніх записів</item>
         <item quantity="other">Оновити також %1$d сьогоднішніх записів</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
-        <item quantity="one">Заповнено 1 запис</item>
+        <item quantity="one">Заповнено %1$d запис</item>
         <item quantity="few">Заповнено %1$d записи</item>
         <item quantity="many">Заповнено %1$d записів</item>
         <item quantity="other">Заповнено %1$d записів</item>

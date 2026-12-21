@@ -8,6 +8,16 @@
 
 [在线体验 H5](https://wangpengfusu.github.io/haohaochifan/) · [下载 Android 体验版](https://github.com/wangpengfusu/haohaochifan/releases) · [隐私说明](docs/PRIVACY.md)
 
+## 试着记一份鸡肉饭
+
+在「拍菜单选餐」手填鸡肉饭，核对后加入「待吃」。下面是 H5 实际操作读数，营养值由演示者手填。使用 AI 识别菜单或估算营养时，请连接自己的北京百炼 Key。
+
+| 操作 | 这餐的热量 | 今日已摄入 |
+| --- | ---: | ---: |
+| 加入待吃，填入鸡肉和配菜 360 kcal、米饭 200 g 共 240 kcal | 600 kcal | 0 kcal |
+| 米饭只吃了一半，点米饭旁的「半份」 | 480 kcal | 0 kcal |
+| 点「确认已吃」 | 480 kcal | 480 kcal |
+
 ## 作者与合作
 
 我是「好好吃饭」的作者 **浮苏**，目前就职于 Alibaba。

@@ -241,6 +241,7 @@ data class SettingsUiState(
     val coachTabEnabled: Boolean = true,
     /** Codeberg #20 phase 2: master AI-features switch; default ON. */
     val aiFeaturesEnabled: Boolean = true,
+    val foodCompanionEnabled: Boolean = false,
     /** Issue #8 follow-up: release cleartext opt-in for user-entered endpoints; default OFF. */
     val allowInsecureHttp: Boolean = false,
     val appThemeColor: AppThemeColor = AppThemeColor.PLUM,
@@ -527,6 +528,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     onDeviceAvailable = early.onDeviceAvailable,
                     onDeviceModels = early.onDeviceModels,
                     aiFeaturesEnabled = early.snap.aiFeaturesEnabled,
+                    foodCompanionEnabled = early.snap.foodCompanionEnabled,
                 )
             }
             // Device walk #3 (2026-08-24): Goals & Nutrition rendered empty
@@ -676,6 +678,7 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
                     appLanguage = snap.appLanguage,
                     coachTabEnabled = snap.coachTabEnabled,
                     aiFeaturesEnabled = snap.aiFeaturesEnabled,
+                    foodCompanionEnabled = snap.foodCompanionEnabled,
                     allowInsecureHttp = snap.allowInsecureHttp,
                     appThemeColor = AppThemeColor.fromKey(snap.appThemeColorKey),
                     fixedLauncherIcon = snap.fixedLauncherIcon,
@@ -1104,9 +1107,20 @@ class SettingsViewModel(val container: AppContainer) : ViewModel() {
         { copy(coachTabEnabled = v) },
     )
 
+    fun setFoodCompanionEnabled(enabled: Boolean) = updateUiPref(
+        {
+            container.prefs.setFoodCompanionEnabled(enabled)
+            if (!enabled) app.chompass.services.ai.FoodCompanionStore.clear()
+        },
+        { copy(foodCompanionEnabled = enabled) },
+    )
+
     /** Codeberg #20 phase 2: master AI-features switch. Off = no data to any LLM provider. */
     fun setAiFeaturesEnabled(v: Boolean) = updateUiPref(
-        { container.prefs.setAiFeaturesEnabled(v) },
+        {
+            container.prefs.setAiFeaturesEnabled(v)
+            if (!v) app.chompass.services.ai.FoodCompanionStore.clear()
+        },
         { copy(aiFeaturesEnabled = v) },
     )
 

@@ -30,7 +30,11 @@ data class FoodCompanion(val food: String, val shape: String, val color: String,
         }
     }
 }
-data class FoodCompanionUiState(val food: FoodCompanion? = null, val loading: Boolean = false)
+data class FoodCompanionUiState(
+    val food: FoodCompanion? = null,
+    val loading: Boolean = false,
+    val revision: Long = 0,
+)
 
 /** Process-local decoration. Latest upload wins; photos are never persisted here. */
 object FoodCompanionStore {
@@ -39,17 +43,32 @@ object FoodCompanionStore {
     val current = state.asStateFlow()
     private var job: Job? = null
     private var revision = 0L
-    @Synchronized fun update(generate: suspend () -> FoodCompanion?) {
+    @Synchronized fun clear() {
+        revision++
         job?.cancel()
-        val ticket = ++revision
-        state.value = FoodCompanionUiState(loading = true)
+        job = null
+        state.value = FoodCompanionUiState(revision = revision)
+    }
+
+    @Synchronized fun update(allowed: suspend () -> Boolean, generate: suspend () -> FoodCompanion?) {
+        clear()
+        val ticket = revision
         job = scope.launch {
-            val result = try { withTimeout(20_000) { generate() } }
+            val result = try {
+                withTimeout(20_000) {
+                    if (!allowed()) return@withTimeout null
+                    synchronized(this@FoodCompanionStore) {
+                        if (revision != ticket || !isActive) return@withTimeout null
+                        state.value = FoodCompanionUiState(loading = true, revision = ticket)
+                    }
+                    generate()
+                }
+            }
                 catch (_: TimeoutCancellationException) { null }
                 catch (e: CancellationException) { throw e }
                 catch (_: Exception) { null }
             synchronized(this@FoodCompanionStore) {
-                if (revision == ticket && isActive) state.value = FoodCompanionUiState(food = result)
+                if (revision == ticket && isActive) state.value = FoodCompanionUiState(food = result, revision = ticket)
             }
         }
     }

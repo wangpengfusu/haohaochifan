@@ -2122,11 +2122,11 @@ macros reequilibradas ao novo total calórico</string>
         <item quantity="other">Preencher %1$d refeições no dispositivo?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
-        <item quantity="one">Também atualizar 1 registro de hoje</item>
+        <item quantity="one">Também atualizar %1$d registro de hoje</item>
         <item quantity="other">Também atualizar %1$d registros de hoje</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
-        <item quantity="one">1 registro preenchido</item>
+        <item quantity="one">%1$d registro preenchido</item>
         <item quantity="other">%1$d registros preenchidos</item>
     </plurals>
     <string name="fill_gaps_empty">Nada está faltando agora</string>

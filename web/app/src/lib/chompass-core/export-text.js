@@ -53,10 +53,10 @@ function csvEscape(field) {
 /**
  * @param {import('./models.js').FoodEntry[]} entries
  * @param {{start: string, end: string}} dateRange
- * @param {{calories: number, proteinG: number, carbsG: number, fatG: number}|null} [targets]
+ * @param {import("./macro-plan.js").DayTargets|((day:string) => import("./macro-plan.js").DayTargets|undefined)|null} [daily]
  * @param {Array<{date: string, text: string}>} [notes]
  */
-export function exportDiaryMarkdown(entries, dateRange, targets = null, notes = []) {
+export function exportDiaryMarkdown(entries, dateRange, daily = null, notes = []) {
   /** @type {Map<string, import('./models.js').FoodEntry[]>} */
   const byDay = new Map();
   for (const e of entries) {
@@ -83,6 +83,7 @@ export function exportDiaryMarkdown(entries, dateRange, targets = null, notes = 
       { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
     );
     lines.push("", `## ${date}`, "Totals:");
+    const targets = typeof daily === "function" ? daily(date) : daily;
     const tc = targets?.calories ?? "—";
     const tp = targets?.proteinG != null ? Math.round(targets.proteinG) : "—";
     const tcarb = targets?.carbsG != null ? Math.round(targets.carbsG) : "—";

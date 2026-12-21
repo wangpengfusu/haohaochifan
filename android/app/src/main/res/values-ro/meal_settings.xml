@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Previzualizare · Neînceput</string>
+    <string name="starter_adopt">Începe planul</string>
+    <string name="starter_preview">Previzualizare antrenament</string>
+    <string name="starter_today">Încearcă un antrenament azi</string>
+    <string name="bailian_data_usage">Bailian (Beijing) facturează în contul tău. Se pot trimite poze și descrieri ale meselor, conversații, instrucțiuni și date relevante.</string>
+    <string name="food_companion_title">Costume și povești culinare Luli</string>
+    <string name="food_companion_hint">La activare, ultima poză a mesei sau din chat este retrimisă la Bailian și pot apărea costuri suplimentare. Analiza nutrițională funcționează și fără această opțiune.</string>
+    <string name="companion_replay">Arată din nou mesajul de la Luli</string>
+</resources>

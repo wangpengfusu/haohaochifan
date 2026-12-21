@@ -102,7 +102,9 @@ export async function analyzeFoodEntry({
   const imageList = images?.length ? images : image ? [image] : [];
   if (!text && !imageList.length) throw new Error(t("errors.provide_photo_or_text"));
 
-  if (imageList.length) void updateFoodCompanion({providerId, config, image:imageList[imageList.length-1], signal});
+  if (imageList.length && appPrefs.foodCompanionEnabled === true) {
+    void updateFoodCompanion({ providerId, config, image: imageList.at(-1), signal });
+  }
   return runAnalyze(providerId, config, text, productContext, imageList, appPrefs, signal, onPhase, onPartial);
 }
 

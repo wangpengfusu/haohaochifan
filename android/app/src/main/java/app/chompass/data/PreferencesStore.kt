@@ -3,6 +3,7 @@ package app.chompass.data
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import app.chompass.models.AIProvider
 import app.chompass.models.AiProfile
 import app.chompass.models.BodyFatEntry
@@ -375,6 +376,15 @@ class PreferencesStore internal constructor(
     /** Codeberg #20 phase 2: master AI-features switch; default ON. */
     val aiFeaturesEnabled: Flow<Boolean> get() = aiFeaturesEnabledImpl
     suspend fun setAiFeaturesEnabled(v: Boolean) = setAiFeaturesEnabledImpl(v)
+
+    suspend fun foodCompanionAllowed(): Boolean {
+        val settings = dataStore.data.first()
+        return settings[Keys.AI_FEATURES_ENABLED] != false && settings[Keys.FOOD_COMPANION_ENABLED] == true
+    }
+
+    suspend fun setFoodCompanionEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.FOOD_COMPANION_ENABLED] = enabled }
+    }
     /** Issue #8 follow-up: release cleartext opt-in for user-entered AI endpoints; default OFF. */
     val allowInsecureHttp: Flow<Boolean> get() = allowInsecureHttpImpl
     suspend fun setAllowInsecureHttp(v: Boolean) = setAllowInsecureHttpImpl(v)

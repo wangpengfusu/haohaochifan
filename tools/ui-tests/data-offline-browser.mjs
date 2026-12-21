@@ -8,6 +8,109 @@ import { withBrowser } from "./browser.mjs";
 const site = await mkdtemp(join(tmpdir(), "hhf-offline-"));
 const evaluate = (js, fn) => js("(" + fn.toString() + ")()");
 
+async function restoreAndDelete() {
+  const { clearAllUserData, getDatabase, foodEntries, rawStore } = await import("./src/lib/db.js");
+  const { newMeal, commitMeal, withFood, mealTasks, portion } = await import("./src/features/diary/meal-task.js");
+  const { exportDiary } = await import("./src/lib/chompass-core/diary-format.js");
+  const { exportLuli, previewLuli, confirmLuliExport } = await import("./src/features/settings/luli-archive.js");
+  const { diaryRows, prepareMealImport, reviewDuplicates } = await import("./src/features/settings/meal-import.js");
+  const { importRecords, WriteConflict } = await import("./src/lib/sync-storage.js");
+  const { markCoverage, coverageFor } = await import("./src/features/diary/coverage.js");
+  const { deleteMeal } = await import("./src/features/diary/meal-actions.js");
+  const { weekStats } = await import("./src/features/fitness/weekly-review.js");
+  const db = await getDatabase();
+  const check = (ok, label) => { if (!ok) throw new Error(label); };
+  const day = "2026-11-30";
+  const meal = newMeal(day);
+  meal.draft = withFood({ ...meal.draft, keepPhoto: true, image: "test-photo", time: "12:00", mealType: "lunch" },
+    { name: "鸡肉饭", calories: 600, proteinG: 20, carbsG: 94.54, fatG: 16, source: "manual" });
+  const original = await commitMeal(meal, "confirm");
+  await markCoverage(day, "complete");
+  const entries = await foodEntries.all();
+  const doc = exportDiary({ entries, dateRange: { start: day, end: day } });
+  const archive = JSON.parse(JSON.stringify(await exportLuli()));
+  const unexpected = ({kind}) => { throw new Error("unexpected conflict " + kind); };
+  const loadDiary = async (source = doc, choose = unexpected) => {
+    const plan = await prepareMealImport(db, await diaryRows(source), choose);
+    await importRecords(db, { foodEntries: plan.entries }, undefined, plan);
+  };
+  const loadLuli = async (choose = unexpected) => (await previewLuli(archive, choose)).restore();
+  const verify = async () => {
+    const rows = await foodEntries.byDate(day);
+    const history = { versions: [], completed: new Map(), feedback: new Map() };
+    const stats = weekStats(history, day, day, rows, [await coverageFor(day)], await mealTasks());
+    check(rows.length === 1 && stats.average === 600 && stats.complete === 1, "duplicate or coverage drift");
+  };
+  for (const first of [loadDiary, loadLuli]) {
+    await clearAllUserData();
+    await first();
+    for (let i = 0; i < 2; i++) {
+      await loadLuli();
+      await loadDiary();
+      await verify();
+    }
+  }
+  const copied = { ...entries[0], id: crypto.randomUUID() };
+  const two = exportDiary({ entries: [...entries, copied], dateRange: doc.export.date_range });
+  await loadDiary(two);
+  check((await foodEntries.byDate(day)).length === 2, "two genuine meals");
+  check(await reviewDuplicates(db, true, async () => false) === 0, "decline merging genuine copies");
+  check(await reviewDuplicates(db, true, async () => true) === 1 &&
+    (await foodEntries.byDate(day))[0].id === original.entryId, "preserve linked copy");
+  const legacy = structuredClone(doc);
+  delete legacy.days[0].meals[0].items[0].entry_id;
+  await clearAllUserData();
+  await loadDiary(legacy);
+  await loadDiary(legacy);
+  await loadLuli(({kind}) => kind === "similar");
+  await loadLuli();
+  await verify();
+  const linked = (await mealTasks())[0];
+  const edited = await commitMeal({ ...linked, draft: portion(linked.draft, null, 0.5) }, "confirm");
+  const [half] = await foodEntries.byDate(day);
+  check(half.calories === 300 && half.id === edited.entryId, "edit linked meal after restore");
+  await loadLuli(() => false);
+  check((await foodEntries.byDate(day))[0].calories === 300, "keep local edit");
+  const undo = await deleteMeal(half);
+  const clean = async () => {
+    const data = JSON.stringify((await exportLuli()).archive.data);
+    check(!data.includes("鸡肉饭") && !data.includes("test-photo") && !(await mealTasks()).length, "deleted content in archive");
+  };
+  await clean();
+  await undo();
+  check((await mealTasks())[0].draft.image === "test-photo", "restore photo on undo");
+  const pending = await prepareMealImport(db, await diaryRows(doc), () => true);
+  await deleteMeal(half);
+  const stale = await importRecords(db, { foodEntries: pending.entries }, undefined, pending)
+    .then(() => false, error => error instanceof WriteConflict);
+  check(stale, "stale import preview");
+  await loadLuli(({kind}) => { check(kind === "deleted", "expected deletion conflict"); return false; });
+  await clean();
+  // Simulate the orphaned task left behind by an earlier release.
+  await (await rawStore("mealTasks")).put({ ...original, entryId: half.id });
+  await clean();
+  const orphan = { ...original, entryId: crypto.randomUUID() };
+  await (await rawStore("mealTasks")).put(orphan);
+  const filtered = await confirmLuliExport(true, async ({ message }) => {
+    check(message.includes("鸡肉饭") && message.includes("仅保存在本机"), "review unmatched task");
+    return true;
+  });
+  check(!JSON.stringify(filtered).includes("test-photo") && (await mealTasks()).length === 1, "exclude unmatched photo");
+  await clearAllUserData();
+  await loadLuli();
+  const other = await commitMeal({ ...meal, id: crypto.randomUUID() }, "confirm");
+  const staleBackup = await confirmLuliExport(false, async ({ message }) => {
+    check(message.includes("2 with photos"), "preview photos");
+    const row = (await foodEntries.all()).find(item => item.id === other.entryId);
+    await deleteMeal(row);
+    return true;
+  }).then(() => false, error => error.message === "Backup changed");
+  check(staleBackup, "do not download an outdated preview");
+  const remaining = (await exportLuli()).archive.data.mealTasks;
+  check(remaining.length === 1 && remaining[0].draft.image === "test-photo", "surviving shared photo");
+  return true;
+}
+
 async function nextMealAndReview() {
   const { foodEntries, prefs } = await import("./src/lib/db.js");
   const { shiftDate,todayIso } = await import("./src/lib/date.js");
@@ -74,6 +177,33 @@ async function nextMealAndReview() {
   await preview.restore();
   check((await mealTasks()).length === 2 && await rejected(commitMeal(again,"undo","stale-restore")),"restore");
   return true;
+}
+
+async function nutritionSafety() {
+  const db = await import("./src/lib/db.js");
+  const { savePlanDraft, confirmPlan } = await import("./src/lib/coach-plan.js");
+  const { todayIso } = await import("./src/lib/date.js");
+  const draft = { title: "Plan", instructions: "Walk", trainingDays: [1], sessionMinutes: 20,
+    nutrition: { calories: 2000, proteinG: 120, carbsG: 245, fatG: 60, guidance: "Meals" } };
+  const extreme = { ...draft, nutrition: { calories: 100, proteinG: 5, carbsG: 11, fatG: 4, guidance: "Meals" } };
+  const rejected = promise => promise.then(() => false, () => true);
+  if (!await rejected(savePlanDraft(extreme))) throw new Error("extreme draft");
+  const first = await savePlanDraft(draft);
+  await confirmPlan(first.coachPlanDraft, draft, first.planProposal.id);
+  await db.profile.save({ sex: "male", heightCm: 180, weightKg: 80, age: 30, activityLevel: "moderate" });
+  const low = { ...draft, nutrition: { ...draft.nutrition, calories: 1200, proteinG: 60, carbsG: 150, fatG: 40 } };
+  if (!await rejected(savePlanDraft(low))) throw new Error("profile-specific lower bound");
+  const second = await savePlanDraft(draft);
+  const before = await db.prefs.load();
+  for (const edited of [extreme, low]) {
+    for (const through of [null, todayIso()]) {
+      const message = { id: crypto.randomUUID(), role: "assistant", text: "success" };
+      if (!await rejected(confirmPlan(second.coachPlanDraft, edited, second.planProposal.id, [message], through))) {
+        throw new Error("extreme confirmation");
+      }
+    }
+  }
+  return (await db.prefs.load()).planRevision === before.planRevision && !(await db.chat.load()).length;
 }
 
 async function boundedDiaryReads() {
@@ -545,11 +675,16 @@ try {
     assert.ok(await evaluate(js, fileImportsAndUndo));
     console.log("Multi-store import abort, replay, composition, note merge and versioned undo passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
+    assert.ok(await evaluate(js, restoreAndDelete));
+    console.log("Diary/Luli restore ordering, genuine repeats, legacy conflicts, deletion and photo undo passed");
+    await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     assert.ok(await evaluate(js, nextMealAndReview));
     console.log("Meal replay, portion, undo, note, correction, plan layers, week stats and restore passed");
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     assert.ok(await evaluate(js, boundedDiaryReads));
     console.log("Bounded diary reads, stable ordering, cross-week links and lifetime trial passed");
+    await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
+    assert.ok(await evaluate(js, nutritionSafety));
     await js('import("./src/lib/db.js").then(db => db.clearAllUserData())');
     await call("Network.enable");
     await call("Network.setCacheDisabled", { cacheDisabled: true });

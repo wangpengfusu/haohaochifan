@@ -6,8 +6,26 @@ import { commitAfterReads } from "../../vendor/idb.js";
 import { todayIso } from "./date.js";
 import { saveVersion } from "../features/fitness/history.js";
 import { contextKey, emptyMemory } from "./memory/core.js";
+import {
+  CALORIE_ABSOLUTE_FLOOR_KCAL, CALORIE_PARSER_CEILING_KCAL, hasCalorieProfile,
+  inCalorieRange, safetyFloorKcal, safetyCeilingKcal,
+} from "./chompass-core/formulas.js";
 
-export function validateNutrition(value) {
+function checkProfileTargets(nutrition, profile) {
+  if (!nutrition || !hasCalorieProfile(profile)) return;
+  const floor = safetyFloorKcal(profile);
+  const ceiling = safetyCeilingKcal(profile, floor);
+  if (floor > CALORIE_PARSER_CEILING_KCAL) throw new Error("身体资料超出可计算范围，请先核对资料。");
+  if (nutrition.calories < floor || nutrition.calories > ceiling) {
+    throw new Error(`按当前身体资料，每日目标应为 ${floor}–${ceiling} kcal，请修改后确认。`);
+  }
+}
+
+// Archives keep their original numbers for historical inspection and draft edits.
+export function validateNutrition(value, archived = false) {
+  if (!archived && !inCalorieRange(value.calories)) {
+    throw new Error(`每日热量应为 ${CALORIE_ABSOLUTE_FLOOR_KCAL}–${CALORIE_PARSER_CEILING_KCAL} kcal，请修改后确认。`);
+  }
   for (const [field, min, max] of [["calories",1,10000],["proteinG",0,1000],["carbsG",0,2000],["fatG",0,1000]]) {
     if (!Number.isInteger(value[field]) || value[field] < Number(min) || value[field] > Number(max)) throw new Error("请检查饮食目标的数值。");
   }
@@ -36,7 +54,7 @@ export function mealGuidancePreview(value, sentenceLimit = 2, characterLimit = 1
   return { text: hasMore ? `${text}…` : text, hasMore };
 }
 
-export function validatePlan(value) {
+export function validatePlan(value, { archived = false } = {}) {
   if (value?.paused != null && typeof value.paused !== "boolean") throw new Error("暂停状态格式错误。");
   if (!value || typeof value.title !== "string" || !value.title.trim() || value.title.length > 100 ||
       typeof value.instructions !== "string" || !value.instructions.trim() || value.instructions.length > 5000)
@@ -47,7 +65,7 @@ export function validatePlan(value) {
   if (!Number.isInteger(value.sessionMinutes) || value.sessionMinutes < 10 || value.sessionMinutes > 180)
     throw new Error("每次训练时长应为 10–180 分钟。");
   return {title:value.title.trim(), instructions:value.instructions.trim(), trainingDays:[...days].sort(),
-    sessionMinutes:value.sessionMinutes, paused: value.paused === true, nutrition: value.nutrition == null ? null : validateNutrition(value.nutrition)};
+    sessionMinutes:value.sessionMinutes, paused: value.paused === true, nutrition: value.nutrition == null ? null : validateNutrition(value.nutrition, archived)};
 }
 
 export function validateDetails(value) {
@@ -150,13 +168,14 @@ async function updateRecords(update, signal, operationId, reply) {
 
 /** @param {any} value @param {AbortSignal} [signal] @param {string} [expected] @param {string|null} [refreshId] @param {DraftReply} [reply] */
 export async function savePlanDraft(value, signal, expected, refreshId, reply) {
-  const draft = value == null ? null : validatePlan(value);
+  const draft = value == null ? null : validatePlan(value, { archived: refreshId !== undefined });
   const snapshot = expected ?? await planBaseline();
   const hash = await payloadHash(snapshot);
   return updateRecords((p, body, prior, dependencies) => {
     checkBaseline(snapshot, dependencies);
     if (refreshId !== undefined && ((p.planProposal?.id ?? null) !== refreshId ||
-        canonical(validatePlan(p.coachPlanDraft)) !== canonical(draft))) throw new PlanConflict();
+        canonical(validatePlan(p.coachPlanDraft, { archived: true })) !== canonical(draft))) throw new PlanConflict();
+    if (refreshId === undefined) checkProfileTargets(draft?.nutrition, body);
     const planProposal = draft ? { id: crypto.randomUUID(), baseline: hash, createdAt: new Date().toISOString() } : null;
     return { prefs: { ...p, coachPlanDraft: draft, planProposal } };
   }, signal, undefined, reply ? { messages: [reply.message], inputId: reply.inputId } : undefined);
@@ -184,6 +203,7 @@ export async function confirmPlan(expected, edited, operationId, messages, nutri
     checkBaseline(snapshot, dependencies);
     if (p.planProposal?.id !== operationId || p.planProposal.baseline !== hash ||
         canonical(p.coachPlanDraft) !== canonical(expected)) throw new PlanConflict();
+    checkProfileTargets(plan.nutrition, body);
     const nutrition = plan.nutrition ? { ...plan.nutrition, effectiveFrom: todayIso() } : p.fitnessPlan?.nutrition ?? null;
     const planRevision = (p.planRevision ?? 0) + 1;
     const receipt = { operationId, commandType: "confirmPlan", planRevision, committedAt: new Date().toISOString() };

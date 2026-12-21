@@ -1,7 +1,7 @@
 // @ts-check
 import "../features/diary/meal-panel.js";
 import { bodyFacts } from "../lib/coach-guide.js";
-import { planOn, temporaryOn } from "../features/fitness/history.js";
+import { planOn, resolveNutritionDay } from "../features/fitness/history.js";
 import { classifyMeal, mealForStorage, entryMeal, mealTimeRange, mealPlanSupport, MEAL_TIMING_HINT } from "../lib/diary-meal.js";
 import { coverageFor, coveragePicker, markCoverage } from "../features/diary/coverage.js";
 import { deleteMeal } from "../features/diary/meal-actions.js";
@@ -77,7 +77,7 @@ import {
   sumManualByDay,
 } from "../lib/chompass-core/day-type-active.js";
 import { setDayAssignment } from "../lib/chompass-core/macro-plan-edit.js";
-import { resolveDay, resolveDayJournaled } from "../lib/chompass-core/macro-plan.js";
+import { resolveDay } from "../lib/chompass-core/macro-plan.js";
 import { refreshGoalJournal, recordManualSwitchGoalJournal } from "../lib/goal-journal-store.js";
 import { escapeHtml, escapeAttr } from "../lib/ui/html.js";
 import { clampDiaryDate, DIARY_FUTURE_WEEKS, shiftDate, todayIso } from "../lib/date.js";
@@ -629,19 +629,10 @@ export class DiaryView extends HTMLElement {
       { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
     );
 
-    // Macro day types (#60): today's (or the viewed past day's) targets resolve
-    // journal-first (frozen actuals) with live plan resolution as fallback.
     const { versions } = await prefs.schedule();
     const dayPlan = planOn(versions, this.date);
-    const temporary = Boolean(dayPlan && temporaryOn(versions, this.date, true));
-    const nutrition = dayPlan?.nutrition;
-    const approvedNutrition = nutrition?.effectiveFrom && this.date >= nutrition.effectiveFrom ? nutrition : null;
-    const baseTargets = prof && !temporary ? dailyTargets(prof) : approvedNutrition;
-    const dayResolved = baseTargets
-      ? resolveDayJournaled(temporary ? [] : journal, temporary ? null : prof?.macroPlan ?? null,
-          baseTargets, this.date, todayIso())
-      : null;
-    const targets = dayResolved ? dayResolved.targets : null;
+    const { temporary, dayResolved, needsReview } = resolveNutritionDay(versions, prof, journal, this.date, todayIso());
+    const targets = dayResolved?.targets ?? null;
     const dayTypeChip =
       dayResolved && !temporary && (prof?.macroPlan?.enabled || dayResolved.profileName)
         ? `<button type="button" class="chip day-type-chip" data-day-type>${escapeHtml(
@@ -814,6 +805,9 @@ export class DiaryView extends HTMLElement {
         <button type="button" class="day-nav-btn day-nav-btn--week" data-day-delta="1" aria-label="${t("diary.next_day")}" ${nextDisabled}>${chevronRight}</button>
       </div>
 
+      ${needsReview ? `<p role="status">${document.documentElement.lang.startsWith("zh")
+        ? "历史热量目标超出范围，请在 Luli 重新确认。"
+        : "A saved calorie goal is out of range. Review your plan with Luli."}</p>` : ""}
       ${!targets ? `<section class="home-plan-prompt card card--glass">
         <div>
           <strong>${escapeHtml(t("diary.no_plan_title"))}</strong>

@@ -289,9 +289,6 @@ internal fun CoachScreenPreviewContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            FoodCompanionHeader()
-        },
     ) { padding ->
         Column(
             Modifier
@@ -299,7 +296,7 @@ internal fun CoachScreenPreviewContent(
                 .padding(top = padding.calculateTopPadding())
                 .padding(bottom = BottomNavDockedControlPadding),
         ) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            CompanionConversation(listState, Modifier.weight(1f).fillMaxWidth()) {
                 if (ui.messages.isEmpty()) {
                     EmptyState(modifier = Modifier.fillMaxSize())
                 } else {

@@ -425,7 +425,8 @@
     {
       "key": "nav_zhouzhou",
       "locales": [
-        "de"
+        "de",
+        "zh-CN"
       ]
     },
     {

@@ -3,6 +3,8 @@ package app.chompass.ui.coach
 import android.app.Application
 import androidx.compose.foundation.lazy.rememberLazyListState
 import app.chompass.models.ChatMessage
+import app.chompass.services.ai.FoodCompanion
+import app.chompass.services.ai.FoodCompanionUiState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,66 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CoachComposerTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun companionCollapsesCompletelyAndRestartsForReplayAndEachPhoto() {
+        compose.mainClock.autoAdvance = false
+        var companion by mutableStateOf(FoodCompanionUiState())
+        val message = ChatMessage(role = ChatMessage.Role.ASSISTANT, content = "First reply")
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                MaterialTheme {
+                    val listState = rememberLazyListState()
+                    CompanionConversation(listState, Modifier.width(320.dp), state = companion) {
+                        MessageList(listOf(message), sending = false, error = null, listState = listState)
+                    }
+                }
+            }
+        }
+        val greeting = compose.onNodeWithText("What did you eat today? Show me!")
+        val mascot = compose.onNodeWithContentDescription("Luli")
+        val reply = compose.onNodeWithText("First reply")
+        fun top() = reply.fetchSemanticsNode().boundsInRoot.top
+        fun advance(ms: Long) {
+            // Measure newly composed content before advancing its enter animation.
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(ms - 16)
+            compose.waitForIdle()
+        }
+        advance(2_900)
+        greeting.assertIsDisplayed()
+        val expanded = top()
+        advance(400)
+        greeting.assertDoesNotExist()
+        val collapsed = top()
+        assertTrue(expanded - collapsed >= 52f)
+        val target = mascot.assertHasClickAction().fetchSemanticsNode().boundsInRoot
+        assertTrue(target.width >= 48f && target.right <= reply.fetchSemanticsNode().boundsInRoot.left)
+        mascot.performClick()
+        advance(2_500)
+        greeting.assertExists().assertIsDisplayed()
+        companion = FoodCompanionUiState(loading = true, revision = 1)
+        advance(2_500)
+        val loading = compose.onNodeWithText("Let me take a closer look…")
+        loading.assertIsDisplayed()
+        companion = FoodCompanionUiState(loading = true, revision = 2)
+        advance(2_500)
+        loading.assertIsDisplayed()
+        companion = FoodCompanionUiState(
+            food = FoodCompanion("饺子", "bowl", "#ffcc88", listOf("第一句。", "第二句。")),
+            revision = 2,
+        )
+        advance(2_900)
+        loading.assertDoesNotExist()
+        val result = compose.onNodeWithText("第一句。\n第二句。")
+        result.assertIsDisplayed()
+        advance(400)
+        result.assertDoesNotExist()
+        assertEquals(collapsed, top(), 1f)
+        mascot.performClick()
+        advance(300)
+        result.assertIsDisplayed()
+    }
 
     @Test fun historyControlRetriesAndPrependsWithoutLosingTheExistingMessage() {
         val latest = ChatMessage(role = ChatMessage.Role.USER, content = "Latest")

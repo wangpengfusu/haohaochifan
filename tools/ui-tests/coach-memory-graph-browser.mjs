@@ -75,6 +75,7 @@ await withBrowser(async ({address, call, js, wait, exists, click}) => {
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await call("Page.navigate",{url:address});
   await click("welcome-view button");
+  await wait(exists("#coach-text"));
   await click('#bottom-nav a[href="#/fitness"]');
   await click('fitness-plan-view a[href="#/settings"]');
   await click('settings-view [data-open-memory]');

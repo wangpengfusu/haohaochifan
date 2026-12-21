@@ -24,7 +24,11 @@ internal fun SettingsAiSection(
     SectionCard(title = "阿里云百炼") {
         ToggleRow(stringResource(R.string.settings_ai_features_master), ui.aiFeaturesEnabled,
             icon = Icons.Outlined.SmartToy, onChange = { vm.setAiFeaturesEnabled(it) })
-        SettingFootnote("使用北京地域的百炼 API Key。照片、饮食描述和教练对话通过百炼处理。")
+        SettingFootnote(stringResource(R.string.bailian_data_usage))
+        HorizontalDivider()
+        ToggleRow(stringResource(R.string.food_companion_title), ui.foodCompanionEnabled,
+            icon = Icons.Outlined.SmartToy, onChange = { vm.setFoodCompanionEnabled(it) })
+        SettingFootnote(stringResource(R.string.food_companion_hint))
         HorizontalDivider()
         SettingRow(stringResource(R.string.settings_ai_model), ui.activeModel,
             icon = Icons.Outlined.Tune) { onOpenSheet(SettingsSheet.AI_MODEL) }

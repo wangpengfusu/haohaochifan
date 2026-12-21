@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,13 +96,15 @@ internal fun MessageList(
     guide: (@Composable () -> Unit)? = null,
 ) {
     val isDark = isDarkTheme()
+    val hasHistoryControl = historyLoading || onLoadHistory != null
+    val firstItemInset = if (!hasHistoryControl && messages.isEmpty()) 48.dp else 0.dp
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        if (historyLoading || onLoadHistory != null) {
+        if (hasHistoryControl) {
             item("history") {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (historyLoading) {
@@ -116,14 +118,19 @@ internal fun MessageList(
                 }
             }
         }
-        items(messages, key = { it.id }) { MessageBubble(it) }
+        itemsIndexed(messages, key = { _, message -> message.id }) { index, message ->
+            MessageBubble(message, besideCompanion = index == 0 && !hasHistoryControl)
+        }
 
-        if (guide != null) item("guide") { guide() }
+        if (guide != null) item("guide") {
+            Box(Modifier.padding(start = firstItemInset)) { guide() }
+        }
 
         if (sending) {
             item("typing") {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().padding(start = if (guide == null) firstItemInset else 0.dp)
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -143,6 +150,7 @@ internal fun MessageList(
                 Box(
                     Modifier
                         .fillMaxWidth()
+                        .padding(start = if (guide == null && !sending) firstItemInset else 0.dp)
                         .padding(horizontal = 16.dp)
                         .clip(MaterialTheme.shapes.medium)
                         .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f))
@@ -199,20 +207,20 @@ internal fun TypingIndicator() {
 }
 
 @Composable
-internal fun MessageBubble(msg: ChatMessage) {
+internal fun MessageBubble(msg: ChatMessage, besideCompanion: Boolean = false) {
     val isUser = msg.role == ChatMessage.Role.USER
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
     ) {
-        if (!isUser) {
-            Bubble(content = msg.content, isUser = false)
-            Spacer(Modifier.width(48.dp))
-        } else {
-            Spacer(Modifier.width(48.dp))
-            Bubble(content = msg.content, isUser = true, attachmentImageBase64 = msg.attachmentImageBase64)
-        }
+        if (isUser || besideCompanion) Spacer(Modifier.width(48.dp))
+        Bubble(
+            content = msg.content,
+            isUser = isUser,
+            attachmentImageBase64 = msg.attachmentImageBase64.takeIf { isUser },
+        )
+        if (!isUser && !besideCompanion) Spacer(Modifier.width(48.dp))
     }
 }
 

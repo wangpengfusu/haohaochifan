@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">체험 계획 · 시작 전</string>
+    <string name="starter_adopt">계획 시작</string>
+    <string name="starter_preview">운동 미리보기</string>
+    <string name="starter_today">오늘 체험 운동이 있어요</string>
+    <string name="bailian_data_usage">Bailian(베이징) 이용료는 본인 계정에 청구됩니다. 음식 사진과 설명, 대화, 맞춤 지침 및 관련 기록이 전송될 수 있습니다.</string>
+    <string name="food_companion_title">Luli 음식 모자와 이야기</string>
+    <string name="food_companion_hint">켜면 식사 또는 대화의 마지막 사진이 Bailian에 다시 전송되어 추가 요금이 발생할 수 있습니다. 꺼도 영양 분석은 가능합니다.</string>
+    <string name="companion_replay">Luli의 메시지 다시 보기</string>
+</resources>

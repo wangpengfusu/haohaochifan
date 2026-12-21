@@ -2147,11 +2147,11 @@ macros rééquilibrées au nouveau total calorique</string>
         <item quantity="other">Remplir %1$d repas sur l\'appareil ?</item>
     </plurals>
     <plurals name="fill_gaps_cascade">
-        <item quantity="one">Mettre à jour aussi 1 entrée du jour</item>
+        <item quantity="one">Mettre à jour aussi %1$d entrée du jour</item>
         <item quantity="other">Mettre à jour aussi %1$d entrées du jour</item>
     </plurals>
     <plurals name="fill_gaps_snackbar">
-        <item quantity="one">1 entrée remplie</item>
+        <item quantity="one">%1$d entrée remplie</item>
         <item quantity="other">%1$d entrées remplies</item>
     </plurals>
     <string name="fill_gaps_empty">Rien ne manque pour le moment</string>

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import app.chompass.AppContainer
 import app.chompass.R
 import app.chompass.data.PlanHistory
+import app.chompass.data.adoptWelcome
 import app.chompass.data.planHistory
 import app.chompass.data.updateFitnessPlan
 import app.chompass.data.setFitnessCompleted
@@ -97,7 +98,9 @@ fun FitnessPlanScreen(
     onIntake: () -> Unit = {},
 ) {
     val history by container.prefs.planHistory.collectAsState(initial = PlanHistory())
-    val savedPlan = history.versions.lastOrNull { it.version.validTo == null }?.plan
+    val baseline = history.versions.lastOrNull { it.version.validTo == null }
+    val savedPlan = baseline?.plan
+    val welcome = baseline?.version?.source == "welcome"
     val completed = history.completed.keys
     val scope = rememberCoroutineScope()
     val calendar = remember { BringIntoViewRequester() }
@@ -164,7 +167,12 @@ fun FitnessPlanScreen(
             if (plan == null) {
                 EmptyFitnessPlanCard(onReview = { reviewOpen = true }) { discuss("请根据我们聊过的信息，和我一起制定完整的饮食与训练计划。") }
             } else {
-                PlanOverview(plan, onCalendar = { scope.launch { calendar.bringIntoView() } }, onDuration = ::showEditor)
+                PlanOverview(
+                    plan, onCalendar = { scope.launch { calendar.bringIntoView() } }, onDuration = ::showEditor,
+                    preview = welcome && temporaryEnd == null, saving = saving,
+                    onAdopt = { save({ container.prefs.adoptWelcome(history) }, { selectedKey = today.toString() }) },
+                )
+                if (welcome && error && editorPlan == null) SaveError()
                 if (temporaryEnd != null) Text(stringResource(R.string.fitness_temp_until, temporaryEnd))
                 TrainingWeek(
                     plan = plan, history = history, monday = monday, thisMonday = thisMonday, today = today, selected = selected,
@@ -203,7 +211,7 @@ fun FitnessPlanScreen(
                     )
                 },
                 quickChanges = {
-                    if (!expected.paused && history.versions.lastOrNull { it.version.validTo == null }?.version?.source != "welcome") {
+                    if (!expected.paused && !welcome) {
                         QuickTrainingChanges(history, today, saving) { days, minutes, title, instructions, through, from, sessionId ->
                             save(
                                 { container.prefs.updateFitnessPlan(expected, days, minutes, title, instructions, through,
@@ -238,7 +246,14 @@ fun FitnessPlanScreen(
 }
 
 @Composable
-private fun PlanOverview(plan: FitnessPlan, onCalendar: () -> Unit, onDuration: () -> Unit) {
+private fun PlanOverview(
+    plan: FitnessPlan,
+    onCalendar: () -> Unit,
+    onDuration: () -> Unit,
+    preview: Boolean,
+    saving: Boolean,
+    onAdopt: () -> Unit,
+) {
     val shape = RoundedCornerShape(22.dp)
     Box(
         Modifier.fillMaxWidth().clip(shape)
@@ -247,7 +262,11 @@ private fun PlanOverview(plan: FitnessPlan, onCalendar: () -> Unit, onDuration: 
     ) {
         Image(painterResource(R.drawable.luli_mascot), null, Modifier.align(Alignment.TopEnd).size(91.dp, 70.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.fitness_current_plan), color = Color(0xFFF0D097), style = MaterialTheme.typography.labelMedium)
+            Text(
+                stringResource(if (preview) R.string.starter_pending else R.string.fitness_current_plan),
+                color = Color(0xFFF0D097), style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.fillMaxWidth(.72f),
+            )
             Text(
                 plan.title.ifBlank { stringResource(R.string.fitness_page_title) }, color = planCream,
                 modifier = Modifier.fillMaxWidth(.72f).heightIn(min = 32.dp),
@@ -265,6 +284,16 @@ private fun PlanOverview(plan: FitnessPlan, onCalendar: () -> Unit, onDuration: 
                     Modifier.weight(1f), stringResource(R.string.fitness_plan_minutes, plan.sessionMinutes),
                     stringResource(R.string.fitness_plan_duration_label), onDuration,
                 )
+            }
+            if (preview) {
+                val locale = LocalConfiguration.current.locales[0]
+                val days = plan.trainingDays.joinToString(" · ") {
+                    java.time.DayOfWeek.of(it).getDisplayName(java.time.format.TextStyle.SHORT, locale)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(days, Modifier.weight(1f), color = planCream, style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = onAdopt, enabled = !saving) { Text(stringResource(R.string.starter_adopt)) }
+                }
             }
         }
     }
@@ -304,6 +333,8 @@ private fun TrainingWeek(
     val dates = weekdays.map { monday.plusDays((it - 1).toLong()) }
     val schedule = dates.associateWith { history.training(it) }
     fun isPlanned(date: LocalDate) = schedule[date]?.current != null && schedule[date]?.prescription?.version?.source != "welcome"
+    fun isPreview(date: LocalDate) = schedule[date]?.current != null && schedule[date]?.prescription?.version?.source == "welcome"
+    val preview = isPreview(selected)
     val done = dates.count { isPlanned(it) && it.toString() in completed }
     val total = dates.count { isPlanned(it) }
     val selectedPlan = schedule[selected]?.prescription?.plan
@@ -331,16 +362,21 @@ private fun TrainingWeek(
                 Text("${monday.format(dateFormat)} – ${dates.last().format(dateFormat)}", style = MaterialTheme.typography.labelSmall)
                 IconButton(onClick = onNext, enabled = monday < thisMonday, modifier = Modifier.size(34.dp).semantics { contentDescription = next }) { Text("›") }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(if (schedule.values.all { it.scheduled == null }) stringResource(R.string.fitness_unknown)
-                        else stringResource(R.string.fitness_week_progress, done, total), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { if (total == 0) 0f else done.toFloat() / total }, modifier = Modifier.size(45.dp, 4.dp))
+                    val previewWeek = total == 0 && schedule.values.any { it.prescription?.version?.source == "welcome" }
+                    val progress = when {
+                        previewWeek -> stringResource(R.string.starter_preview)
+                        schedule.values.all { it.scheduled == null } -> stringResource(R.string.fitness_unknown)
+                        else -> stringResource(R.string.fitness_week_progress, done, total)
+                    }
+                    Text(progress, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    if (total > 0) LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.size(45.dp, 4.dp))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 dates.forEach { date ->
                     val trained = date.toString() in completed
                     val focused = date == selected
-                    val planned = isPlanned(date)
+                    val planned = isPlanned(date) || isPreview(date)
                     val pastBadge = trained && date < today
                     val badge = when {
                         pastBadge -> stringResource(R.string.fitness_trained)
@@ -352,6 +388,7 @@ private fun TrainingWeek(
                     val status = when {
                         trained -> R.string.fitness_done
                         schedule[date]?.scheduled == null -> R.string.fitness_unknown
+                        isPreview(date) -> R.string.starter_preview
                         planned -> R.string.fitness_plan_training
                         else -> R.string.fitness_plan_rest
                     }
@@ -393,12 +430,13 @@ private fun TrainingWeek(
                             Text(
                                 when {
                                     selectedPlan == null -> stringResource(R.string.fitness_unknown)
+                                    preview -> stringResource(if (selected == today) R.string.starter_today else R.string.starter_preview)
                                     training -> workout?.title ?: stringResource(R.string.fitness_plan_training)
                                     else -> stringResource(R.string.fitness_plan_rest)
                                 },
                                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                             )
-                            if (training && selectedPlan != null) Text(
+                            if ((training || preview) && selectedPlan != null) Text(
                                 stringResource(R.string.fitness_plan_minutes, selectedPlan.sessionMinutes) +
                                     if (isDone) " · " + stringResource(R.string.fitness_done) else "",
                                 style = MaterialTheme.typography.bodySmall,
@@ -406,7 +444,7 @@ private fun TrainingWeek(
                         }
                         if (training) Button(onClick = onOpen) { Text(stringResource(R.string.fitness_view_actions)) }
                     }
-                    if (selectedPlan != null) LuliTip(if (training) workout?.sections?.get("提示").orEmpty().ifBlank { stringResource(R.string.fitness_training_tip) }
+                    if (selectedPlan != null) LuliTip(if (training || preview) workout?.sections?.get("提示").orEmpty().ifBlank { stringResource(R.string.fitness_training_tip) }
                         else stringResource(R.string.fitness_rest_tip))
                 }
             }

@@ -28,6 +28,8 @@ jobs:
             android/**/*.gradle.kts
             android/gradle/libs.versions.toml
             android/gradle/wrapper/gradle-wrapper.properties
+      - name: Check Android translations and fallback boundaries
+        run: python3 -B scripts/check_android_strings.py --strict-compact
       - name: Chinese meal scoring tests
         id: scoring
         shell: bash

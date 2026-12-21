@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Önizleme · Başlamadı</string>
+    <string name="starter_adopt">Planı başlat</string>
+    <string name="starter_preview">Antrenman önizlemesi</string>
+    <string name="starter_today">Bugün antrenmanı dene</string>
+    <string name="bailian_data_usage">Bailian (Pekin) ücreti hesabınıza yansıtır. Yemek fotoğrafları ve açıklamaları, sohbetler, talimatlar ve ilgili kayıtlar gönderilebilir.</string>
+    <string name="food_companion_title">Luli yemek kostümleri ve hikâyeleri</string>
+    <string name="food_companion_hint">Açıldığında son yemek veya sohbet fotoğrafı Bailian’a tekrar gönderilir. Ek ücret alınabilir. Besin analizi bu seçenek kapalıyken de çalışır.</string>
+    <string name="companion_replay">Luli’nin mesajını tekrar göster</string>
+</resources>

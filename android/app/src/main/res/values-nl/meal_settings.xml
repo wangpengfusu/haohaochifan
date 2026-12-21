@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Voorbeeld · Nog niet gestart</string>
+    <string name="starter_adopt">Plan starten</string>
+    <string name="starter_preview">Training bekijken</string>
+    <string name="starter_today">Probeer vandaag een training</string>
+    <string name="bailian_data_usage">Bailian (Peking) brengt kosten in rekening via je account. Foto’s en beschrijvingen van eten, chats, instructies en relevante gegevens kunnen worden verstuurd.</string>
+    <string name="food_companion_title">Eetkostuums en verhalen van Luli</string>
+    <string name="food_companion_hint">Als dit aanstaat wordt de laatste foto uit de maaltijd of chat opnieuw naar Bailian gestuurd. Dit kan extra kosten. Voedingsanalyse werkt ook zonder deze optie.</string>
+    <string name="companion_replay">Bericht van Luli opnieuw tonen</string>
+</resources>

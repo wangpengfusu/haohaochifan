@@ -1,6 +1,9 @@
 package app.chompass.data
 
 import app.chompass.models.FitnessPlan
+import app.chompass.models.GoalJournalEntry
+import app.chompass.models.MacroPlanResolver
+import app.chompass.models.UserProfile
 import java.time.LocalDate
 
 /** The newest temporary interval supersedes earlier temporary edits, even after it expires. */
@@ -21,6 +24,10 @@ internal data class PlanHistory(
         }
         return last?.takeIf { day < checkNotNull(it.version.validTo) }
     }
+
+    fun targetsOn(date: LocalDate, today: LocalDate, profile: UserProfile?, journal: List<GoalJournalEntry>) =
+        MacroPlanResolver.diaryTargets(journal, profile, date, today, on(date)?.nutrition,
+            temporaryOn(date, nutrition = true) != null)
 
     fun on(date: LocalDate, preserveCompletion: Boolean = false): FitnessPlan? {
         val day = date.toString()

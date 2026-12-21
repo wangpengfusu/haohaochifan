@@ -191,7 +191,7 @@ class IngredientSelectionTest {
         val tasks = listOf("forgot", "kitchen", "ok", "").map(::order)
         val days = listOf(java.time.LocalDate.parse(date))
         val result = requireNotNull(orderSummary(tasks, emptyMap(), "batch", days, ZoneId.systemDefault()))
-        assertTrue(result.contains("写了备注 2/3 · 店家照做 1/2 · 结果未知 1"))
+        assertTrue(result.notes == "2/3" && result.followed == "1/2" && result.unknown == 1)
         assertNull(orderSummary(tasks, emptyMap(), "changed", days, ZoneId.systemDefault()))
         val firstSeenLastWeek = order("ok").copy(shownAt = now.minusSeconds(7 * 86400L).toEpochMilli())
         assertTrue(firstSeenLastWeek.shownInWeek(days, ZoneId.systemDefault(), "batch"))

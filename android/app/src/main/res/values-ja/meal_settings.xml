@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">体験プラン・開始前</string>
+    <string name="starter_adopt">プランを開始</string>
+    <string name="starter_preview">トレーニングのプレビュー</string>
+    <string name="starter_today">今日は体験トレーニングの日です</string>
+    <string name="bailian_data_usage">Bailian（北京）の利用料はご自身のアカウントに請求されます。食事の写真や説明、会話、カスタム指示、関連する記録が送信されることがあります。</string>
+    <string name="food_companion_title">Luli の食べ物のかぶり物と物語</string>
+    <string name="food_companion_hint">オンにすると、食事やチャットの最後の写真をもう一度 Bailian に送り、追加料金が発生する場合があります。オフでも栄養分析は使えます。</string>
+    <string name="companion_replay">Luli のメッセージをもう一度表示</string>
+</resources>

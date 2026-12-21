@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Podgląd · Przed startem</string>
+    <string name="starter_adopt">Zacznij plan</string>
+    <string name="starter_preview">Podgląd treningu</string>
+    <string name="starter_today">Dziś trening próbny</string>
+    <string name="bailian_data_usage">Bailian (Pekin) obciąża Twoje konto. Możemy przesłać zdjęcia i opisy posiłków, czat, instrukcje i powiązane wpisy.</string>
+    <string name="food_companion_title">Stroje i opowieści Luli o jedzeniu</string>
+    <string name="food_companion_hint">Po włączeniu ostatnie zdjęcie posiłku lub z czatu zostanie ponownie wysłane do Bailian. Możliwe dodatkowe opłaty. Analiza odżywcza działa też bez tej opcji.</string>
+    <string name="companion_replay">Pokaż ponownie wiadomość od Luli</string>
+</resources>

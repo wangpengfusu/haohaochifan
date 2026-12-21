@@ -4,8 +4,8 @@ import { showToast } from "../lib/ui/toast.js";
 import { prefs, profile, weights, bodyFat } from "../lib/db.js";
 import { shiftDate, todayIso } from "../lib/date.js";
 import { trainingDay } from "../domain/queries/training-day.js";
-import { openReview, bindQuickChanges } from "../features/fitness/review-card.js";
-import { dayResult, readSession } from "../features/fitness/weekly-review.js";
+import { openReview, bindQuickChanges, welcomePlan } from "../features/fitness/review-card.js";
+import { dayResult, readSession, updateWeek } from "../features/fitness/weekly-review.js";
 import { planOn, temporaryOn } from "../features/fitness/history.js";
 import { getActiveLocale, t } from "../lib/i18n/index.js";
 import { bindFitnessTrend, dailyFitnessReadings, renderFitnessProfile } from "./fitness-profile.js";
@@ -22,6 +22,7 @@ function reviewEntry() {
 
 function copy() {
   return getActiveLocale().startsWith("zh") ? {
+    pending: "体验计划 · 待采用", adopt: "采用计划", preview: "训练预览", previewToday: "今天有体验训练",
     title: "我的健身计划", plan: "当前计划", edit: "调整安排", frequency: "每周训练", duration: "单次时长",
     days: "天", minutes: "分钟", thisWeek: "本周训练", pastWeek: "训练历史", previous: "上一周", next: "下一周",
     count: "已完成", trained: "已练不欠", today: "今日", done: "已完成", training: "训练日", rest: "恢复日",
@@ -36,6 +37,7 @@ function copy() {
     name: "计划名称", instructions: "训练内容",
     failed: "保存失败，请刷新后重试。", editWithLuli: "和 Luli 修改完整计划", stages: phaseLabels, close: "关闭",
   } : {
+    pending: "Preview · Not started", adopt: "Start plan", preview: "Workout preview", previewToday: "Try a workout today",
     title: "My fitness plan", plan: "Current plan", edit: "Edit schedule", frequency: "Weekly training", duration: "Session length",
     days: "days", minutes: "min", thisWeek: "This week", pastWeek: "Training history", previous: "Previous week", next: "Next week",
     count: "Completed", trained: "Done", today: "Today", done: "Done", training: "Training", rest: "Recovery",
@@ -100,6 +102,8 @@ export class FitnessPlanView extends HTMLElement {
     const c = copy();
     const plan = planOn(this.schedule.versions, this.today);
     const temporary = temporaryOn(this.schedule.versions, this.today);
+    const pending = !temporary && welcomePlan(this.schedule);
+    const weekday = new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short" });
     const days = [...new Set(plan?.trainingDays)].filter(day => weekdays.includes(day)).sort();
     const minutes = Math.min(180, Math.max(10, plan?.sessionMinutes ?? 30));
     this.innerHTML = `
@@ -110,11 +114,15 @@ export class FitnessPlanView extends HTMLElement {
         </header>
         ${plan ? `<section class="fitness-overview" aria-label="${c.plan}">
           <img src="./icons/luli.png" alt="">
-          <p>${temporary ? c.through + " " + shiftDate(temporary.validTo, -1) : c.plan}</p><h2>${escapeHtml(plan.title || c.title)}</h2>
+          <p>${pending ? c.pending : temporary ? c.through + " " + shiftDate(temporary.validTo, -1) : c.plan}</p><h2>${escapeHtml(plan.title || c.title)}</h2>
           <div class="fitness-overview__metrics">
             <button type="button" data-calendar><strong>${days.length} <small>${c.days}</small></strong>${c.frequency}<span aria-hidden="true">›</span></button>
             <button type="button" data-duration><strong>${minutes} <small>${c.minutes}</small></strong>${c.duration}<span aria-hidden="true">›</span></button>
           </div>
+          ${pending ? `<div class="fitness-overview__adopt">
+            <span>${days.map(day => weekday.format(localDate(shiftDate(this.week, day - 1)))).join(" · ")}</span>
+            <button type="button" class="btn" data-start-plan>${c.adopt}</button>
+          </div>` : ""}
         </section>${this.renderWeek()}`
         : `<article class="card fitness-plan-view__empty"><h2>${c.empty}</h2>${reviewEntry()}
           <a class="btn btn--primary" href="#/coach?request=plan">${c.create}</a></article>`}
@@ -136,6 +144,23 @@ export class FitnessPlanView extends HTMLElement {
           : `[data-body-week="${this.profileWeek === weekStart(this.today) ? "-7" : bodyWeek}"]`;
         /** @type {HTMLElement} */ (this.querySelector(selector))?.focus({ preventScroll: true });
       });
+    });
+    const start = /** @type {HTMLButtonElement} */ (this.querySelector("[data-start-plan]"));
+    start?.addEventListener("click", async () => {
+      if (this.saving) return;
+      this.saving = true;
+      start.disabled = true;
+      try {
+        await updateWeek(this.schedule, "adopt", this.today);
+        this.schedule = await prefs.schedule();
+        this.plan = this.schedule.plan;
+        if (this.isConnected) this.render();
+      } catch {
+        showToast(c.failed);
+      } finally {
+        this.saving = false;
+        start.disabled = false;
+      }
     });
     this.querySelector("[data-edit]")?.addEventListener("click", () => this.openEditor());
     this.querySelector("[data-duration]")?.addEventListener("click", () => this.openEditor(true));
@@ -162,14 +187,16 @@ export class FitnessPlanView extends HTMLElement {
       const date = shiftDate(this.week, day - 1);
       const completion = this.schedule.completed.get(date);
       const { prescription, current } = trainingDay(this.schedule.versions, date, dayResult(this.schedule,date));
-      return { date, day, plan: prescription?.content, planned: Boolean(current) && prescription?.source !== "welcome", done: Boolean(completion) };
+      const preview = Boolean(current) && prescription?.source === "welcome";
+      return { date, day, plan: prescription?.content, planned: Boolean(current) && !preview, preview, done: Boolean(completion) };
     });
     const selected = entries.find(entry => entry.date === this.selected);
     const done = entries.filter(entry => entry.planned && entry.done).length;
     const total = entries.filter(entry => entry.planned).length;
     const training = selected.planned || selected.done;
     const session = readSession(selected.plan?.instructions || "", (selected.plan?.trainingDays ?? []).indexOf(selected.day) + 1);
-    const status = selected.plan ? c.rest : c.unknown;
+    const previewLabel = date => date === this.today ? c.previewToday : c.preview;
+    const status = selected.preview ? previewLabel(selected.date) : selected.plan ? c.rest : c.unknown;
     const format = new Intl.DateTimeFormat(getActiveLocale(), { month: "short", day: "numeric" });
     const label = new Intl.DateTimeFormat(getActiveLocale(), { weekday: "short" });
     const current = this.week === weekStart(this.today);
@@ -184,11 +211,11 @@ export class FitnessPlanView extends HTMLElement {
           <p>${format.formatRange(localDate(this.week), localDate(entries[6].date))}</p>
           <button type="button" data-next-week aria-label="${c.next}" ${current ? "disabled" : ""}>›</button>
         </div>
-        <div class="fitness-week-count">${entries.some(entry => entry.plan)
+        <div class="fitness-week-count">${!total && welcomePlan(this.schedule) && current ? c.preview : entries.some(entry => entry.plan)
           ? `${c.count} <b>${done} / ${total}</b><progress value="${done}" max="${total || 1}" aria-label="${c.count}"></progress>` : c.unknown}</div>
       </div>
       <div class="fitness-plan-view__days">
-        ${entries.map(({date, plan, planned, done}) => {
+        ${entries.map(({date, plan, planned, preview, done}) => {
           const today = date === this.today;
           let badge = "";
           if (today) badge = done ? c.done : c.today;
@@ -196,12 +223,12 @@ export class FitnessPlanView extends HTMLElement {
           const weekday = label.format(localDate(date)).replace(/^周/, "");
           let status = plan ? c.rest : c.unknown;
           let symbol = plan ? " " : "–";
-          if (planned) {
-            status = c.training;
+          if (planned || preview) {
+            status = preview ? previewLabel(date) : c.training;
             symbol = "•";
           }
           if (done) status = badge || c.done;
-          return `<button type="button" class="fitness-day${planned || done ? " is-training" : ""}" data-fitness-date="${date}"
+          return `<button type="button" class="fitness-day${planned || preview || done ? " is-training" : ""}" data-fitness-date="${date}"
             aria-label="${date} · ${status}" aria-pressed="${date === this.selected}" ${today ? 'aria-current="date"' : ""}>
             <span>${weekday}</span><strong>${localDate(date).getDate()}</strong>
             <small class="${badge && done && date < this.today ? "fitness-completed" : ""}">${badge || symbol}</small>
@@ -211,10 +238,10 @@ export class FitnessPlanView extends HTMLElement {
       <div class="fitness-day-legend"><span>${c.training}</span><span>${c.rest}</span></div>
       <div class="fitness-session">
         <div><h3>${escapeHtml(training && selected.plan ? session?.title || c.training : status)}</h3>
-          ${training && selected.plan ? `<p>${Number(selected.plan.sessionMinutes)} ${c.minutes}${selected.done ? ` · ${c.done}` : ""}</p>` : ""}
+          ${(training || selected.preview) && selected.plan ? `<p>${Number(selected.plan.sessionMinutes)} ${c.minutes}${selected.done ? ` · ${c.done}` : ""}</p>` : ""}
         </div>
         ${training ? `<button type="button" class="btn btn--primary" data-view-workout>${c.view} <span aria-hidden="true">›</span></button>` : ""}
-        ${selected.plan ? `<p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(training ? session?.sections["提示"] || c.tip : c.restTip)}</p>` : ""}
+        ${selected.plan ? `<p class="fitness-luli"><img src="./icons/luli.png" alt="Luli">${escapeHtml(training || selected.preview ? session?.sections["提示"] || c.tip : c.restTip)}</p>` : ""}
       </div>
       <a class="fitness-plan-view__pause" href="#/coach?request=${this.plan.paused ? "resume-plan" : "pause-plan"}">${this.plan.paused ? c.resume : c.pause}</a>
     </article>`;

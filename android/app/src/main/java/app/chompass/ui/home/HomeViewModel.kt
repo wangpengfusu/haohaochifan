@@ -31,7 +31,6 @@ import app.chompass.models.HomeCalorieDisplay
 import app.chompass.models.HomeCalorieDisplayMode
 import app.chompass.models.toGoalDerivation
 import app.chompass.models.DietMode
-import app.chompass.models.DayTargets
 import app.chompass.models.GoalJournal
 import app.chompass.models.GoalJournalEntry
 import app.chompass.models.HomeDisplayPreferences
@@ -451,30 +450,9 @@ data class HomeUiState(
      * and today/future resolve live from the plan; plan off = base effective
      * targets, so behavior is unchanged while disabled.
      */
-    val resolvedDayTargets: ResolvedDayTargets get() {
-        val p = profile
-        val day = date
-        if (nutritionOverrideDay == day) coachPlan?.nutrition?.let {
-            return ResolvedDayTargets(it.targets(), null, null)
-        }
-        if (day.isBefore(LocalDate.now())) {
-            val key = day.toString()
-            val entry = goalJournal.firstOrNull { it.date == key }
-            if (entry != null) {
-                return ResolvedDayTargets(
-                    targets = DayTargets(entry.calories, entry.proteinG, entry.carbsG, entry.fatG),
-                    profileId = entry.profileId,
-                    profileName = entry.profileName,
-                )
-            }
-        }
-        if (p != null) return MacroPlanResolver.targetsFor(p, day)
-        val nutrition = coachPlan?.nutrition?.takeIf {
-            val start = it.effectiveFrom
-            start != null && day.toString() >= start
-        }
-        return ResolvedDayTargets(nutrition?.targets() ?: DayTargets(0, 0, 0, 0), null, null)
-    }
+    val resolvedDayTargets: ResolvedDayTargets get() =
+        MacroPlanResolver.diaryTargets(goalJournal, profile, date, LocalDate.now(), coachPlan?.nutrition,
+            nutritionOverrideDay == date)
 
     /**
      * Hero day-type chip label (#60): today's profile name, null when the plan

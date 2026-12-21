@@ -8,7 +8,7 @@ import { PROVIDERS, resolveVisionModel, resolveProviderModel, assertCleartextAll
 import { AI_TOOLS, READ_ONLY_TOOLS, WRITE_TOOLS } from "./tools.js";
 import { t } from "../i18n/index.js";
 import { shiftDate, todayIso } from "../date.js";
-import { planOn, temporaryOn } from "../../features/fitness/history.js";
+import { resolveNutritionDay } from "../../features/fitness/history.js";
 import { recentExchanges, textCost } from "../../features/coach/evidence.js";
 
 const BASE_SYSTEM = `You are Luli: a concise, encouraging calorie and macro tracking assistant embedded in a food diary app.
@@ -192,8 +192,11 @@ export async function runCoachTurn({ providerId, config, history, userText, imag
   if (appPrefs.userContext?.trim()) {
     systemPrompt += `\n\nUser preferences:\n${appPrefs.userContext.trim()}`;
   }
-  const prof = await profileStore.load();
-  if (prof) {
+  const [prof, { versions }, journal] = await Promise.all([profileStore.load(), prefs.schedule(), goalJournal.all()]);
+  const today = todayIso();
+  const { dayResolved, temporary } = resolveNutritionDay(versions, prof, journal, today, today);
+  systemPrompt += "\nToday's approved food targets before activity (null if unset): " + JSON.stringify(dayResolved?.targets ?? null);
+  if (prof && dayResolved && !temporary) {
     const dayTypesBlock = buildDayTypesPromptBlock(prof, todayIso());
     if (dayTypesBlock) systemPrompt += `\n\n${dayTypesBlock}`;
   }
@@ -260,10 +263,7 @@ async function executeReadTool(tc) {
       goalJournal.all(), prefs.schedule(),
     ]);
     const day = String(date).slice(0, 10);
-    const nutrition = planOn(schedule.versions, day)?.nutrition;
-    const temporary = temporaryOn(schedule.versions, day, true);
-    const targets = prof && !temporary ? resolveDayJournaled(journal, prof.macroPlan ?? null,
-      dailyTargets(prof), day, today).targets : nutrition ?? null;
+    const targets = resolveNutritionDay(schedule.versions, prof, journal, day, today).dayResolved?.targets ?? null;
     const entries = rows.filter(row => !row.planned);
     const totals = sumMacros(entries);
     return {
@@ -280,6 +280,7 @@ async function executeReadTool(tc) {
       })),
       totals,
       targets,
+      remainingKcal: targets ? targets.calories - totals.calories : null,
     };
   }
   if (tc.name === "get_food_entries") {
@@ -323,18 +324,22 @@ async function executeReadTool(tc) {
     };
   }
   if (tc.name === "get_data_summary") {
-    const [prof, summary] = await Promise.all([profileStore.load(), historySummary(await getDatabase())]);
+    const [prof, summary, { versions }, journal] = await Promise.all([
+      profileStore.load(), historySummary(await getDatabase()), prefs.schedule(), goalJournal.all(),
+    ]);
+    const targets = resolveNutritionDay(versions, prof, journal, today, today).dayResolved?.targets ?? null;
     return {
       profile: prof
         ? {
             goal: prof.goal,
             ketoMode: !!prof.ketoMode,
             weightKg: prof.weightKg,
-            targets: dailyTargets(prof),
+            targets,
             bmr: Math.round(bmr(prof)),
             tdee: Math.round(tdee(prof)),
           }
         : null,
+      targets,
       ...summary,
     };
   }

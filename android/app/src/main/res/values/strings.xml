@@ -1,4 +1,6 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- EN/DE/zh-CN entries use the documented English fallback for other packs.
+         scripts/check_android_strings.py enforces completeness and fallback limits. -->
     <string name="app_name">好好吃饭</string>
 
     <!-- Widgets -->
@@ -28,11 +30,11 @@
     <string name="action_ok">OK</string>
     <string name="action_info">Info</string>
     <string name="action_clear">Clear</string>
-    <string name="action_refresh">Refresh</string>
+    <string name="action_refresh" tools:ignore="MissingTranslation">Refresh</string>
     <string name="action_delete">Delete</string>
-    <string name="home_plan_prompt_title">Explore first; set a plan later</string>
-    <string name="home_plan_prompt_body">You can log and browse meals now. Add your basic details whenever you want personalized daily targets.</string>
-    <string name="home_plan_prompt_action">Create my plan</string>
+    <string name="home_plan_prompt_title" tools:ignore="MissingTranslation">Explore first; set a plan later</string>
+    <string name="home_plan_prompt_body" tools:ignore="MissingTranslation">You can log and browse meals now. Add your basic details whenever you want personalized daily targets.</string>
+    <string name="home_plan_prompt_action" tools:ignore="MissingTranslation">Create my plan</string>
     <string name="action_log">Log</string>
     <string name="action_logging">Logging...</string>
     <string name="action_what_if">What if?</string>
@@ -207,8 +209,8 @@
 
     <string name="settings_section_ai_profile">Profile</string>
     <string name="settings_section_ai_connection">Connection</string>
-    <string name="settings_section_ai_model_overrides">Model overrides</string>
-    <string name="settings_section_ai_features">AI features</string>
+    <string name="settings_section_ai_model_overrides" tools:ignore="MissingTranslation">Model overrides</string>
+    <string name="settings_section_ai_features" tools:ignore="MissingTranslation">AI features</string>
     <string name="settings_ai_key_test">Test</string>
     <string name="settings_ai_key_test_failed">Key rejected: %1$s</string>
     <string name="settings_ai_key_remove_title">Remove API key?</string>
@@ -259,22 +261,22 @@
     <string name="nav_home">Home</string>
     <string name="nav_progress">Progress</string>
     <string name="nav_coach">Coach</string>
-    <string name="nav_zhouzhou">Luli</string>
-    <string name="nav_today_intake">Today’s intake</string>
-    <string name="nav_fitness_plan">Fitness plan</string>
+    <string name="nav_zhouzhou" tools:ignore="MissingTranslation">Luli</string>
+    <string name="nav_today_intake" tools:ignore="MissingTranslation">Today’s intake</string>
+    <string name="nav_fitness_plan" tools:ignore="MissingTranslation">Fitness plan</string>
     <string name="nav_settings">Settings</string>
-    <string name="home_profile_title">Personal details</string>
-    <string name="home_profile_empty">Optional · add details when you’re ready</string>
-    <string name="home_profile_summary">Age %1$d · %2$s · %3$s</string>
-    <string name="home_profile_expand">View</string>
-    <string name="home_profile_collapse">Hide</string>
-    <string name="home_profile_empty_hint">Add details to personalize your daily targets.</string>
-    <string name="home_profile_age">Age · %1$d</string>
-    <string name="home_profile_height">Height · %1$s</string>
-    <string name="home_profile_weight">Weight · %1$s</string>
-    <string name="home_profile_activity">Activity · %1$s</string>
-    <string name="home_profile_manage">Personal details</string>
-    <string name="home_profile_more_settings">More settings</string>
+    <string name="home_profile_title" tools:ignore="MissingTranslation">Personal details</string>
+    <string name="home_profile_empty" tools:ignore="MissingTranslation">Optional · add details when you’re ready</string>
+    <string name="home_profile_summary" tools:ignore="MissingTranslation">Age %1$d · %2$s · %3$s</string>
+    <string name="home_profile_expand" tools:ignore="MissingTranslation">View</string>
+    <string name="home_profile_collapse" tools:ignore="MissingTranslation">Hide</string>
+    <string name="home_profile_empty_hint" tools:ignore="MissingTranslation">Add details to personalize your daily targets.</string>
+    <string name="home_profile_age" tools:ignore="MissingTranslation">Age · %1$d</string>
+    <string name="home_profile_height" tools:ignore="MissingTranslation">Height · %1$s</string>
+    <string name="home_profile_weight" tools:ignore="MissingTranslation">Weight · %1$s</string>
+    <string name="home_profile_activity" tools:ignore="MissingTranslation">Activity · %1$s</string>
+    <string name="home_profile_manage" tools:ignore="MissingTranslation">Personal details</string>
+    <string name="home_profile_more_settings" tools:ignore="MissingTranslation">More settings</string>
     <string name="nav_about">About</string>
 
     <!-- Day-of-week narrow letters (for week strip) -->
@@ -919,131 +921,131 @@
     <string name="coach_reset_confirm">Reset</string>
     <string name="coach_no_profile_error">No profile yet. Finish onboarding first.</string>
     <string name="coach_chat_failed">Chat failed</string>
-    <string name="coach_history_earlier">Load earlier messages</string>
-    <string name="coach_history_failed">Couldn’t load chat history.</string>
-    <string name="coach_history_changed">Chat history changed. Please send your message again.</string>
-    <string name="fitness_temp_until">Temporary training through %1$s</string>
-    <string name="fitness_temp_choose">Set an end date for temporary training</string>
-    <string name="fitness_temp_replace">Saving replaces the current temporary schedule starting today.</string>
-    <string name="fitness_permanent">Edit the ongoing plan instead</string>
-    <string name="fitness_unknown">Schedule unknown</string>
-    <string name="diary_archive_title">Food diary and photos</string>
-    <string name="diary_archive_contents">Includes meals, available photos, drafts, sync revisions and pending health actions.</string>
-    <string name="diary_archive_restore">Restore food diary</string>
-    <string name="diary_archive_exported">Diary exported and verified.</string>
-    <string name="diary_archive_restored">Food diary restored.</string>
-    <string name="diary_archive_confirm">Replace the diary and drafts with %1$d meals? %2$d photos are missing. %3$d pending health actions will be restored, including any deletions.</string>
-    <string name="diary_archive_changed">Diary changed. Select the file again.</string>
-    <string name="diary_archive_failed">Could not read or write this diary archive.</string>
-    <string name="memory_archive_title">Luli memory</string>
-    <string name="memory_archive_contents">Includes preferences, temporary arrangements, history and memory settings.</string>
-    <string name="memory_archive_restore">Restore memory</string>
-    <string name="memory_archive_exported">Memory exported and verified.</string>
-    <string name="memory_archive_restored">Memory restored.</string>
-    <string name="memory_archive_confirm">Replace your memory and settings with this backup (%1$d records)? This may bring back preferences you forgot after the backup.</string>
-    <string name="memory_archive_changed">Memory changed. Select the file again.</string>
-    <string name="plan_archive_title">Plans and personal details</string>
-    <string name="plan_archive_contents">Includes plans, profile, guide, draft, confirmation receipts and check-ins.</string>
-    <string name="plan_archive_restore">Restore plans and profile</string>
-    <string name="plan_archive_confirm">Replace plans, profile, guide, draft, receipts and check-ins with this backup (%1$d plan versions)?</string>
-    <string name="plan_archive_changed">Plans or personal details changed. Select the file again.</string>
-    <string name="plan_archive_exported">Plans and profile exported and verified.</string>
-    <string name="plan_archive_restored">Plans and profile restored.</string>
-    <string name="chat_archive_title">Luli chat history</string>
-    <string name="chat_archive_contents">Includes messages and image thumbnails.</string>
-    <string name="chat_archive_restore">Restore chat history</string>
-    <string name="chat_archive_confirm">Replace the current chat history with %1$d messages from this file?</string>
-    <string name="chat_archive_changed">New messages or changes detected. Select the file again to review the restore.</string>
-    <string name="coach_diagnostics">Export Luli request IDs, counts and budgets</string>
-    <string name="coach_diagnostics_exported">Request diagnostics exported and verified.</string>
-    <string name="chat_archive_exported">Chat history exported and verified.</string>
-    <string name="chat_archive_restored">Chat history restored.</string>
-    <string name="chat_archive_failed">Couldn’t complete the operation. Check the file and available storage.</string>
+    <string name="coach_history_earlier" tools:ignore="MissingTranslation">Load earlier messages</string>
+    <string name="coach_history_failed" tools:ignore="MissingTranslation">Couldn’t load chat history.</string>
+    <string name="coach_history_changed" tools:ignore="MissingTranslation">Chat history changed. Please send your message again.</string>
+    <string name="fitness_temp_until" tools:ignore="MissingTranslation">Temporary training through %1$s</string>
+    <string name="fitness_temp_choose" tools:ignore="MissingTranslation">Set an end date for temporary training</string>
+    <string name="fitness_temp_replace" tools:ignore="MissingTranslation">Saving replaces the current temporary schedule starting today.</string>
+    <string name="fitness_permanent" tools:ignore="MissingTranslation">Edit the ongoing plan instead</string>
+    <string name="fitness_unknown" tools:ignore="MissingTranslation">Schedule unknown</string>
+    <string name="diary_archive_title" tools:ignore="MissingTranslation">Food diary and photos</string>
+    <string name="diary_archive_contents" tools:ignore="MissingTranslation">Includes meals, available photos, drafts, sync revisions and pending health actions.</string>
+    <string name="diary_archive_restore" tools:ignore="MissingTranslation">Restore food diary</string>
+    <string name="diary_archive_exported" tools:ignore="MissingTranslation">Diary exported and verified.</string>
+    <string name="diary_archive_restored" tools:ignore="MissingTranslation">Food diary restored.</string>
+    <string name="diary_archive_confirm" tools:ignore="MissingTranslation">Replace the diary and drafts with %1$d meals? %2$d photos are missing. %3$d pending health actions will be restored, including any deletions.</string>
+    <string name="diary_archive_changed" tools:ignore="MissingTranslation">Diary changed. Select the file again.</string>
+    <string name="diary_archive_failed" tools:ignore="MissingTranslation">Could not read or write this diary archive.</string>
+    <string name="memory_archive_title" tools:ignore="MissingTranslation">Luli memory</string>
+    <string name="memory_archive_contents" tools:ignore="MissingTranslation">Includes preferences, temporary arrangements, history and memory settings.</string>
+    <string name="memory_archive_restore" tools:ignore="MissingTranslation">Restore memory</string>
+    <string name="memory_archive_exported" tools:ignore="MissingTranslation">Memory exported and verified.</string>
+    <string name="memory_archive_restored" tools:ignore="MissingTranslation">Memory restored.</string>
+    <string name="memory_archive_confirm" tools:ignore="MissingTranslation">Replace your memory and settings with this backup (%1$d records)? This may bring back preferences you forgot after the backup.</string>
+    <string name="memory_archive_changed" tools:ignore="MissingTranslation">Memory changed. Select the file again.</string>
+    <string name="plan_archive_title" tools:ignore="MissingTranslation">Plans and personal details</string>
+    <string name="plan_archive_contents" tools:ignore="MissingTranslation">Includes plans, profile, guide, draft, confirmation receipts and check-ins.</string>
+    <string name="plan_archive_restore" tools:ignore="MissingTranslation">Restore plans and profile</string>
+    <string name="plan_archive_confirm" tools:ignore="MissingTranslation">Replace plans, profile, guide, draft, receipts and check-ins with this backup (%1$d plan versions)?</string>
+    <string name="plan_archive_changed" tools:ignore="MissingTranslation">Plans or personal details changed. Select the file again.</string>
+    <string name="plan_archive_exported" tools:ignore="MissingTranslation">Plans and profile exported and verified.</string>
+    <string name="plan_archive_restored" tools:ignore="MissingTranslation">Plans and profile restored.</string>
+    <string name="chat_archive_title" tools:ignore="MissingTranslation">Luli chat history</string>
+    <string name="chat_archive_contents" tools:ignore="MissingTranslation">Includes messages and image thumbnails.</string>
+    <string name="chat_archive_restore" tools:ignore="MissingTranslation">Restore chat history</string>
+    <string name="chat_archive_confirm" tools:ignore="MissingTranslation">Replace the current chat history with %1$d messages from this file?</string>
+    <string name="chat_archive_changed" tools:ignore="MissingTranslation">New messages or changes detected. Select the file again to review the restore.</string>
+    <string name="coach_diagnostics" tools:ignore="MissingTranslation">Export Luli request IDs, counts and budgets</string>
+    <string name="coach_diagnostics_exported" tools:ignore="MissingTranslation">Request diagnostics exported and verified.</string>
+    <string name="chat_archive_exported" tools:ignore="MissingTranslation">Chat history exported and verified.</string>
+    <string name="chat_archive_restored" tools:ignore="MissingTranslation">Chat history restored.</string>
+    <string name="chat_archive_failed" tools:ignore="MissingTranslation">Couldn’t complete the operation. Check the file and available storage.</string>
 
-    <string name="welcome_title">Luli wishes you could</string>
-    <string name="welcome_wish_food">Eat well</string>
-    <string name="welcome_wish_sleep">Sleep well</string>
-    <string name="fitness_paused">Paused</string>
-    <string name="fitness_pause">Pause</string>
-    <string name="fitness_resume">Resume</string>
-    <string name="fitness_frequency">%1$d × / week</string>
-    <string name="fitness_chat">Discuss my routine with Luli</string>
-    <string name="welcome_greet">Say hello</string>
-    <string name="fitness_page_title">My fitness plan</string>
-    <string name="fitness_current_plan">Current plan</string>
-    <string name="fitness_days_value">%1$d days</string>
-    <string name="fitness_frequency_label">Weekly training</string>
-    <string name="fitness_history">Training history</string>
-    <string name="fitness_previous_week">Previous week</string>
-    <string name="fitness_next_week">Next week</string>
-    <string name="fitness_week_progress">Done %1$d / %2$d</string>
-    <string name="fitness_trained">Done</string>
-    <string name="fitness_today">Today</string>
-    <string name="fitness_done">Done</string>
-    <string name="fitness_calendar_legend">• Training day   ·   Recovery day</string>
-    <string name="fitness_view_actions">View workout</string>
-    <string name="fitness_training_tip">Start with a light load and leave time to rest between sets.</string>
-    <string name="fitness_rest_tip">A light walk or a little stretching is an option if you feel like moving.</string>
-    <string name="fitness_warmup">Warm-up</string>
-    <string name="fitness_strength">Strength</string>
-    <string name="fitness_cooldown">Cool-down</string>
-    <string name="fitness_complete">Mark complete</string>
-    <string name="fitness_undo">Undo completion</string>
-    <string name="fitness_no_actions">Ask Luli to add exercises for this session.</string>
-    <string name="fitness_save_error">Could not save. Reopen and try again.</string>
-    <string name="fitness_edit_with_luli">Edit the full plan with Luli</string>
-    <string name="fitness_plan_eyebrow">Move at your pace</string>
-    <string name="fitness_plan_subtitle">A weekly rhythm you can change whenever you need.</string>
-    <string name="fitness_plan_empty_title">Your week is open</string>
-    <string name="fitness_plan_empty_body">Browse freely. Create a plan only when it feels right.</string>
-    <string name="fitness_plan_create">Create my plan</string>
-    <string name="fitness_plan_this_week">This week</string>
-    <string name="fitness_plan_week_summary">%1$d training days · %2$d min each</string>
-    <string name="fitness_plan_training">Training</string>
-    <string name="fitness_plan_rest">Rest</string>
-    <string name="fitness_plan_editor_title">Choose your weekly rhythm</string>
-    <string name="fitness_plan_edit">Edit</string>
-    <string name="fitness_plan_days_label">Training days</string>
-    <string name="fitness_plan_duration_label">Time per session</string>
-    <string name="fitness_plan_minutes">%1$d min</string>
-    <string name="fitness_plan_optional_note">This is optional and can be changed later.</string>
-    <string name="fitness_profile_weight">Weight</string>
-    <string name="fitness_profile_fat">Body fat</string>
-    <string name="fitness_profile_height">Height</string>
-    <string name="fitness_profile_age">Age</string>
-    <string name="fitness_profile_years">yr</string>
-    <string name="fitness_profile_weekly">Weekly change · %1$s</string>
-    <string name="fitness_profile_previous">Previous measurement week</string>
-    <string name="fitness_profile_next">Next measurement week</string>
-    <string name="fitness_profile_no_readings">No measurements this week</string>
-    <string name="fitness_profile_no_comparison">Readings needed in both weeks</string>
-    <string name="fitness_profile_delta">vs last reading of prior week %1$s %2$s</string>
-    <string name="fitness_profile_percentage_points">pp</string>
-    <string name="fitness_profile_update">Update profile</string>
-    <string name="fitness_profile_progress">Body trends</string>
-    <string name="fitness_watch_steps">Steps</string>
-    <string name="fitness_watch_today_steps">Steps today</string>
-    <string name="fitness_watch_step_unit">steps</string>
-    <string name="fitness_watch_energy">Active energy</string>
-    <string name="fitness_watch_today_energy">Active energy today</string>
-    <string name="fitness_watch_kcal">kcal</string>
-    <string name="fitness_watch_week">Last 7 days · %1$s</string>
-    <string name="fitness_watch_source">iPhone Health</string>
-    <string name="fitness_watch_sync_time">Imported %1$s</string>
-    <string name="fitness_watch_loading">Loading activity data…</string>
-    <string name="fitness_watch_not_connected">Not connected</string>
-    <string name="fitness_watch_waiting">Waiting for first import</string>
-    <string name="fitness_watch_no_activity">No Apple Watch samples in the last 7 days</string>
-    <string name="fitness_watch_setup">Set up</string>
-    <string name="fitness_watch_settings">Import settings</string>
-    <string name="fitness_watch_settings_title">Apple Watch import settings</string>
-    <string name="fitness_day_monday">Mon</string>
-    <string name="fitness_day_tuesday">Tue</string>
-    <string name="fitness_day_wednesday">Wed</string>
-    <string name="fitness_day_thursday">Thu</string>
-    <string name="fitness_day_friday">Fri</string>
-    <string name="fitness_day_saturday">Sat</string>
-    <string name="fitness_day_sunday">Sun</string>
+    <string name="welcome_title" tools:ignore="MissingTranslation">Luli wishes you could</string>
+    <string name="welcome_wish_food" tools:ignore="MissingTranslation">Eat well</string>
+    <string name="welcome_wish_sleep" tools:ignore="MissingTranslation">Sleep well</string>
+    <string name="fitness_paused" tools:ignore="MissingTranslation">Paused</string>
+    <string name="fitness_pause" tools:ignore="MissingTranslation">Pause</string>
+    <string name="fitness_resume" tools:ignore="MissingTranslation">Resume</string>
+    <string name="fitness_frequency" tools:ignore="MissingTranslation">%1$d × / week</string>
+    <string name="fitness_chat" tools:ignore="MissingTranslation">Discuss my routine with Luli</string>
+    <string name="welcome_greet" tools:ignore="MissingTranslation">Say hello</string>
+    <string name="fitness_page_title" tools:ignore="MissingTranslation">My fitness plan</string>
+    <string name="fitness_current_plan" tools:ignore="MissingTranslation">Current plan</string>
+    <string name="fitness_days_value" tools:ignore="MissingTranslation">%1$d days</string>
+    <string name="fitness_frequency_label" tools:ignore="MissingTranslation">Weekly training</string>
+    <string name="fitness_history" tools:ignore="MissingTranslation">Training history</string>
+    <string name="fitness_previous_week" tools:ignore="MissingTranslation">Previous week</string>
+    <string name="fitness_next_week" tools:ignore="MissingTranslation">Next week</string>
+    <string name="fitness_week_progress" tools:ignore="MissingTranslation">Done %1$d / %2$d</string>
+    <string name="fitness_trained" tools:ignore="MissingTranslation">Done</string>
+    <string name="fitness_today" tools:ignore="MissingTranslation">Today</string>
+    <string name="fitness_done" tools:ignore="MissingTranslation">Done</string>
+    <string name="fitness_calendar_legend" tools:ignore="MissingTranslation">• Training day   ·   Recovery day</string>
+    <string name="fitness_view_actions" tools:ignore="MissingTranslation">View workout</string>
+    <string name="fitness_training_tip" tools:ignore="MissingTranslation">Start with a light load and leave time to rest between sets.</string>
+    <string name="fitness_rest_tip" tools:ignore="MissingTranslation">A light walk or a little stretching is an option if you feel like moving.</string>
+    <string name="fitness_warmup" tools:ignore="MissingTranslation">Warm-up</string>
+    <string name="fitness_strength" tools:ignore="MissingTranslation">Strength</string>
+    <string name="fitness_cooldown" tools:ignore="MissingTranslation">Cool-down</string>
+    <string name="fitness_complete" tools:ignore="MissingTranslation">Mark complete</string>
+    <string name="fitness_undo" tools:ignore="MissingTranslation">Undo completion</string>
+    <string name="fitness_no_actions" tools:ignore="MissingTranslation">Ask Luli to add exercises for this session.</string>
+    <string name="fitness_save_error" tools:ignore="MissingTranslation">Could not save. Reopen and try again.</string>
+    <string name="fitness_edit_with_luli" tools:ignore="MissingTranslation">Edit the full plan with Luli</string>
+    <string name="fitness_plan_eyebrow" tools:ignore="MissingTranslation">Move at your pace</string>
+    <string name="fitness_plan_subtitle" tools:ignore="MissingTranslation">A weekly rhythm you can change whenever you need.</string>
+    <string name="fitness_plan_empty_title" tools:ignore="MissingTranslation">Your week is open</string>
+    <string name="fitness_plan_empty_body" tools:ignore="MissingTranslation">Browse freely. Create a plan only when it feels right.</string>
+    <string name="fitness_plan_create" tools:ignore="MissingTranslation">Create my plan</string>
+    <string name="fitness_plan_this_week" tools:ignore="MissingTranslation">This week</string>
+    <string name="fitness_plan_week_summary" tools:ignore="MissingTranslation">%1$d training days · %2$d min each</string>
+    <string name="fitness_plan_training" tools:ignore="MissingTranslation">Training</string>
+    <string name="fitness_plan_rest" tools:ignore="MissingTranslation">Rest</string>
+    <string name="fitness_plan_editor_title" tools:ignore="MissingTranslation">Choose your weekly rhythm</string>
+    <string name="fitness_plan_edit" tools:ignore="MissingTranslation">Edit</string>
+    <string name="fitness_plan_days_label" tools:ignore="MissingTranslation">Training days</string>
+    <string name="fitness_plan_duration_label" tools:ignore="MissingTranslation">Time per session</string>
+    <string name="fitness_plan_minutes" tools:ignore="MissingTranslation">%1$d min</string>
+    <string name="fitness_plan_optional_note" tools:ignore="MissingTranslation">This is optional and can be changed later.</string>
+    <string name="fitness_profile_weight" tools:ignore="MissingTranslation">Weight</string>
+    <string name="fitness_profile_fat" tools:ignore="MissingTranslation">Body fat</string>
+    <string name="fitness_profile_height" tools:ignore="MissingTranslation">Height</string>
+    <string name="fitness_profile_age" tools:ignore="MissingTranslation">Age</string>
+    <string name="fitness_profile_years" tools:ignore="MissingTranslation">yr</string>
+    <string name="fitness_profile_weekly" tools:ignore="MissingTranslation">Weekly change · %1$s</string>
+    <string name="fitness_profile_previous" tools:ignore="MissingTranslation">Previous measurement week</string>
+    <string name="fitness_profile_next" tools:ignore="MissingTranslation">Next measurement week</string>
+    <string name="fitness_profile_no_readings" tools:ignore="MissingTranslation">No measurements this week</string>
+    <string name="fitness_profile_no_comparison" tools:ignore="MissingTranslation">Readings needed in both weeks</string>
+    <string name="fitness_profile_delta" tools:ignore="MissingTranslation">vs last reading of prior week %1$s %2$s</string>
+    <string name="fitness_profile_percentage_points" tools:ignore="MissingTranslation">pp</string>
+    <string name="fitness_profile_update" tools:ignore="MissingTranslation">Update profile</string>
+    <string name="fitness_profile_progress" tools:ignore="MissingTranslation">Body trends</string>
+    <string name="fitness_watch_steps" tools:ignore="MissingTranslation">Steps</string>
+    <string name="fitness_watch_today_steps" tools:ignore="MissingTranslation">Steps today</string>
+    <string name="fitness_watch_step_unit" tools:ignore="MissingTranslation">steps</string>
+    <string name="fitness_watch_energy" tools:ignore="MissingTranslation">Active energy</string>
+    <string name="fitness_watch_today_energy" tools:ignore="MissingTranslation">Active energy today</string>
+    <string name="fitness_watch_kcal" tools:ignore="MissingTranslation">kcal</string>
+    <string name="fitness_watch_week" tools:ignore="MissingTranslation">Last 7 days · %1$s</string>
+    <string name="fitness_watch_source" tools:ignore="MissingTranslation">iPhone Health</string>
+    <string name="fitness_watch_sync_time" tools:ignore="MissingTranslation">Imported %1$s</string>
+    <string name="fitness_watch_loading" tools:ignore="MissingTranslation">Loading activity data…</string>
+    <string name="fitness_watch_not_connected" tools:ignore="MissingTranslation">Not connected</string>
+    <string name="fitness_watch_waiting" tools:ignore="MissingTranslation">Waiting for first import</string>
+    <string name="fitness_watch_no_activity" tools:ignore="MissingTranslation">No Apple Watch samples in the last 7 days</string>
+    <string name="fitness_watch_setup" tools:ignore="MissingTranslation">Set up</string>
+    <string name="fitness_watch_settings" tools:ignore="MissingTranslation">Import settings</string>
+    <string name="fitness_watch_settings_title" tools:ignore="MissingTranslation">Apple Watch import settings</string>
+    <string name="fitness_day_monday" tools:ignore="MissingTranslation">Mon</string>
+    <string name="fitness_day_tuesday" tools:ignore="MissingTranslation">Tue</string>
+    <string name="fitness_day_wednesday" tools:ignore="MissingTranslation">Wed</string>
+    <string name="fitness_day_thursday" tools:ignore="MissingTranslation">Thu</string>
+    <string name="fitness_day_friday" tools:ignore="MissingTranslation">Fri</string>
+    <string name="fitness_day_saturday" tools:ignore="MissingTranslation">Sat</string>
+    <string name="fitness_day_sunday" tools:ignore="MissingTranslation">Sun</string>
     <string name="coach_confirm_log_food_title">Log this food?</string>
     <string name="coach_confirm_log_weight_title">Log this weight?</string>
     <string name="coach_confirm_log_water_title">Log this water?</string>
@@ -1067,15 +1069,15 @@
     <string name="coach_chip_doing_this_week">How am I doing this week?</string>
     <string name="coach_chip_log_advice">Any advice based on my log?</string>
 
-    <string name="settings_coach_quick_prompts">Quick prompts</string>
-    <string name="settings_coach_quick_prompts_footer">Choose which prompts appear in Coach, reorder them, or add your own.</string>
-    <string name="settings_coach_quick_prompts_help">Coach can show the first relevant prompt inside the input when there are no meal tasks. Reorder, remove, or add your own prompts.</string>
-    <string name="settings_coach_quick_prompts_shown">%1$d configured</string>
-    <string name="settings_coach_quick_prompts_empty">Quick prompts are hidden. Add some, or save to keep them hidden.</string>
-    <string name="settings_coach_quick_prompts_add_builtin">Add built-in</string>
-    <string name="settings_coach_quick_prompts_add_custom">Add custom</string>
-    <string name="settings_coach_quick_prompts_custom_label">Label</string>
-    <string name="settings_coach_quick_prompts_custom_prompt">Prompt</string>
+    <string name="settings_coach_quick_prompts" tools:ignore="MissingTranslation">Quick prompts</string>
+    <string name="settings_coach_quick_prompts_footer" tools:ignore="MissingTranslation">Choose which prompts appear in Coach, reorder them, or add your own.</string>
+    <string name="settings_coach_quick_prompts_help" tools:ignore="MissingTranslation">Coach can show the first relevant prompt inside the input when there are no meal tasks. Reorder, remove, or add your own prompts.</string>
+    <string name="settings_coach_quick_prompts_shown" tools:ignore="MissingTranslation">%1$d configured</string>
+    <string name="settings_coach_quick_prompts_empty" tools:ignore="MissingTranslation">Quick prompts are hidden. Add some, or save to keep them hidden.</string>
+    <string name="settings_coach_quick_prompts_add_builtin" tools:ignore="MissingTranslation">Add built-in</string>
+    <string name="settings_coach_quick_prompts_add_custom" tools:ignore="MissingTranslation">Add custom</string>
+    <string name="settings_coach_quick_prompts_custom_label" tools:ignore="MissingTranslation">Label</string>
+    <string name="settings_coach_quick_prompts_custom_prompt" tools:ignore="MissingTranslation">Prompt</string>
 
     <!-- Progress -->
     <string name="progress_range_week">1W</string>
@@ -1130,8 +1132,8 @@
 
     <string name="progress_macro_averages">Macro Averages</string>
     <string name="progress_nutrient_averages">Nutrient averages</string>
-    <string name="progress_trackers_title">Tracked items</string>
-    <string name="progress_trackers_subtitle">Average per logged day</string>
+    <string name="progress_trackers_title" tools:ignore="MissingTranslation">Tracked items</string>
+    <string name="progress_trackers_subtitle" tools:ignore="MissingTranslation">Average per logged day</string>
 
     <string name="progress_macro_progress_format">%1$dg / %2$dg</string>
 
@@ -1159,19 +1161,19 @@
     <string name="settings_section_goals">Goals &amp; Nutrition</string>
     <string name="settings_section_nutrition_targets">Calories &amp; Macros</string>
     <string name="settings_section_nutrition_targets_summary">Calories, macros, energy goals</string>
-    <string name="settings_section_ai">Bailian AI</string>
-    <string name="settings_section_ai_summary">Bailian models and API key</string>
+    <string name="settings_section_ai" tools:ignore="MissingTranslation">Bailian AI</string>
+    <string name="settings_section_ai_summary" tools:ignore="MissingTranslation">Bailian models and API key</string>
     <string name="settings_section_speech">Speech-to-Text</string>
     <string name="settings_section_speech_summary">Provider, language, key</string>
     <string name="settings_section_health">Health Data</string>
     <string name="settings_section_health_summary">Health Connect, background sync</string>
     <string name="settings_group_app_display">Display</string>
     <string name="settings_group_trackers">Trackers &amp; Reminders</string>
-    <string name="settings_group_ai">Bailian AI</string>
+    <string name="settings_group_ai" tools:ignore="MissingTranslation">Bailian AI</string>
     <string name="settings_group_coach">Coach</string>
     <string name="settings_group_coach_summary">Coach tab, custom instructions</string>
-    <string name="settings_memory">Memory management</string>
-    <string name="settings_memory_summary">Review, edit, or forget memories saved for Luli</string>
+    <string name="settings_memory" tools:ignore="MissingTranslation">Memory management</string>
+    <string name="settings_memory_summary" tools:ignore="MissingTranslation">Review, edit, or forget memories saved for Luli</string>
     <string name="settings_group_data">Data &amp; Backup</string>
     <string name="settings_group_food">Food &amp; Entry</string>
     <string name="settings_group_personal_summary">Gender, height, weight, measurements</string>
@@ -1179,7 +1181,7 @@
     <string name="settings_group_food_summary">Logging, serving sizes, photo analysis</string>
     <string name="settings_group_app_summary">Appearance, theme, home &amp; progress, language</string>
     <string name="settings_group_trackers_summary">Water, nicotine, caffeine, fasting, reminders</string>
-    <string name="settings_group_ai_summary">Bailian models and API key</string>
+    <string name="settings_group_ai_summary" tools:ignore="MissingTranslation">Bailian models and API key</string>
     <string name="settings_group_data_summary">Export, import, sync, danger zone</string>
     <string name="settings_group_support">Support &amp; Feedback</string>
     <string name="settings_group_support_summary">Report issues, request features, donate</string>
@@ -1777,25 +1779,25 @@
     <string name="ambient_intensity_subtle">Subtle</string>
     <string name="ambient_intensity_balanced">Balanced</string>
     <string name="ambient_intensity_vivid">Vivid</string>
-    <string name="settings_ambient_contrast">Contrast</string>
-    <string name="settings_ambient_contrast_subtitle">How sharply the field stands out. Strong eases the dim on OLED black.</string>
-    <string name="ambient_contrast_soft">Soft</string>
-    <string name="ambient_contrast_balanced">Balanced</string>
-    <string name="ambient_contrast_strong">Strong</string>
-    <string name="settings_ambient_saturation">Saturation</string>
-    <string name="settings_ambient_saturation_subtitle">How far the colors sit from gray.</string>
-    <string name="ambient_saturation_muted">Muted</string>
-    <string name="ambient_saturation_natural">Natural</string>
-    <string name="ambient_saturation_rich">Rich</string>
-    <string name="settings_ambient_speed">Drift speed</string>
-    <string name="ambient_speed_calm">Calm</string>
-    <string name="ambient_speed_standard">Standard</string>
-    <string name="ambient_speed_lively">Lively</string>
-    <string name="settings_ambient_palette">Ambient palette</string>
-    <string name="ambient_palette_accent">Accent</string>
-    <string name="ambient_palette_macro">Macros</string>
-    <string name="settings_ambient_tilt">Tilt parallax</string>
-    <string name="settings_ambient_tilt_subtitle">The color field drifts as you tilt the phone. Uses the motion sensor only while a screen is open.</string>
+    <string name="settings_ambient_contrast" tools:ignore="MissingTranslation">Contrast</string>
+    <string name="settings_ambient_contrast_subtitle" tools:ignore="MissingTranslation">How sharply the field stands out. Strong eases the dim on OLED black.</string>
+    <string name="ambient_contrast_soft" tools:ignore="MissingTranslation">Soft</string>
+    <string name="ambient_contrast_balanced" tools:ignore="MissingTranslation">Balanced</string>
+    <string name="ambient_contrast_strong" tools:ignore="MissingTranslation">Strong</string>
+    <string name="settings_ambient_saturation" tools:ignore="MissingTranslation">Saturation</string>
+    <string name="settings_ambient_saturation_subtitle" tools:ignore="MissingTranslation">How far the colors sit from gray.</string>
+    <string name="ambient_saturation_muted" tools:ignore="MissingTranslation">Muted</string>
+    <string name="ambient_saturation_natural" tools:ignore="MissingTranslation">Natural</string>
+    <string name="ambient_saturation_rich" tools:ignore="MissingTranslation">Rich</string>
+    <string name="settings_ambient_speed" tools:ignore="MissingTranslation">Drift speed</string>
+    <string name="ambient_speed_calm" tools:ignore="MissingTranslation">Calm</string>
+    <string name="ambient_speed_standard" tools:ignore="MissingTranslation">Standard</string>
+    <string name="ambient_speed_lively" tools:ignore="MissingTranslation">Lively</string>
+    <string name="settings_ambient_palette" tools:ignore="MissingTranslation">Ambient palette</string>
+    <string name="ambient_palette_accent" tools:ignore="MissingTranslation">Accent</string>
+    <string name="ambient_palette_macro" tools:ignore="MissingTranslation">Macros</string>
+    <string name="settings_ambient_tilt" tools:ignore="MissingTranslation">Tilt parallax</string>
+    <string name="settings_ambient_tilt_subtitle" tools:ignore="MissingTranslation">The color field drifts as you tilt the phone. Uses the motion sensor only while a screen is open.</string>
     <string name="sheet_theme_color">Theme Color</string>
     <string name="sheet_theme_color_footer">Changes the main accent used for buttons, charts, and progress indicators.</string>
     <string name="theme_color_system">System</string>
@@ -1894,8 +1896,8 @@
     <string name="settings_progress_nutrient_averages_warning_title">Not a complete picture</string>
     <string name="settings_progress_nutrient_averages_warning_body">Open Food Facts and photo analysis often omit or guess these values when the label does not list them. The average only includes what was logged, so it can be off.</string>
     <string name="settings_progress_nutrient_averages_confirm">Show them</string>
-    <string name="settings_progress_show_goal_rule">Show goal line</string>
-    <string name="settings_progress_show_goal_rule_subtitle">On stretches the weight chart to your goal weight. Off zooms it to your logged weights, so small changes are easier to see.</string>
+    <string name="settings_progress_show_goal_rule" tools:ignore="MissingTranslation">Show goal line</string>
+    <string name="settings_progress_show_goal_rule_subtitle" tools:ignore="MissingTranslation">On stretches the weight chart to your goal weight. Off zooms it to your logged weights, so small changes are easier to see.</string>
 
 
     <string name="settings_meal_times_enabled">Suggest meals by time of day</string>
@@ -1940,12 +1942,12 @@
     <string name="settings_ai_vision_model">Vision model</string>
     <string name="settings_ai_vision_model_unset">(same as Model)</string>
     <string name="settings_ai_vision_model_footer">Photos use this model; text uses the main model, or the Food model when one is set.</string>
-    <string name="settings_ai_coach_model">Coach model</string>
-    <string name="settings_ai_coach_model_unset">(same as Model)</string>
-    <string name="settings_ai_coach_model_footer">Coach uses this model. Food logging follows the Food model. Leave unset to use the main model for Coach too.</string>
-    <string name="settings_ai_analysis_model">Food model</string>
-    <string name="settings_ai_analysis_model_unset">(same as Model)</string>
-    <string name="settings_ai_analysis_model_footer">Food logging, What if? and goal recalculation use this model. Leave unset to use the main model for all of them.</string>
+    <string name="settings_ai_coach_model" tools:ignore="MissingTranslation">Coach model</string>
+    <string name="settings_ai_coach_model_unset" tools:ignore="MissingTranslation">(same as Model)</string>
+    <string name="settings_ai_coach_model_footer" tools:ignore="MissingTranslation">Coach uses this model. Food logging follows the Food model. Leave unset to use the main model for Coach too.</string>
+    <string name="settings_ai_analysis_model" tools:ignore="MissingTranslation">Food model</string>
+    <string name="settings_ai_analysis_model_unset" tools:ignore="MissingTranslation">(same as Model)</string>
+    <string name="settings_ai_analysis_model_footer" tools:ignore="MissingTranslation">Food logging, What if? and goal recalculation use this model. Leave unset to use the main model for all of them.</string>
     <string name="settings_speech_language">Language</string>
     <string name="settings_api_key">API key</string>
     <string name="settings_base_url">Base URL</string>
@@ -2027,9 +2029,9 @@
     <string name="settings_profile_rename">Rename profile</string>
     <string name="settings_profile_delete">Delete profile</string>
     <string name="settings_profile_delete_confirm">Delete this profile? Its API key is removed too.</string>
-    <string name="settings_ai_switch_provider_title">Switch provider?</string>
-    <string name="settings_ai_switch_provider_body">Switching clears this profile\'s API key, endpoint, and vision, Coach, and Food model settings. They belong to the old host.</string>
-    <string name="settings_ai_switch_provider_confirm">Switch</string>
+    <string name="settings_ai_switch_provider_title" tools:ignore="MissingTranslation">Switch provider?</string>
+    <string name="settings_ai_switch_provider_body" tools:ignore="MissingTranslation">Switching clears this profile\'s API key, endpoint, and vision, Coach, and Food model settings. They belong to the old host.</string>
+    <string name="settings_ai_switch_provider_confirm" tools:ignore="MissingTranslation">Switch</string>
     <string name="sheet_profile_name">Profile name</string>
     <string name="queue_run_with">Run with…</string>
     <string name="queue_last_attempt">Last tried: %1$s · %2$s</string>
@@ -2094,18 +2096,18 @@
     <string name="export_sync_title">Export sync JSON</string>
     <string name="import_sync_title">Import sync JSON</string>
     <string name="settings_sync_now">Sync now</string>
-    <string name="settings_local_backup_section">Local backup</string>
-    <string name="settings_local_backup_blurb">Save a copy of your diary and body data to a file. 好好吃饭 writes 好好吃饭-sync.json in the folder you choose and replaces it on each backup. Photos are not included. Use Import sync JSON to restore it.</string>
-    <string name="settings_local_backup_enable">Enable local backup</string>
-    <string name="settings_local_backup_folder">Folder</string>
-    <string name="settings_local_backup_no_folder">No folder chosen</string>
-    <string name="settings_local_backup_auto">Back up on open</string>
-    <string name="settings_local_backup_auto_desc">Once a day when you open the app. Off by default. Back up now still works anytime.</string>
-    <string name="settings_local_backup_now">Back up now</string>
-    <string name="settings_local_backup_saved">Folder saved.</string>
-    <string name="settings_local_backup_folder_failed">Could not keep access to that folder. Choose it again.</string>
-    <string name="settings_local_backup_last">Last backup: %1$s</string>
-    <string name="settings_local_backup_never">Not backed up yet</string>
+    <string name="settings_local_backup_section" tools:ignore="MissingTranslation">Local backup</string>
+    <string name="settings_local_backup_blurb" tools:ignore="MissingTranslation">Save a copy of your diary and body data to a file. 好好吃饭 writes 好好吃饭-sync.json in the folder you choose and replaces it on each backup. Photos are not included. Use Import sync JSON to restore it.</string>
+    <string name="settings_local_backup_enable" tools:ignore="MissingTranslation">Enable local backup</string>
+    <string name="settings_local_backup_folder" tools:ignore="MissingTranslation">Folder</string>
+    <string name="settings_local_backup_no_folder" tools:ignore="MissingTranslation">No folder chosen</string>
+    <string name="settings_local_backup_auto" tools:ignore="MissingTranslation">Back up on open</string>
+    <string name="settings_local_backup_auto_desc" tools:ignore="MissingTranslation">Once a day when you open the app. Off by default. Back up now still works anytime.</string>
+    <string name="settings_local_backup_now" tools:ignore="MissingTranslation">Back up now</string>
+    <string name="settings_local_backup_saved" tools:ignore="MissingTranslation">Folder saved.</string>
+    <string name="settings_local_backup_folder_failed" tools:ignore="MissingTranslation">Could not keep access to that folder. Choose it again.</string>
+    <string name="settings_local_backup_last" tools:ignore="MissingTranslation">Last backup: %1$s</string>
+    <string name="settings_local_backup_never" tools:ignore="MissingTranslation">Not backed up yet</string>
     <string name="settings_last_sync">Last sync: %1$s</string>
     <string name="settings_not_synced">Not synced yet</string>
     <string name="import_sync_success">Sync document imported.</string>
@@ -2208,8 +2210,8 @@
     <string name="about_request_feature">Request a Feature</string>
     <string name="about_privacy">Privacy Policy</string>
     <string name="about_donate">Buy me a yogurt</string>
-    <string name="about_brand_tagline">Make time for meals and movement.</string>
-    <string name="about_releases">Project releases</string>
+    <string name="about_brand_tagline" tools:ignore="MissingTranslation">Make time for meals and movement.</string>
+    <string name="about_releases" tools:ignore="MissingTranslation">Project releases</string>
     <string name="about_made_by">好好吃饭 by 王鹏</string>
     <string name="about_with_care">Based on Fud AI by Apoorv Darshan</string>
     <string name="about_share_message">I\'ve been tracking my meals with 好好吃饭, an ad-free fork of Fud AI. Snap a photo, speak it, or type it, and the AI logs the calories. Open source, and your data stays on your device.\n\nSource: https://github.com/wangpengfusu/haohaochifan</string>
@@ -2220,12 +2222,12 @@
     <string name="notif_channel_streak_desc">Daily reminder to log a meal and keep your streak.</string>
     <string name="notif_channel_daily">Daily Summary</string>
     <string name="notif_channel_daily_desc">End-of-day summary of your calories + macros.</string>
-    <string name="notif_channel_ongoing">Ongoing Summary</string>
-    <string name="notif_channel_ongoing_desc">Today\'s calories and macros, kept in the notification shade.</string>
-    <string name="notif_ongoing_title">%1$s of %2$s %3$s</string>
-    <string name="notif_ongoing_remaining">%1$s %2$s left</string>
-    <string name="notif_ongoing_over">%1$s %2$s over</string>
-    <string name="notif_ongoing_goal_reached">Daily goal reached</string>
+    <string name="notif_channel_ongoing" tools:ignore="MissingTranslation">Ongoing Summary</string>
+    <string name="notif_channel_ongoing_desc" tools:ignore="MissingTranslation">Today\'s calories and macros, kept in the notification shade.</string>
+    <string name="notif_ongoing_title" tools:ignore="MissingTranslation">%1$s of %2$s %3$s</string>
+    <string name="notif_ongoing_remaining" tools:ignore="MissingTranslation">%1$s %2$s left</string>
+    <string name="notif_ongoing_over" tools:ignore="MissingTranslation">%1$s %2$s over</string>
+    <string name="notif_ongoing_goal_reached" tools:ignore="MissingTranslation">Daily goal reached</string>
     <string name="notif_channel_weight_goal">Weight Goal</string>
     <string name="notif_channel_weight_goal_desc">Celebration when you reach your goal weight.</string>
     <string name="notif_streak_title">Don\'t forget to log your meals</string>
@@ -2254,22 +2256,22 @@
     <string name="error_invalid_json">Invalid JSON</string>
     <string name="error_unknown">Unknown error</string>
     <string name="error_webdav_sync_failed">WebDAV sync failed</string>
-    <string name="error_local_backup_failed">Local backup failed: %1$s. Choose the folder again if access was lost.</string>
+    <string name="error_local_backup_failed" tools:ignore="MissingTranslation">Local backup failed: %1$s. Choose the folder again if access was lost.</string>
 
     <!-- Sync (WebDAV / sync document) messages -->
     <string name="sync_error_unsupported_file">Unsupported sync file</string>
     <string name="sync_error_configure_webdav">Configure WebDAV URL, username, and password first</string>
-    <string name="sync_error_configure_local">Choose a backup folder first</string>
-    <string name="sync_error_local_backup_disabled">Local backup is turned off</string>
+    <string name="sync_error_configure_local" tools:ignore="MissingTranslation">Choose a backup folder first</string>
+    <string name="sync_error_local_backup_disabled" tools:ignore="MissingTranslation">Local backup is turned off</string>
     <string name="sync_error_build_local_doc">Could not build local sync document</string>
     <string name="sync_error_remote_invalid">Remote sync document is invalid</string>
     <string name="sync_error_local_rebuild_failed">Local sync rebuild failed after conflict</string>
     <string name="sync_error_remote_invalid_conflict">Remote sync document invalid after conflict</string>
-    <string name="sync_error_strong_etag">Sync pending. Configure the server to return a strong ETag, then retry.</string>
+    <string name="sync_error_strong_etag" tools:ignore="MissingTranslation">Sync pending. Configure the server to return a strong ETag, then retry.</string>
     <string name="sync_error_conflict_persisted">WebDAV conflict persisted; try again</string>
     <string name="sync_error_merged_invalid">Merged sync document invalid</string>
     <string name="sync_success_synced">Synced with WebDAV</string>
-    <string name="sync_success_local_backup">Backed up to local file</string>
+    <string name="sync_success_local_backup" tools:ignore="MissingTranslation">Backed up to local file</string>
     <string name="sync_success_applied">Sync document applied</string>
 
     <!-- AI provider errors (resolved at the UI layer) -->
@@ -2696,7 +2698,7 @@
     <string name="settings_calc_methods">Calculation Methods</string>
     <string name="settings_ai_read_timeout">AI read timeout</string>
     <string name="settings_ai_read_timeout_unit">s</string>
-    <string name="settings_ai_timeout_override">%1$d s · profile override</string>
+    <string name="settings_ai_timeout_override" tools:ignore="MissingTranslation">%1$d s · profile override</string>
 
     <string name="settings_goal_tier">Goal recalc prompt</string>
     <string name="settings_goal_tier_footer">How much data the goals recalculation sends the model. Safe sends compact summaries, right for small or local models. Smart sends your full weight and food history so a large model can judge trends itself. Auto picks by model name.</string>
@@ -2726,7 +2728,7 @@
     <string name="settings_notif_body_fat_reminder">Body fat reminder</string>
     <string name="settings_notif_water_reminder">Water reminder</string>
     <string name="settings_notif_goal_alerts">Goal reached alerts</string>
-    <string name="settings_notif_ongoing">Ongoing summary</string>
+    <string name="settings_notif_ongoing" tools:ignore="MissingTranslation">Ongoing summary</string>
     <string name="settings_notif_app_updates">App updates</string>
     <string name="settings_notif_none_selected">No notification type is selected. You can keep notifications allowed and all reminders off.</string>
     <string name="settings_calc_calorie_target">Calorie target for goal</string>
@@ -3019,56 +3021,155 @@
     <string name="progress_sync_scale_reading">Reading from %1$s…</string>
     <string name="progress_sync_scale_done">Imported %1$d new weigh-ins</string>
     <string name="progress_sync_scale_failed">Scale sync failed: %1$s</string>
-    <string name="progress_sync_scale_user_title">Your scale asked who is weighing. Pick your profile:</string>
-    <string name="progress_sync_scale_user_new">Register as new user</string>
-    <string name="progress_sync_scale_consent_slot">Slot %1$d on %2$s needs the 4-digit PIN set on the scale.</string>
-    <string name="progress_sync_scale_consent_hint">PIN (4 digits)</string>
-    <string name="progress_sync_scale_empty_slots">No profiles are stored on the scale yet. Create one on the scale itself (SET button, pick a slot, note its 4-digit code) and retry — or register a new profile from here.</string>
-    <string name="progress_sync_scale_consent_rejected">The scale rejected that code. Check the 4-digit code shown on the scale for this slot. If the scale\'s own app set the slot up, register a new user instead.</string>
-    <string name="progress_sync_scale_bt_unpair">The scale\'s Bluetooth pairing is in a bad state. Unpair (forget) the scale in Android Bluetooth settings, then retry.</string>
-    <string name="progress_sync_scale_bt_settings">Bluetooth settings</string>
-    <string name="notif_channel_scale_sync">Scale sync</string>
-    <string name="notif_channel_scale_sync_desc">Shows while a Bluetooth scale sync is running</string>
-    <string name="notif_scale_sync_title">Scale sync</string>
-    <string name="notif_scale_sync_scanning">Searching for your scale…</string>
-    <string name="notif_scale_sync_reading">Syncing with %1$s…</string>
-    <string name="notif_scale_sync_awaiting_user">Pick the profile slot on your phone</string>
-    <string name="notif_scale_sync_awaiting_consent">Enter the scale\'s 4-digit code on your phone</string>
-        <string name="ai_provider_bailian">阿里云百炼</string>
+    <string name="progress_sync_scale_user_title" tools:ignore="MissingTranslation">Your scale asked who is weighing. Pick your profile:</string>
+    <string name="progress_sync_scale_user_new" tools:ignore="MissingTranslation">Register as new user</string>
+    <string name="progress_sync_scale_consent_slot" tools:ignore="MissingTranslation">Slot %1$d on %2$s needs the 4-digit PIN set on the scale.</string>
+    <string name="progress_sync_scale_consent_hint" tools:ignore="MissingTranslation">PIN (4 digits)</string>
+    <string name="progress_sync_scale_empty_slots" tools:ignore="MissingTranslation">No profiles are stored on the scale yet. Create one on the scale itself (SET button, pick a slot, note its 4-digit code) and retry — or register a new profile from here.</string>
+    <string name="progress_sync_scale_consent_rejected" tools:ignore="MissingTranslation">The scale rejected that code. Check the 4-digit code shown on the scale for this slot. If the scale\'s own app set the slot up, register a new user instead.</string>
+    <string name="progress_sync_scale_bt_unpair" tools:ignore="MissingTranslation">The scale\'s Bluetooth pairing is in a bad state. Unpair (forget) the scale in Android Bluetooth settings, then retry.</string>
+    <string name="progress_sync_scale_bt_settings" tools:ignore="MissingTranslation">Bluetooth settings</string>
+    <string name="notif_channel_scale_sync" tools:ignore="MissingTranslation">Scale sync</string>
+    <string name="notif_channel_scale_sync_desc" tools:ignore="MissingTranslation">Shows while a Bluetooth scale sync is running</string>
+    <string name="notif_scale_sync_title" tools:ignore="MissingTranslation">Scale sync</string>
+    <string name="notif_scale_sync_scanning" tools:ignore="MissingTranslation">Searching for your scale…</string>
+    <string name="notif_scale_sync_reading" tools:ignore="MissingTranslation">Syncing with %1$s…</string>
+    <string name="notif_scale_sync_awaiting_user" tools:ignore="MissingTranslation">Pick the profile slot on your phone</string>
+    <string name="notif_scale_sync_awaiting_consent" tools:ignore="MissingTranslation">Enter the scale\'s 4-digit code on your phone</string>
+        <string name="ai_provider_bailian" tools:ignore="MissingTranslation">Alibaba Bailian</string>
 
     <!-- Bailian key verification: preserve the actual failure category. -->
-    <string name="ai_key_test_dns">Cannot resolve the Bailian server (DNS). Check this app’s network access, private DNS or VPN, or try another Wi-Fi/mobile connection.</string>
-    <string name="ai_key_test_timeout">Bailian connection timed out. Check this app’s network access and proxy/VPN, or try another Wi-Fi/mobile connection.</string>
-    <string name="ai_key_test_tls">Could not establish a secure connection to Bailian (TLS). Check the phone’s date/time and proxy/VPN settings.</string>
-    <string name="ai_key_test_connect">Cannot connect to Bailian. Allow this app to use Wi-Fi/mobile data and check proxy/VPN settings.</string>
-    <string name="ai_key_test_network_detail">Connection failed (%1$s). Check this app’s network access and try another Wi-Fi/mobile connection.</string>
-    <string name="ai_key_test_http">Bailian returned HTTP %1$d: %2$s</string>
-    <string name="companion_food_greeting">What did you eat today? Show me!</string>
-    <string name="companion_food_loading">Let me take a closer look…</string>
-    <string name="home_luli_training_both">Carbs support training energy and protein supports recovery.</string>
-    <string name="home_luli_training_protein">This meal provides protein to support training recovery.</string>
-    <string name="home_luli_training_carbs">This meal provides carbs for training energy.</string>
-    <string name="home_luli_training">This meal is part of your training-day intake.</string>
-    <string name="home_luli_rest_protein">Protein supports recovery on your rest day.</string>
-    <string name="home_luli_rest">Regular meals support your rest-day routine.</string>
-    <string name="home_luli_cheer_breakfast">A lovely start to the day!</string>
-    <string name="home_luli_cheer_lunch">You took time to nourish yourself!</string>
-    <string name="home_luli_cheer_dinner">Enjoy your dinner. Well done today!</string>
-    <string name="home_luli_cheer_snack">A little care for yourself!</string>
-    <string name="home_luli_cheer_late_snack">Take good care of yourself!</string>
-    <string name="home_luli_cheer_other">Taking care of yourself counts!</string>
-    <string name="fitness_starter_title">Starter fitness plan</string>
-    <string name="fitness_starter_instructions">Warm up by walking in place.\nAlternate chair sit-to-stands and wall push-ups, with rests as needed.\nFinish with easy walking and gentle stretching.</string>
-    <string name="fitness_title_label">Plan name</string>
-    <string name="fitness_instructions_label">Workout instructions</string>
-    <string name="sync_pending_local_changes">New local changes are waiting to sync.</string>
-    <string name="coverage_title">Diary coverage · %1$s</string>
-    <string name="coverage_unknown">Unknown</string>
-    <string name="coverage_partial">Partial</string>
-    <string name="coverage_complete">Complete</string>
-    <string name="coverage_fasted">Fasted</string>
-    <string name="coverage_error">Diary changed. Check the day and try again.</string>
+    <string name="ai_key_test_dns" tools:ignore="MissingTranslation">Cannot resolve the Bailian server (DNS). Check this app’s network access, private DNS or VPN, or try another Wi-Fi/mobile connection.</string>
+    <string name="ai_key_test_timeout" tools:ignore="MissingTranslation">Bailian connection timed out. Check this app’s network access and proxy/VPN, or try another Wi-Fi/mobile connection.</string>
+    <string name="ai_key_test_tls" tools:ignore="MissingTranslation">Could not establish a secure connection to Bailian (TLS). Check the phone’s date/time and proxy/VPN settings.</string>
+    <string name="ai_key_test_connect" tools:ignore="MissingTranslation">Cannot connect to Bailian. Allow this app to use Wi-Fi/mobile data and check proxy/VPN settings.</string>
+    <string name="ai_key_test_network_detail" tools:ignore="MissingTranslation">Connection failed (%1$s). Check this app’s network access and try another Wi-Fi/mobile connection.</string>
+    <string name="ai_key_test_http" tools:ignore="MissingTranslation">Bailian returned HTTP %1$d: %2$s</string>
+    <string name="companion_replay">Show Luli’s message again</string>
+    <string name="companion_food_greeting" tools:ignore="MissingTranslation">What did you eat today? Show me!</string>
+    <string name="companion_food_loading" tools:ignore="MissingTranslation">Let me take a closer look…</string>
+    <string name="home_luli_training_both" tools:ignore="MissingTranslation">Carbs support training energy and protein supports recovery.</string>
+    <string name="home_luli_training_protein" tools:ignore="MissingTranslation">This meal provides protein to support training recovery.</string>
+    <string name="home_luli_training_carbs" tools:ignore="MissingTranslation">This meal provides carbs for training energy.</string>
+    <string name="home_luli_training" tools:ignore="MissingTranslation">This meal is part of your training-day intake.</string>
+    <string name="home_luli_rest_protein" tools:ignore="MissingTranslation">Protein supports recovery on your rest day.</string>
+    <string name="home_luli_rest" tools:ignore="MissingTranslation">Regular meals support your rest-day routine.</string>
+    <string name="home_luli_cheer_breakfast" tools:ignore="MissingTranslation">A lovely start to the day!</string>
+    <string name="home_luli_cheer_lunch" tools:ignore="MissingTranslation">You took time to nourish yourself!</string>
+    <string name="home_luli_cheer_dinner" tools:ignore="MissingTranslation">Enjoy your dinner. Well done today!</string>
+    <string name="home_luli_cheer_snack" tools:ignore="MissingTranslation">A little care for yourself!</string>
+    <string name="home_luli_cheer_late_snack" tools:ignore="MissingTranslation">Take good care of yourself!</string>
+    <string name="home_luli_cheer_other" tools:ignore="MissingTranslation">Taking care of yourself counts!</string>
+    <string name="fitness_starter_title" tools:ignore="MissingTranslation">Starter fitness plan</string>
+    <string name="fitness_starter_instructions" tools:ignore="MissingTranslation">Warm up by walking in place.\nAlternate chair sit-to-stands and wall push-ups, with rests as needed.\nFinish with easy walking and gentle stretching.</string>
+    <string name="fitness_title_label" tools:ignore="MissingTranslation">Plan name</string>
+    <string name="fitness_instructions_label" tools:ignore="MissingTranslation">Workout instructions</string>
+    <string name="sync_pending_local_changes" tools:ignore="MissingTranslation">New local changes are waiting to sync.</string>
+    <string name="coverage_title" tools:ignore="MissingTranslation">Diary coverage · %1$s</string>
+    <string name="coverage_unknown" tools:ignore="MissingTranslation">Unknown</string>
+    <string name="coverage_partial" tools:ignore="MissingTranslation">Partial</string>
+    <string name="coverage_complete" tools:ignore="MissingTranslation">Complete</string>
+    <string name="coverage_fasted" tools:ignore="MissingTranslation">Fasted</string>
+    <string name="coverage_error" tools:ignore="MissingTranslation">Diary changed. Check the day and try again.</string>
     <string name="fitness_review_days_this_week">Training days this week: %1$d</string>
     <string name="fitness_review_days_past_week">Training days that week: %1$d</string>
     <string name="fitness_review_total_minutes">%1$s, %2$d min in total</string>
+    <string name="about_preview_available" tools:ignore="MissingTranslation">Preview update available</string>
+    <string name="about_no_preview" tools:ignore="MissingTranslation">No comparable preview yet</string>
+    <string name="about_no_stable" tools:ignore="MissingTranslation">No stable release yet</string>
+    <string name="about_update_failed" tools:ignore="MissingTranslation">Update check failed · tap to retry</string>
+    <string name="about_up_to_date" tools:ignore="MissingTranslation">Up to date</string>
+    <string name="review_title" tools:ignore="MissingTranslation">Weekly review</string>
+    <string name="review_training" tools:ignore="MissingTranslation">Workout details</string>
+    <string name="review_food" tools:ignore="MissingTranslation">Meal details</string>
+    <string name="review_this" tools:ignore="MissingTranslation">This week</string>
+    <string name="review_past" tools:ignore="MissingTranslation">That week</string>
+    <string name="review_none" tools:ignore="MissingTranslation">%1$s · No workouts to review</string>
+    <string name="review_none_note" tools:ignore="MissingTranslation">Ready to move? We can start together.</string>
+    <string name="review_rest" tools:ignore="MissingTranslation">%1$s · You chose to rest</string>
+    <string name="review_rest_note" tools:ignore="MissingTranslation">It’s good to give yourself time to rest.</string>
+    <string name="review_skip" tools:ignore="MissingTranslation">%1$s · No training</string>
+    <string name="review_skip_note" tools:ignore="MissingTranslation">It’s OK to take a break. Restart when ready.</string>
+    <string name="review_first" tools:ignore="MissingTranslation">First workout on %1$s. We’ll start together.</string>
+    <string name="review_recovery" tools:ignore="MissingTranslation">Today is a recovery day. Take your time.</string>
+    <string name="review_later" tools:ignore="MissingTranslation">You can log past workouts whenever you remember them.</string>
+    <string name="review_planned" tools:ignore="MissingTranslation">%1$s · Scheduled workouts: %2$d</string>
+    <string name="review_tired_short" tools:ignore="MissingTranslation">%1$s felt tough. Those %2$d min count. Go at your pace.</string>
+    <string name="review_tired" tools:ignore="MissingTranslation">%1$s felt tough. Let’s slow down next time.</string>
+    <string name="review_again" tools:ignore="MissingTranslation">You rested on %1$s and returned on %2$s. Nice pacing.</string>
+    <string name="review_partial_time" tools:ignore="MissingTranslation">%1$s · You trained for %2$d min. Every bit counts.</string>
+    <string name="review_partial_note" tools:ignore="MissingTranslation">%1$s · A partial workout counts too.</string>
+    <string name="review_easy" tools:ignore="MissingTranslation">%1$s felt easy. Want to try more next time?</string>
+    <string name="review_right" tools:ignore="MissingTranslation">%1$s felt just right. You found your pace.</string>
+    <string name="review_missed" tools:ignore="MissingTranslation">You missed %1$s. The time you made still counts.</string>
+    <string name="review_all" tools:ignore="MissingTranslation">All planned workouts done. Well done!</string>
+    <string name="review_last" tools:ignore="MissingTranslation">%1$s complete. Great job making time for yourself.</string>
+    <string name="review_workout" tools:ignore="MissingTranslation">Workout</string>
+    <string name="review_saved" tools:ignore="MissingTranslation">Updated</string>
+    <string name="review_save_error" tools:ignore="MissingTranslation">Could not save. Reopen to check the plan and your entries.</string>
+    <string name="review_back" tools:ignore="MissingTranslation">Go back</string>
+    <string name="review_adopt" tools:ignore="MissingTranslation">Adopt the starter plan to track workouts</string>
+    <string name="review_none_scheduled" tools:ignore="MissingTranslation">No workouts scheduled</string>
+    <string name="review_actual" tools:ignore="MissingTranslation">Actual: %1$d min</string>
+    <string name="review_prescribed" tools:ignore="MissingTranslation">Planned: %1$d min</string>
+    <string name="review_total" tools:ignore="MissingTranslation">Completed: %1$d · Feedback: %2$d</string>
+    <string name="review_unknown" tools:ignore="MissingTranslation">Days without a known plan: %1$d</string>
+    <string name="review_today" tools:ignore="MissingTranslation">View today’s intake</string>
+    <string name="review_retry" tools:ignore="MissingTranslation">Could not load. Tap to retry.</string>
+    <string name="review_progress" tools:ignore="MissingTranslation">Training progress</string>
+    <string name="review_no_tasks" tools:ignore="MissingTranslation">No workouts due</string>
+    <string name="review_missing" tools:ignore="MissingTranslation">Not logged: %1$d</string>
+    <string name="review_finished" tools:ignore="MissingTranslation">All done</string>
+    <string name="review_add" tools:ignore="MissingTranslation">Log a workout</string>
+    <string name="review_logged" tools:ignore="MissingTranslation">Logged meals</string>
+    <string name="review_days" tools:ignore="MissingTranslation">Days: %1$d</string>
+    <string name="review_partial" tools:ignore="MissingTranslation">%1$s · Partially logged</string>
+    <string name="review_fasted" tools:ignore="MissingTranslation">Fasting days: %1$d</string>
+    <string name="review_empty" tools:ignore="MissingTranslation">No meals logged</string>
+    <string name="review_counts" tools:ignore="MissingTranslation">Days complete: %1$d · Partial: %2$d</string>
+    <string name="review_done" tools:ignore="MissingTranslation">Completed</string>
+    <string name="review_part" tools:ignore="MissingTranslation">Partly done</string>
+    <string name="review_rest_day" tools:ignore="MissingTranslation">Rested</string>
+    <string name="review_skipped" tools:ignore="MissingTranslation">Skipped</string>
+    <string name="review_upcoming" tools:ignore="MissingTranslation">Upcoming</string>
+    <string name="review_unlogged" tools:ignore="MissingTranslation">Not logged</string>
+    <string name="review_feel" tools:ignore="MissingTranslation">How did the workout go?</string>
+    <string name="review_effort" tools:ignore="MissingTranslation">Intensity (optional)</string>
+    <string name="review_ok" tools:ignore="MissingTranslation">Just right</string>
+    <string name="review_hard" tools:ignore="MissingTranslation">Too hard</string>
+    <string name="review_light" tools:ignore="MissingTranslation">Too easy</string>
+    <string name="review_minutes" tools:ignore="MissingTranslation">Actual minutes (optional)</string>
+    <string name="review_reason" tools:ignore="MissingTranslation">Reason (optional)</string>
+    <string name="review_save" tools:ignore="MissingTranslation">Save entry</string>
+    <string name="review_clear" tools:ignore="MissingTranslation">Mark as not logged</string>
+    <string name="review_unknown_days" tools:ignore="MissingTranslation">Unknown: %1$d · Fasting: %2$d</string>
+    <string name="review_average" tools:ignore="MissingTranslation">Daily average: %1$d kcal · Complete days: %2$d</string>
+    <string name="review_incomplete" tools:ignore="MissingTranslation">No fully logged days</string>
+    <string name="review_eaten" tools:ignore="MissingTranslation">Recommendations eaten: %1$d/%2$d · Nutrition pending: %3$d</string>
+    <string name="review_no_data" tools:ignore="MissingTranslation">No recommendation history</string>
+    <string name="review_legacy" tools:ignore="MissingTranslation">Legacy name matches: %1$d</string>
+    <string name="review_local" tools:ignore="MissingTranslation">Enable local meal feedback and order comparisons</string>
+    <string name="review_soup_empty" tools:ignore="MissingTranslation">Late dinners · No noodle orders logged</string>
+    <string name="review_collapse" tools:ignore="MissingTranslation">Collapse</string>
+    <string name="review_history" tools:ignore="MissingTranslation">View orders</string>
+    <string name="review_followed" tools:ignore="MissingTranslation">Followed</string>
+    <string name="review_not_followed" tools:ignore="MissingTranslation">Not followed</string>
+    <string name="review_external" tools:ignore="MissingTranslation">Restaurant issue</string>
+    <string name="review_smooth" tools:ignore="MissingTranslation">Went smoothly</string>
+    <string name="review_convenient" tools:ignore="MissingTranslation">Convenient</string>
+    <string name="review_hassle" tools:ignore="MissingTranslation">Inconvenient</string>
+    <string name="review_forgot" tools:ignore="MissingTranslation">Forgot</string>
+    <string name="review_kitchen" tools:ignore="MissingTranslation">Request missed</string>
+    <string name="review_note_hard" tools:ignore="MissingTranslation">Note too difficult</string>
+    <string name="review_cost" tools:ignore="MissingTranslation">Too expensive</string>
+    <string name="review_sold" tools:ignore="MissingTranslation">Sold out</string>
+    <string name="review_needs_note" tools:ignore="MissingTranslation">Note required</string>
+    <string name="review_no_note" tools:ignore="MissingTranslation">No note needed</string>
+    <string name="review_trial_now" tools:ignore="MissingTranslation">Next late dinner: prioritize noodles without special requests once.</string>
+    <string name="review_trial_cancel" tools:ignore="MissingTranslation">Cancel trial</string>
+    <string name="review_trial_prompt" tools:ignore="MissingTranslation">You said notes are easy to forget or a hassle. Try noodles that need no note next time?</string>
+    <string name="review_trial" tools:ignore="MissingTranslation">Try once</string>
+    <string name="review_keep" tools:ignore="MissingTranslation">Keep as usual</string>
+    <string name="review_orders" tools:ignore="MissingTranslation">Selected %1$d/%2$d · Changed dishes: %3$d\nNotes: %4$s · Fulfilled: %5$s · Unknown: %6$d</string>
+    <string name="review_noodles" tools:ignore="MissingTranslation">Late dinners over 28 days · Noodle soup\nFollowed without notes: %1$s · With notes: %2$s · Unknown: %3$d · Restaurant issues: %4$d</string>
 </resources>

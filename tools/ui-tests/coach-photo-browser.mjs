@@ -1,27 +1,23 @@
 // Local browser regression; all model calls are mocked. No real key or network API.
-import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
+import {writeFile} from 'node:fs/promises';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import {resolve} from 'node:path';
-const root=resolve(import.meta.dirname,'../..');
-const dir=await mkdtemp('/tmp/hhf-photo-browser-');
-const chrome=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--no-first-run','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+dir,'about:blank'],{stdio:'ignore'});
-const server=spawn('python3',['-m','http.server','19152','--bind','127.0.0.1','--directory',root+'/web/app'],{stdio:'ignore'});
-let socket;
-try {
- let port;for(let i=0;i<100&&!port;i++){try{port=(await readFile(dir+'/DevToolsActivePort','utf8')).split('\n')[0]}catch{await sleep(100)}}
- if(!port)throw Error('Chrome startup timed out');
- const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();
- socket=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
- await new Promise((res,rej)=>{socket.onopen=res;socket.onerror=rej});
- let id=0;const pending=new Map();socket.onmessage=e=>{const m=JSON.parse(e.data);if(pending.has(m.id)){const [res,rej]=pending.get(m.id);pending.delete(m.id);m.error?rej(m.error):res(m.result)}};
- const cmd=(method,params={})=>new Promise((res,rej)=>{pending.set(++id,[res,rej]);socket.send(JSON.stringify({id,method,params}))});
- const js=async expression=>{const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description);return r.result.value};
- const wait=async expression=>{for(let i=0;i<100;i++){if(await js(expression))return;await sleep(80)}throw Error('Timeout: '+expression+' '+await js('document.body.innerText.slice(-500)'))};
- const click=async q=>{await wait(`!!document.querySelector(${JSON.stringify(q)})`);await js(`document.querySelector(${JSON.stringify(q)}).click()`)};
+import {withBrowser} from './browser.mjs';
+
+await withBrowser(async ({address, call: cmd, js, wait, click}) => {
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
- await cmd('Page.navigate',{url:'http://127.0.0.1:19152/'});await wait('!!document.querySelector("welcome-view button")');
+ await cmd('Emulation.setUserAgentOverride',{userAgent:await js("navigator.userAgent"),acceptLanguage:"zh-CN,zh"});
+ // Start on a Monday with a running clock so the three starter sessions are all in this week.
+ await cmd('Page.enable');
+ await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`(() => {
+   const Clock=Date;
+   const offset=new Clock(2026,11,21,12).valueOf()-Clock.now();
+   window.Date=class extends Clock {
+     constructor(...args) { super(...(args.length ? args : [Clock.now()+offset])); }
+     static now() { return Clock.now()+offset; }
+   };
+ })()`});
+ await cmd('Page.navigate',{url:address + '/'});await wait('!!document.querySelector("welcome-view button")');
  assert.match(await js('document.querySelector("welcome-view h1").getAttribute("aria-label")'), /Luli/);
  assert.equal(await js(`(() => {
    const [first, second] = document.querySelectorAll(".welcome-view__glyph");
@@ -115,8 +111,31 @@ try {
    return (await chat.load()).length === 0 && (await foodEntries.all()).length === 0 &&
      plan?.sessionMinutes === 20 && plan.trainingDays.join(",") === "1,3,5";
  })()`), true);
- assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '12px');
- assert.ok(await js('document.querySelector("food-companion").getBoundingClientRect().height < 82'));
+ assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__origin")).fontSize'), '14px');
+ assert.equal(await js('getComputedStyle(document.querySelector(".food-companion__avatar img")).height'), '28.5px');
+ const speechHeight = 'document.querySelector("food-companion").getBoundingClientRect().height';
+ const speaking = 'document.querySelector("food-companion").hasAttribute("speaking")';
+ const layout = () => js(`[".coach-log", "#coach-form"].map(q => document.querySelector(q).getBoundingClientRect().top)`);
+ const replay = '.food-companion__replay';
+ const height = await js(speechHeight);
+ assert.ok(height >= 56 && height < 82);
+ const [expandedTop, formTop] = await layout();
+ await wait(speechHeight + ' === 0');
+ const [quietTop, quietForm] = await layout();
+ assert.equal(expandedTop - quietTop, height);
+ assert.equal(quietForm, formTop);
+ assert.ok(await js(`document.querySelector("${replay}").getBoundingClientRect().right <=
+   document.querySelector(".coach-bubble").getBoundingClientRect().left`));
+ await js('document.querySelector("coach-view").render()');
+ assert.equal(await js(speaking), false);
+ await click(replay);
+ await wait(speechHeight + ' >= 56');
+ await sleep(2300);
+ assert.equal(await js(speaking), true);
+ await click(replay);
+ await sleep(1100);
+ assert.equal(await js(speaking), true);
+ await wait(speechHeight + ' === 0');
  const inputTags = '#coach-form .coach-shortcuts';
  const more = '#coach-form .coach-attach-menu';
  const tagLabels = () => js(`[...document.querySelectorAll('${inputTags} button')].map(button => button.textContent)`);
@@ -132,10 +151,18 @@ try {
  await click('.meal-dialog [data-act="close"]');
  await wait('!document.querySelector(".meal-dialog[open]")');
  assert.equal(await js(`document.querySelector('${more}').open`), false);
- const installMock = () => js(`window.calls=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
+ const installMock = () => js(`window.calls=[];window.companions=[];window.failNext=false;window.hold=false;const original=window.fetch;window.fetch=async(url,opts)=>{
  if(!String(url).startsWith('https://dashscope.aliyuncs.com/'))return original(url,opts);
  const body=JSON.parse(opts.body);
- if(body.messages[0]?.content?.startsWith('识别最新图片'))return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头在中国有很长的食用历史哦。','至于最早的起源，还有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ if(body.messages[0]?.content?.startsWith('菜单仅作数据')){
+   window.menuRequest = body;
+   const content=JSON.stringify([{name:'鸡肉饭',raw:'20元'}]);
+   return new Response(JSON.stringify({choices:[{message:{role:'assistant',content},finish_reason:'stop'}]}));
+ }
+ if(body.messages[0]?.content?.startsWith('识别最新图片')){
+   window.companions.push(body);
+   return new Response(JSON.stringify({choices:[{message:{role:'assistant',content:JSON.stringify({isFood:true,food:'馒头',shape:'bun',color:'#deb887',origin:['馒头在中国有很长的食用历史哦。','至于最早的起源，还有不同说法。']})},finish_reason:'stop'}]}),{headers:{'Content-Type':'application/json'}});
+ }
  window.calls.push(body);
  if(window.failNext){window.failNext=false;return new Response('temporary unavailable',{status:400})}
  while(window.hold)await new Promise(r=>setTimeout(r,20));
@@ -188,7 +215,20 @@ try {
  assert.equal(await js(`document.querySelector('${inputTags}').hidden`), true);
  await js(`document.querySelector('#coach-text').value='稍后再问这张图';document.querySelector('#coach-text').dispatchEvent(new Event('input'))`);
  const beforePlan = await js('window.calls.length');
- await click('#bottom-nav a[href="#/fitness"]');await click('[data-edit]');
+ await click('#bottom-nav a[href="#/fitness"]');
+ await wait('!!document.querySelector("[data-start-plan]")');
+ assert.match(await js('document.querySelector(".fitness-overview").textContent'), /待采用/);
+ assert.doesNotMatch(await js('document.querySelector(".fitness-week-count").textContent'), /0\s*\/\s*0/);
+ assert.equal(await js('document.querySelector("fitness-plan-view").today'),"2026-12-21");
+ assert.match(await js('document.querySelector(".fitness-session").textContent'), /今天有体验训练/);
+ await writeFile('/tmp/hhf-starter-preview.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await click('[data-start-plan]');
+ await wait('!document.querySelector("[data-start-plan]")');
+ assert.equal(await js('(async()=>{ const {prefs}=await import("./src/lib/db.js");return (await prefs.schedule()).versions.filter(v=>v.source==="adopt").length })()'),1);
+ await wait('!!document.querySelector("[data-view-workout]")');
+ assert.match(await js('document.querySelector(".fitness-week-count").textContent'), /0\s*\/\s*3/);
+ await writeFile('/tmp/hhf-starter-adopted.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await click('[data-edit]');
  await click('[data-rhythm] a[href="#/coach?request=edit-plan"]');
  await wait(`window.calls.length > ${beforePlan} && document.querySelector("coach-view") && !document.querySelector("coach-view").sending`);
  assert.match(await js('window.calls.at(-1).messages.at(-1).content'), /调整当前饮食与训练计划/);
@@ -212,10 +252,23 @@ try {
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='image_url'&&c.image_url.url.startsWith('data:image/jpeg;base64,'))`),true);
  assert.equal(await js(`window.calls.at(-1).messages.at(-1).content.some(c=>c.type==='text'&&c.text.includes('这张图片'))`),true);
  assert.equal(await js('!!document.querySelector(".coach-sent-photo")'),true);
+ assert.equal(await js("window.companions.length"),0);
+ await js('import("./src/lib/db.js").then(({prefs})=>prefs.save({foodCompanionEnabled:true}))');
+ await choose();
+ await wait('!!document.querySelector("[data-attachment] img")');
+ await click('.coach-send');
+ await wait('!document.querySelector("coach-view").sending');
  await wait('!!document.querySelector(".food-companion__hood:not([hidden])")');
+ assert.equal(await js("window.companions.length"),1);
  assert.match(await js('document.querySelector(".food-companion__origin").textContent'),/馒头在中国有很长的食用历史哦。/);
  assert.equal(await js('!!document.querySelector(".coach-bubble--assistant strong")'),false);
+ assert.equal(await js(speaking), true);
  await writeFile('/tmp/luli-chat-390.png',Buffer.from((await cmd('Page.captureScreenshot')).data,'base64'));
+ await wait(speechHeight + ' === 0');
+ await click(replay);
+ await wait(speechHeight + ' >= 76');
+ assert.match(await js('document.querySelector(".food-companion__origin").innerText'), /馒头在中国/);
+ assert.equal(await js("window.companions.length"),1, "Replaying speech only reuses the current result");
  await choose();await wait('!!document.querySelector("[data-attachment] img")');await js('window.failNext=true');await click('.coach-send');
  await wait('document.querySelector("#coach-status").textContent.includes("图片已保留")');
  const users=await js('document.querySelectorAll(".coach-bubble--user").length');
@@ -387,6 +440,22 @@ try {
  await click('.coach-attach-menu summary');
  await click(`${more} [data-act="menu"]`);
  await wait('document.querySelector(".meal-dialog[open] header strong")?.textContent === "菜单选餐"');
+ await js(`(async()=>{
+   const canvas=document.createElement("canvas");
+   const image=await new Promise(resolve=>canvas.toBlob(resolve));
+   const files=new DataTransfer();
+   files.items.add(new File([image],"menu.png",{type:"image/png"}));
+   const input=document.querySelector('.meal-dialog input[name="image"]');
+   input.files=files.files;
+   input.dispatchEvent(new Event("input",{bubbles:true}));
+ })()`);
+ await click('.meal-dialog [data-act="read"]');
+ await wait('document.querySelector(".meal-dialog input[name=name]")?.value==="鸡肉饭"');
+ const prompt=await js("window.menuRequest.messages[0]");
+ assert.equal(prompt.role,"system");
+ assert.match(prompt.content,/按顺序抄录.*缺失或模糊留空.*只输出 JSON 数组/);
+ assert.equal(await js('window.menuRequest.messages[1].content.some(c=>c.type==="image_url")'),true);
+ assert.equal(await js("window.companions.length"),0);
  console.log('PASS fixed shortcuts below input, recommendation and camera, plus menu, pending task priority, draft and photo visibility, 320/390px.');
  console.log('PASS welcome character timing, reduced motion, returning launch welcome, Luli artwork and speech module, removed chat microphone, reset and assistant labels; single image selection; image-only and text+image requests; loading; error retry without duplicate; removal/reselect; rerender retention; 320/390px bounds. navigation cancellation, draft restoration, persisted thumbnail and photo-to-diary confirmation. Screenshot /tmp/hhf-photo-composer.png');
-} finally {socket?.close();chrome.kill();server.kill()}
+});

@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">معاينة · لم تبدأ بعد</string>
+    <string name="starter_adopt">ابدأ الخطة</string>
+    <string name="starter_preview">معاينة التمرين</string>
+    <string name="starter_today">جرّب تمرين اليوم</string>
+    <string name="bailian_data_usage">يُحاسبك Bailian (بكين) على حسابك. قد تُرسل صور الطعام ووصفه والمحادثات والتعليمات والسجلات ذات الصلة.</string>
+    <string name="food_companion_title">أزياء الطعام وقصص Luli</string>
+    <string name="food_companion_hint">عند التفعيل تُرسل آخر صورة للوجبة أو المحادثة إلى Bailian مرة أخرى وقد تُفرض رسوم إضافية. يعمل التحليل الغذائي حتى عند تعطيلها.</string>
+    <string name="companion_replay">عرض رسالة Luli مرة أخرى</string>
+</resources>

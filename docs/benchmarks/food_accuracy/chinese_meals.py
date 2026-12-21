@@ -14,7 +14,7 @@ from schema import GroundTruth
 from score import score_sample
 
 GROUPS = ("盖饭套餐", "家常混合菜", "汤面米粉", "中式早餐", "多人分餐")
-TRACKS = {"photo": "served", "text": "served", "confirmed": "consumed"}
+TRACKS = {"photo": "served", "portion": "served", "text": "served", "confirmed": "consumed"}
 FIELDS = ("calories", "protein_g", "carbs_g", "fat_g")
 FAILURES = ("timeout", "parse_error", "pending", "abandoned", "missing")
 
@@ -97,6 +97,7 @@ def summarize(results):
     valid = [r for r in results if "failure" not in r]
     return {
         "n": len(results), "within_20pct": sum(r["hit"] for r in results), "failures": dict(failures),
+        "failure_rate": sum(failures.values()) / len(results),
         "mae_kcal": mean(abs(r["error_kcal"]) for r in valid) if valid else None,
         "bias_kcal": mean(r["error_kcal"] for r in valid) if valid else None,
         "mae_protein_g": mean(r["abs_protein_g"] for r in valid) if valid else None,

@@ -101,6 +101,30 @@ object MacroPlanResolver {
     ): ResolvedDayTargets =
         resolveJournaled(journal, profile?.macroPlan, profile?.let(::baseTargets) ?: DayTargets(0, 0, 0, 0), date, today)
 
+    /** Base food budget. Activity adjustments belong to the gauge, not the stored plan. */
+    fun diaryTargets(
+        journal: List<GoalJournalEntry>,
+        profile: UserProfile?,
+        date: LocalDate,
+        today: LocalDate,
+        nutrition: PlanNutrition? = null,
+        temporary: Boolean = false,
+    ): ResolvedDayTargets {
+        val unset = DayTargets(0, 0, 0, 0)
+        val approved = nutrition?.takeIf {
+            it.calories in PlanNutrition.CALORIE_RANGE &&
+                it.effectiveFrom?.let { start -> date.toString() >= start } == true
+        }
+        val useProfile = profile?.takeUnless { temporary && approved != null }
+        // Today's journal may predate a confirmation. Only past dates are frozen.
+        val resolved = resolveJournaled(
+            if (date < today) journal else emptyList(), useProfile?.macroPlan,
+            useProfile?.let(::baseTargets) ?: approved?.targets() ?: unset, date, today,
+        )
+        return if (resolved.targets.calories in PlanNutrition.CALORIE_RANGE) resolved
+        else ResolvedDayTargets(unset, null, null)
+    }
+
     // -- Averages ---------------------------------------------------------------
 
     /** MACRO-CYCLE-B: forward window mean starting [today] (overrides count). */

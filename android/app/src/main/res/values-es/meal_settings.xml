@@ -1,0 +1,10 @@
+<resources>
+    <string name="starter_pending">Vista previa · Sin empezar</string>
+    <string name="starter_adopt">Iniciar plan</string>
+    <string name="starter_preview">Vista previa del entrenamiento</string>
+    <string name="starter_today">Prueba un entrenamiento hoy</string>
+    <string name="bailian_data_usage">Bailian (Pekín) cobra a tu cuenta. Se pueden enviar fotos y descripciones de comidas, chats, instrucciones y registros relevantes.</string>
+    <string name="food_companion_title">Disfraces y relatos de comida de Luli</string>
+    <string name="food_companion_hint">Al activar la opción se reenvía a Bailian la última foto de la comida o del chat. Puede costar más. El análisis nutricional funciona sin esta opción.</string>
+    <string name="companion_replay">Volver a mostrar el mensaje de Luli</string>
+</resources>

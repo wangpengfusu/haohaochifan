@@ -3,6 +3,7 @@ package app.chompass.export
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -25,6 +26,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.UUID
 
 sealed class DiaryImportResult {
     data class Success(
@@ -51,6 +53,17 @@ sealed class DiaryImportResult {
 object DiaryImporter {
     /** Versions accepted on import. New exports stamp 1.7 only with photos, else 1.6. */
     private val SUPPORTED_IMPORT_VERSIONS = setOf("1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7")
+
+    private val wireId = Regex("[a-zA-Z0-9_:.-]{1,128}")
+
+    // Older web entries may have a stable string key instead of a UUID.
+    private fun parseEntryId(value: JsonElement): UUID? {
+        if (value !is JsonPrimitive || !value.isString || !wireId.matches(value.content)) return null
+        val raw = value.content
+        val uuid = runCatching { UUID.fromString(raw) }.getOrNull()
+        if (uuid != null && uuid.toString().equals(raw, ignoreCase = true)) return uuid
+        return UUID.nameUUIDFromBytes("chompass:entry:$raw".toByteArray())
+    }
 
     private val parser = Json {
         ignoreUnknownKeys = true
@@ -88,6 +101,10 @@ object DiaryImporter {
         if (days.isEmpty()) return DiaryImportResult.EmptyPayload
 
         val collected = mutableListOf<FoodEntry>()
+        val seen = mutableSetOf<UUID>()
+        // Only legacy files need a synthetic identity. Include the row position
+        // so that two identical meals in one file remain separate.
+        val fileId by lazy { UUID.nameUUIDFromBytes(jsonText.toByteArray()) }
         val untrackedDates = mutableSetOf<LocalDate>()
         val untrackedKcal = mutableMapOf<LocalDate, Int>()
         val notesByDay = mutableMapOf<LocalDate, String>()
@@ -127,7 +144,15 @@ object DiaryImporter {
                         ?.filter { it.isNotEmpty() }
                         .orEmpty()
 
+                    val rawId = item["entry_id"]
+                    val entryId = if (rawId == null || rawId == JsonNull) {
+                        UUID.nameUUIDFromBytes("$fileId:${collected.size}".toByteArray())
+                    } else {
+                        parseEntryId(rawId) ?: return DiaryImportResult.Malformed("Invalid entry ID")
+                    }
+                    if (!seen.add(entryId)) return DiaryImportResult.Malformed("Duplicate entry ID")
                     val entry = FoodEntry(
+                        id = entryId,
                         name = name,
                         calories = item["calories"]?.asInt() ?: 0,
                         protein = item["protein_g"]?.asDouble() ?: 0.0,

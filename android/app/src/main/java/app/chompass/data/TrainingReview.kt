@@ -3,6 +3,7 @@ package app.chompass.data
 import android.content.res.Resources
 import app.chompass.R
 import java.time.LocalDate
+import java.time.format.TextStyle
 
 internal data class Workout(val title: String, val body: String, val sections: Map<String, String>)
 
@@ -25,13 +26,13 @@ internal data class ReviewSession(
     val status: String,
     val feedback: TrainingFeedback?,
 ) {
-    val weekday get() = "周${"一二三四五六日"[day.dayOfWeek.value - 1]}"
-    val title: String get() {
+    fun weekday(resources: Resources) = day.dayOfWeek.getDisplayName(TextStyle.SHORT, resources.configuration.locales[0])
+
+    fun title(resources: Resources): String {
         val plan = session.prescribedContent
         val order = plan.trainingDays.indexOf(day.dayOfWeek.value) + 1
-        return plan.instructions.workout(order)?.title ?: plan.title.ifBlank { "训练" }
+        return plan.instructions.workout(order)?.title ?: plan.title.ifBlank { resources.getString(R.string.review_workout) }
     }
-    val description get() = "${weekday}的" + (title.takeIf { it.length in 1..10 } ?: "训练")
     val trained get() = status == "完成" || status == "部分完成"
 }
 
@@ -58,20 +59,25 @@ internal data class TrainingNote(val title: String, val message: String)
 internal fun trainingNote(
     resources: Resources, sessions: List<ReviewSession>, currentWeek: Boolean, recoveryToday: Boolean,
 ): TrainingNote {
-    val week = if (currentWeek) "这周" else "那周"
+    fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
+    fun ReviewSession.description(): String {
+        val label = title(resources).takeIf { it.length in 1..10 } ?: text(R.string.review_workout)
+        return weekday(resources) + " · " + label
+    }
+    val week = text(if (currentWeek) R.string.review_this else R.string.review_past)
     val active = sessions.filter { it.trained }
     val rest = sessions.lastOrNull { it.status == "主动休息" }
     val skipped = sessions.lastOrNull { it.status == "未练" }
-    if (sessions.isEmpty()) return TrainingNote("${week}暂无可回顾的训练", "这几天过得怎么样？想动一动的时候，我陪你。")
+    if (sessions.isEmpty()) return TrainingNote(text(R.string.review_none, week), text(R.string.review_none_note))
     if (active.isEmpty()) {
-        if (rest != null) return TrainingNote("${rest.weekday}，你选择了休息", "给自己留点喘口气的时间，真好。")
-        if (skipped != null) return TrainingNote("${skipped.weekday}没有训练", "偶尔放一放也没关系。想再开始时，我陪你。")
+        if (rest != null) return TrainingNote(text(R.string.review_rest, rest.weekday(resources)), text(R.string.review_rest_note))
+        if (skipped != null) return TrainingNote(text(R.string.review_skip, skipped.weekday(resources)), text(R.string.review_skip_note))
         val message = when {
-            sessions.all { it.status == "待训练" } -> "第一次训练在${sessions.first().weekday}，到时候我们一起开始。"
-            recoveryToday -> "今天是恢复日，先好好歇一歇吧。想起哪天练过，我们再一起记。"
-            else -> "想起哪天练过，就从那天记起吧。我陪你慢慢来。"
+            sessions.all { it.status == "待训练" } -> text(R.string.review_first, sessions.first().weekday(resources))
+            recoveryToday -> text(R.string.review_recovery)
+            else -> text(R.string.review_later)
         }
-        return TrainingNote("${week}安排了 ${sessions.size} 次训练", message)
+        return TrainingNote(text(R.string.review_planned, week, sessions.size), message)
     }
 
     // A prescription is not evidence of time spent. Omit the total if any duration is missing.
@@ -89,28 +95,23 @@ internal fun trainingNote(
     val message = when {
         tired != null -> {
             val time = tired.feedback?.minutes
-            val encouragement = if (tired.status == "部分完成" && time != null) "那 $time 分钟也算数呀。" else ""
-            if (encouragement.isNotEmpty()) "你说${tired.weekday}有点累。${encouragement}\n按自己的节奏来，我陪你。"
-            else "${tired.description}让你觉得有点累。下次我们可以把节奏放慢一点。"
+            if (tired.status == "部分完成" && time != null) {
+                text(R.string.review_tired_short, tired.weekday(resources), time)
+            } else text(R.string.review_tired, tired.description())
         }
         rest != null -> {
             val later = active.firstOrNull { it.day > rest.day }
-            if (later != null) "${rest.weekday}你给自己放了个假，${later.weekday}又回来练了。你有自己的节奏，真好。"
-            else "${rest.weekday}你给自己留了点休息时间。愿意照顾自己的感受，真好。"
+            if (later != null) text(R.string.review_again, rest.weekday(resources), later.weekday(resources))
+            else text(R.string.review_rest_note)
         }
-        partial != null -> {
-            val effort = partial.feedback?.minutes?.let { "练了 $it 分钟" } ?: "做了部分动作"
-            "${partial.weekday}你$effort。练到哪儿就记到哪儿，每一点努力都算数。"
-        }
-        fit?.feedback?.fit == "太轻松" -> "${fit.description}对你来说很轻松。下次想加点挑战的话，我们一起挑。"
-        fit != null -> "${fit.description}，你说强度刚好。找到舒服的节奏，真替你开心。"
-        skipped != null -> "${skipped.weekday}没练也没关系。你为自己腾出的时间，都值得记下来。"
-        active.size == sessions.size -> {
-            val details = active.joinToString("、") { it.description }
-            val plan = if (details.length <= 26) details else "计划里的 ${sessions.size} 次训练"
-            plan + (if (active.size == 1) "完成啦" else "都完成啦") + "，真替你开心！"
-        }
-        else -> "${active.last().description}完成啦。能给自己留出这段时间，真好。"
+        partial != null -> partial.feedback?.minutes?.let {
+            text(R.string.review_partial_time, partial.weekday(resources), it)
+        } ?: text(R.string.review_partial_note, partial.weekday(resources))
+        fit?.feedback?.fit == "太轻松" -> text(R.string.review_easy, fit.description())
+        fit != null -> text(R.string.review_right, fit.description())
+        skipped != null -> text(R.string.review_missed, skipped.weekday(resources))
+        active.size == sessions.size -> text(R.string.review_all)
+        else -> text(R.string.review_last, active.last().description())
     }
     return TrainingNote(title, message)
 }

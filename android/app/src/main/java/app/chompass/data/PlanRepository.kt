@@ -1,5 +1,6 @@
 package app.chompass.data
 
+import app.chompass.models.CalorieSafety
 import app.chompass.models.ChatMessage
 import app.chompass.models.CoachGuide
 import app.chompass.models.FitnessPlan
@@ -31,6 +32,20 @@ internal data class Proposal(val id: String, val baseline: PlanBaseline)
 
 data class PlanPreview(val plan: FitnessPlan, val id: String?, val needsReview: Boolean)
 
+internal class PlanTargetError(message: String) : IllegalArgumentException(message)
+
+private fun PreferencesStore.checkPlanTarget(state: PlanState, plan: FitnessPlan) {
+    val nutrition = plan.nutrition ?: return
+    nutrition.validated()
+    val profile = state.profile?.let { json.decodeFromString<UserProfile>(it) } ?: return
+    val floor = CalorieSafety.floorKcal(profile.bmr)
+    val ceiling = CalorieSafety.ceilingKcal(profile.tdee, floor)
+    if (floor > CalorieSafety.PARSER_CEILING_KCAL) throw PlanTargetError("身体资料超出可计算范围，请先核对资料。")
+    if (nutrition.calories !in floor..ceiling) {
+        throw PlanTargetError("按当前身体资料，每日目标应为 $floor–$ceiling kcal，请修改后确认。")
+    }
+}
+
 class PlanConflict : IllegalStateException("相关记录已更新，请重新预览草案。")
 
 private inline fun <reified T> PreferencesStore.field(crossinline select: (PlanState) -> String?): Flow<T?> =
@@ -56,7 +71,10 @@ internal suspend fun PreferencesStore.setUserProfileImpl(profile: UserProfile) =
     plans.write("profile") { it.withProfile(json.encodeToString(profile)) }
 
 internal suspend fun PreferencesStore.setFitnessPlanImpl(plan: FitnessPlan?) =
-    plans.write("edit") { state -> state.withPlan(plan?.let { json.encodeToString(it.normalized()) }) }
+    plans.write("edit") { state ->
+        plan?.nutrition?.validated()
+        state.withPlan(plan?.let { json.encodeToString(it.normalized()) })
+    }
 
 suspend fun PreferencesStore.setFitnessCompleted(date: String, completed: Boolean, expectedToken: String? = null) =
     plans.setCompleted(date, completed, expectedToken)
@@ -81,8 +99,9 @@ suspend fun PreferencesStore.updateFitnessPlan(
     temporaryFrom: LocalDate = LocalDate.now(),
     singleSessionId: String? = null,
 ) {
+    // A training-only edit cannot activate or replace a legacy nutrition target.
     val updated = expected.copy(trainingDays = days, sessionMinutes = minutes, title = title,
-        instructions = instructions).validatedDraft()
+        instructions = instructions, nutrition = null).validatedDraft().copy(nutrition = expected.nutrition)
     plans.write("edit") { state ->
         if (state.plan?.let { json.decodeFromString<FitnessPlan>(it) } != expected) throw PlanConflict()
         if (expectedToken != null && expectedToken != state.token) throw PlanConflict()
@@ -141,8 +160,15 @@ internal suspend fun PreferencesStore.propose(
         val saved = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
         if (refresh.id != id || saved != refresh.plan) throw PlanConflict()
     }
+    // A restored draft may need editing before it can be confirmed.
+    val draft = if (refresh != null) {
+        plan.copy(nutrition = null).validatedDraft().copy(nutrition = plan.nutrition)
+    } else {
+        checkPlanTarget(state, plan)
+        plan.validatedDraft()
+    }
     val proposal = Proposal(UUID.randomUUID().toString(), baseline ?: current)
-    return state.copy(draft = json.encodeToString(plan.validatedDraft()), proposal = json.encodeToString(proposal))
+    return state.copy(draft = json.encodeToString(draft), proposal = json.encodeToString(proposal))
 }
 
 suspend fun PreferencesStore.storeCoachPlanDraft(
@@ -176,6 +202,7 @@ suspend fun PreferencesStore.confirmCoachPlan(
         val draft = state.draft?.let { json.decodeFromString<FitnessPlan>(it) }
         if (draft != expected || proposal?.id != id) throw PlanConflict()
         requireCurrent(state, proposal.baseline)
+        checkPlanTarget(state, validated)
         val previous = state.plan?.let { json.decodeFromString<FitnessPlan>(it) }
         val nutrition = validated.nutrition?.copy(effectiveFrom = LocalDate.now().toString())
         val plan = validated.copy(nutrition = nutrition ?: previous?.nutrition)

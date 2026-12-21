@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'tools/ui-tests/**'
+      - 'testdata/parity/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -30,7 +32,16 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web --ignore-scripts
+      - run: npm test --prefix web
+      - run: npm run typecheck --prefix web
       - run: npm run offline:check --prefix web
+      - name: Browser regressions
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          node tools/ui-tests/data-offline-browser.mjs
+          node tools/ui-tests/coach-memory-graph-browser.mjs
+          node tools/ui-tests/coach-photo-browser.mjs
       - run: node web/build-release.mjs _site
       - uses: actions/upload-pages-artifact@v5
         with:

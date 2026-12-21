@@ -62,6 +62,18 @@ export const CALORIE_ABSOLUTE_FLOOR_KCAL = 1200;
 export const CALORIE_PARSER_CEILING_KCAL = 6000;
 const AUTO_TDEE_CEILING_MULT = 1.5;
 
+/** @param {number} value */
+export function inCalorieRange(value) {
+  return Number.isInteger(value) && value >= CALORIE_ABSOLUTE_FLOOR_KCAL && value <= CALORIE_PARSER_CEILING_KCAL;
+}
+
+/** A partially filled profile cannot supply an automatic target range.
+ * @param {UserProfile|null|undefined} profile */
+export function hasCalorieProfile(profile) {
+  return Boolean(profile?.sex && profile.age > 0 && profile.heightCm > 0 && profile.weightKg > 0 &&
+    Number.isFinite(tdee(profile)));
+}
+
 /**
  * BMR-MSJ: Mifflin-St Jeor. Used when bodyFatPercentage is not set.
  * @param {UserProfile} profile

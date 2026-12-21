@@ -10,6 +10,8 @@ Last reviewed: 2026-12-07. This is the durable orientation note for future work 
 
 ## Architecture map
 
+- **日记与任务身份（2026-12-20）** 日记 1.6、1.7 新增可选的条目字段 `entry_id`，缺少目标时用 `target_unset` 表示。旧文档继续可读。[H5 导入预览](../web/app/src/features/settings/meal-import.js)与 Luli 归档按日记 ID 比对，保留已删除记录的冲突选择。日记删除联动清理已吃任务，新归档排除孤立任务。[Android 记餐 ZIP](../android/app/src/main/java/app/chompass/data/FoodArchive.kt)按实际关联收集图片。
+
 - **周回顾 V2（2026-12-19）** 健身计划从所选训练周打开回顾，按训练任务 ID 匹配打卡和反馈。已完成、部分完成都计入运动天数，所有已练日都有实际时长才合计分钟。训练进度的分母为全周正式安排，应练统计仍截至当日。回顾编辑在同一事务更新打卡与反馈。单次短版和出差周移至调整安排。见 [Android](../android/app/src/main/java/app/chompass/data/TrainingReview.kt) 与 [PWA](../web/app/src/features/fitness/weekly-review.js)。
 
 - **Android 食材与中餐评测（2026-12-19）** [食材候选](../android/core/model/src/main/kotlin/app/chompass/models/IngredientPreference.kt) 先经用户核对，持久偏好沿用图谱版本校验和替换关系，单餐例外放在 [MealDraft](../android/app/src/main/java/app/chompass/data/MealWorkflow.kt)。[菜单](../android/app/src/main/java/app/chompass/data/MealGraph.kt) 按概念逐项核对，实吃反馈关联授权批次与建议编号。[中餐评分器](FOOD_ACCURACY_BENCHMARK.md) 使用独立的上桌和实吃参考值。离线回放随 [Android CI](../.github/workflows/android.yml) 运行，盲测结果需配对采集。
@@ -159,14 +161,18 @@ Android 图片读取和 JPEG 压缩移到 IO 线程，输入最大 20 MB，传�
 
 连接后，空白输入行下方固定显示「不知道吃什么，Luli推荐」和「吃完拍照」。前者直接询问下一餐，后者打开相机，拍完可补充文字再发送。相册、记一餐、拍菜单选餐、待办和可用的快捷提问放在「＋」中。编辑草稿时两个小入口收起，拍照可从「＋」打开。见 [Android 输入区](../android/app/src/main/java/app/chompass/ui/coach/CoachInputBar.kt) 和 [PWA 对话页](../web/app/src/components/coach-view.js)。
 
+## Starter plan adoption (2026-12-20)
+
+The [Android](../android/app/src/main/java/app/chompass/ui/home/FitnessPlanScreen.kt) and [PWA](../web/app/src/components/fitness-plan-view.js) plan cards display the weekly preview and use the weekly review’s existing adoption transaction. Only sessions prescribed by formal plan versions count toward training progress.
+
 ## Zhouzhou food companion (2026-12-07, feature branch)
 
 The approved big-ear/star character supersedes the pear mascot. Android welcome,
 launch splash and chat, and PWA welcome/chat use source-controlled vector art.
 Chat shows a compact 68 × 59 companion at upper left; the remaining screen is
 conversation. The old chat title and oversized empty-state mascot are removed.
-Photo submission in chat or food analysis triggers an independent vision request
-through the existing configured provider. AI returns only validated food name,
+From 2026-12-20, both clients require a separate opt-in for costumes and origin stories in AI settings. The master AI switch must also be on. A chat photo or the last food-analysis photo can then trigger an extra request to Bailian Beijing. See [Android](../android/app/src/main/java/app/chompass/services/ai/FoodAnalysisService.kt), [PWA meals](../web/app/src/lib/ai/food-analyze.js) and [PWA chat](../web/app/src/components/coach-view.js).
+AI returns only validated food name,
 shape (bun/bowl/round/leaf/slice), hex color and exactly two origin sentences.
 Each sentence is limited to 24 Unicode code points including punctuation (48 total).
 This is procedural headgear generated from AI parameters, not raster image generation.
@@ -187,6 +193,8 @@ android/app/src/main/java/app/chompass/services/ai/FoodCompanion.kt.
 用户选用交互设计稿中浅绿皮毛、浅黄耳朵、额头带星星的大耳朵原图。Android 的欢迎、对话、餐卡和健身计划共用 [Luli 资源](../android/app/src/main/res/drawable-nodpi/luli_mascot.png)，默认绿色桌面图标使用带透明边距的同款图。PWA 和 GitHub README 共用 [同一张 PNG](../web/app/icons/luli.png)，PWA 离线清单随图片更新。现有食物头套继续叠加在角色图上。
 
 2026-12-19，浏览器标签、安装图标、官网、分享图、应用商店和 Android 各启动器主题统一使用薄荷绿 Luli。[图标脚本](../scripts/generate_icons.py) 从[矢量原图](../scripts/assets/chompass_icon_mark.svg)生成素材，浏览器小图标使用加粗的头像。更新命令见[素材说明](ASSET_CREDITS.md#app-icon)。
+
+2026-12-20，Android 和 PWA 聊天页的 Luli 高度减半至 28.5 dp 或 28.5 CSS px。问候、识图中、食物起源每次展示 3 秒，随后收起气泡和底框，聊天区回收全部高度。点击小 Luli 可重播，切换照片或收到结果会重新计时。实现见 [Android 对话顶部](../android/app/src/main/java/app/chompass/ui/coach/FoodCompanionHeader.kt) 和 [网页版对话顶部](../web/app/src/components/food-companion.js)。
 
 ## Luli 形象与启动欢迎页（2026-12-07）
 

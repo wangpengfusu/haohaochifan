@@ -335,13 +335,25 @@ class FoodRepository(
      * We preserve current rows and dedupe only by id to avoid clobbering
      * user edits that share similar nutrition values.
      */
-    suspend fun importEntries(entries: List<FoodEntry>): Int {
+    suspend fun importEntries(
+        entries: List<FoodEntry>,
+        photoFor: (FoodEntry) -> String? = { null },
+    ): Int {
         if (entries.isEmpty()) return 0
-        val existingIds = prefs.foodEntries.first().asSequence().map { it.id }.toHashSet()
-        val incoming = entries.filter { existingIds.add(it.id) }
-        if (incoming.isEmpty()) return 0
-        prefs.applyFoodEntryBucketChanges(upsertsByMonth = incoming.groupBy { it.month() })
-        return incoming.size
+        return prefs.withFoodRead {
+            val ids = prefs.diary.all().mapTo(hashSetOf()) { it.id }
+            val history = prefs.diary.revisions()
+            val incoming = entries.filter { ids.add(it.id) && history[it.id.toString()]?.deletedAt == null }
+                .map { entry -> photoFor(entry)?.let { entry.copy(imageFilename = it) } ?: entry }
+            if (incoming.isEmpty()) return@withFoodRead 0
+            val now = Instant.now().toString()
+            prefs.executeFoodWriteLocked(FoodWriteCommand(
+                upserts = incoming.groupBy { it.month().toString() },
+                revisions = incoming.associate { it.id.toString() to SyncRevision(now, kind = "food") },
+                localRevision = true,
+            ))
+            incoming.size
+        }
     }
 
     suspend fun clear() {

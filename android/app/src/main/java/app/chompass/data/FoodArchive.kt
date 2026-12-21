@@ -56,6 +56,13 @@ internal data class FoodArchive(
         addAll(input?.resolvedImageFilenames.orEmpty())
     }.filter { it.isNotBlank() }.toSortedSet()
 
+    fun linkedTasks(): FoodArchive {
+        val ids = entries.mapTo(hashSetOf()) { it.id.toString() }
+        val linked = tasks.filter { it.stage != MealStage.EATEN.name || it.entryId in ids }
+        val kept = linked.mapTo(hashSetOf()) { it.id }
+        return copy(tasks = linked, receipts = receipts.filter { it.taskId in kept })
+    }
+
     private fun validate() {
         require(formatVersion == 1 && schemaVersion in 1..3)
         require(schemaVersion >= 2 || coverage.isEmpty())
@@ -134,7 +141,7 @@ internal data class FoodArchive(
                 diary.revisions().filterValues { it.kind == "food" }, diary.dao.effects(), emptyMap(),
                 prefs.chatStore.database.evidence().coverage(),
                 prefs.chatStore.database.meals().all(), prefs.chatStore.database.meals().receipts(),
-            )
+            ).linkedTasks()
             snapshot.copy(images = snapshot.imageNames().associateWith { name ->
                 require(name == File(name).name && name != "." && name != "..")
                 store.file(name).takeIf { it.isFile }?.inputStream()?.use { copyDigest(it) }
@@ -207,7 +214,7 @@ internal suspend fun PreferencesStore.restoreDiary(
         val dao = diary.dao
         val old = diary.state()
         if (old.token != preview.token || dao.effects() != preview.effects) throw DiaryChanged()
-        val data = FoodArchive.read(input, preview.archive, images)
+        val data = FoodArchive.read(input, preview.archive, images).linkedTasks()
         val next = old.copy(epoch = old.epoch + 1, analysis = data.analysis?.let { json.encodeToString(it) },
             input = data.input?.let { json.encodeToString(it) }, token = UUID.randomUUID().toString())
         val zone = ZoneId.of(next.zone)

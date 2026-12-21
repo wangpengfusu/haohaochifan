@@ -45,6 +45,7 @@
         "untracked": { "type": "boolean" },
         "untracked_kcal": { "type": ["integer", "null"], "minimum": 0 },
           "totals": { "$ref": "#/$defs/macroBlock" },
+          "target_unset": { "type": "boolean" },
           "targets": { "$ref": "#/$defs/macroBlock" },
           "remaining": { "$ref": "#/$defs/macroBlock" },
           "meals": {
@@ -134,6 +135,7 @@
       "type": "object",
       "required": ["name", "calories", "protein_g", "carbs_g", "fat_g"],
       "properties": {
+        "entry_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_:.-]+$" },
         "name": { "type": "string" },
         "quantity_g": { "type": ["number", "null"] },
         "calories": { "type": "integer" },

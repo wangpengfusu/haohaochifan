@@ -45,6 +45,13 @@ Canonical list: [`testdata/parity/locales.json`](../testdata/parity/locales.json
 - Widgets and status fallbacks must use `R.string`, not hardcoded English
 - AI response language follows `Locale.getDefault()` (includes per-app language)
 
+The Android UI requires a complete English, German and Simplified Chinese pack.
+For the other locales, only explicitly marked strings and search vocabulary can
+use English fallback within the shared locale caps. Remove the per-key
+`tools:ignore="MissingTranslation"` marker when all translations land.
+The English-only openScale dependency strings are outside the UI catalog.
+Both preview packaging and Android CI run the resource checker alongside Lint.
+
 Validate resource completeness:
 
 ```bash
